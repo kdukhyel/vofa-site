@@ -692,7 +692,10 @@ body.has-bar{padding-bottom:76px}
     $('rcpBox').hidden = !sendFor();
     $('again').hidden = !!n || !lastOrder();
     $('bar').hidden = !n; document.body.classList.toggle('has-bar', !!n);
-    $('barTxt').textContent = !n ? '' : EN() ? `Basket: ${n} ${n === 1 ? 'item' : 'items'} · ${t} SAR` : `السلة: ${n} ${n === 1 ? 'قطعة' : n === 2 ? 'قطعتان' : n <= 10 ? 'قطع' : 'قطعة'} · ${t} ر.س`;
+    const pc = L.reduce((a, l) => a + (l.z.kg ? 0 : l.q), 0), kg = kilos();
+    const pw = pc ? (EN() ? `${pc} ${pc === 1 ? 'item' : 'items'}` : `${pc} ${pc === 1 ? 'قطعة' : pc === 2 ? 'قطعتان' : pc <= 10 ? 'قطع' : 'قطعة'}`) : '';
+    const kw = kg ? (EN() ? `${kg} kg Ajwa` : `${kg} كيلو عجوة`) : '';
+    $('barTxt').textContent = !n ? '' : (EN() ? 'Basket: ' : 'السلة: ') + [pw, kw].filter(Boolean).join(' + ') + ' · ' + t + (EN() ? ' SAR' : ' ر.س');
     const lo = !n && lastOrder(); if (lo) $('againTxt').textContent = Object.entries(lo.cart).map(([k, q]) => { const [i, z] = k.split(':').map(Number); const it = items[i]; return it && it.sizes[z] ? (it.sizes[z].kg ? nm(it) + ' (' + tr(q + ' كيلو', q + ' kg') + ')' : q + ' × ' + lineName(it, it.sizes[z])) : ''; }).filter(Boolean).join(EN() ? ', ' : '، ');
     $('lines').innerHTML = L.map(l => `<li data-k="${l.kk}"><span class="nm">${esc(l.z.kg ? nm(l.it) : lineName(l.it, l.z))}</span>
       <span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}">−</button><output>${l.z.kg ? tr(l.q + ' كيلو', l.q + ' kg') : l.q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}">+</button></span>
