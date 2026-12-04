@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ڤوفا — vofa</title>
+<link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="ڤوفا">
+<meta name="theme-color" content="#FFF5E1">
+<meta name="description" content="ڤوفا للحلويات من الرياض: تمر العجوة المحشي بالبيكان، البقلاوة، ليالي لبنان وغيرها. اطلب عبر واتساب، استلام من الملقا أو توصيل داخل الرياض.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ڤوفا · Vofa Sweets">
+<meta property="og:title" content="ڤوفا — Vofa Sweets">
+<meta property="og:description" content="من دفء مخبز أمي · حلويات ڤوفا في الرياض، اطلب عبر واتساب">
+<meta property="og:image" content="og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ar_SA">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Bakery","name":"ڤوفا للحلويات · Vofa Sweets","telephone":"+966535724622","servesCuisine":"Arabic sweets","priceRange":"SAR 80–480","address":{"@type":"PostalAddress","addressLocality":"Riyadh","addressRegion":"Al Malqa","addressCountry":"SA"},"sameAs":["https://instagram.com/vofa_sa","https://www.tiktok.com/@vofa_sa","https://www.snapchat.com/add/vofa_sa"]}</script>
+<link rel="preload" href="fonts/Arsenica-sub.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Regina.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* VOICE occasion, hushed and warm: a home bakery's printed menu card
+   IDEA the Vofa gift box and menu card: cream paper, brown ink, the fan motif as a seal
+   PICTURE a brown hero band framed by the motif pattern, then arch-topped product photos
+   COLOUR cream #FFF5E1 ground, brown #33211A ink, olive #6B6B3A, sand gold #FFE1A6 accent
+   TYPE Vofa brand fonts: Arsenica Arabic (Arabic) + Regina (English)
+   LAYOUT hero band ~30%, menu grid 2x2 on laptop, 2 at 720px, 1 column on phone */
+@font-face{font-family:Arsenica;src:url(fonts/Arsenica-sub.woff2) format("woff2"),url(fonts/Arsenica-Demibold.ttf) format("truetype");font-weight:400 700;font-display:swap;unicode-range:U+0020-002C,U+002E-002F,U+003A-0040,U+005B-0060,U+007B-007E,U+00A0,U+00A9,U+00AB,U+00BB,U+00D7,U+2010-2027,U+0600-065F,U+066A-06EF,U+06FA-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:Regina;src:url(fonts/Regina.woff2) format("woff2"),url(fonts/Regina.otf) format("opentype");font-display:swap;unicode-range:U+0030-0039,U+0041-005A,U+0061-007A,U+002D,U+0040,U+002E,U+0026,U+005F,U+002C,U+0027}
+:root{color-scheme:light;--cream:#FFF5E1;--brown:#33211A;--olive:#6B6B3A;--gold:#FFE1A6;--line:color-mix(in srgb,#33211A 14%,transparent)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--cream);color:var(--brown);font:17px/1.7 Arsenica,Regina,"Geeza Pro",Tahoma,sans-serif;overflow-x:clip}
+html[lang=en] body{font-family:Regina,Arsenica,"Geeza Pro",Tahoma,sans-serif}
+img{max-width:100%;display:block}
+button,input,textarea,select{font-family:inherit}
+a{color:inherit}
+.wrap{max-width:1180px;margin-inline:auto;padding-inline:max(5vw,16px)}
+.ar{font-family:Arsenica,Regina,"Geeza Pro",Tahoma,serif;font-weight:400}
+.en{font-family:Regina,Georgia,serif;direction:ltr;unicode-bidi:isolate}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:10px 22px;border-radius:999px;font-weight:400;font-size:16px;text-decoration:none;white-space:nowrap;transition:transform .15s,background .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn:focus-visible{outline:3px solid var(--olive);outline-offset:3px}
+.btn svg{width:20px;height:20px;flex:none}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+picture{display:contents}
+.totop{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));inset-inline-end:max(3vw,14px);z-index:7;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 16px;border-radius:999px;border:1.5px solid var(--brown);background:var(--cream);color:var(--brown);font:inherit;font-size:15px;line-height:1.2;cursor:pointer;box-shadow:0 6px 16px rgba(51,33,26,.18)}
+.totop svg{width:16px;height:16px}
+.totop.above{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+.totop[hidden]{display:none}
+.totop:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="vlogo" viewBox="-8 -8 271.12 259.14"><path d="M50.49,184.13l-6.7,6.58c-1.87-14.9-5.18-31.79-9.91-50.67-4.08-16.07-7.23-26.48-9.45-31.24-2.23-4.75-5.12-7.13-8.68-7.13-6.14,0-10.57,4.69-13.28,14.06-1.73-.37-2.55-1.31-2.46-2.81.14-2.9,1.92-7.07,5.34-12.51,4.12-6.56,9.37-9.84,15.74-9.84,5.25,0,9.32,2.38,12.23,7.13,2.9,4.76,6.25,14.54,10.05,29.34,4.2,16.63,7.53,31.48,10,44.55,20.5-28.72,30.76-48.72,30.76-60.01,0-4.4-1.78-7.61-5.34-9.63l10.33-11.38c4.68,2.62,7.03,6.68,7.03,12.16,0,6.93-5.65,19.37-16.94,37.32l-7.94,12.23-5.76,9.07c-.33.52-1.48,2.48-3.44,5.9l-3.23,5.69c-.07.11-.14.25-.23.41-2.14,3.99-4.89,7.62-8.11,10.79h0Z"/><path d="M128.89,187.9c-18.57,0-33.68-17.42-33.68-38.86s15.11-39.01,33.68-39.01,33.68,17.42,33.68,39.01-15.11,38.86-33.68,38.86h0ZM151.78,142.85c-5.04-18.85-19.43-31.23-32.1-27.92-12.52,3.45-18.71,21.45-13.67,40.16,5.04,18.85,19.29,31.23,31.95,27.92,12.67-3.45,18.85-21.45,13.82-40.16Z"/><path d="M181.28,117.15h15.69c1.35,0,2.45,1.1,2.45,2.45h-18.14v56.08c0,7.05.14,10.79,4.03,10.79.43,0,.72.29.72.72s-.29.72-.72.72h-17.85c-.43,0-.72-.29-.72-.72s.29-.72.72-.72c3.74,0,3.89-3.74,3.89-10.79v-56.08h-3.89c-1.35,0-2.45-1.1-2.45-2.45h6.33c0-.61,0-8.31,0-8.89.08-17.73,5.64-21.1,14.98-21.1h1.01c7.98,0,12.22.8,14.55,2.34,1.81,1.2,2.47,2.85,2.84,4.94.23,1.27.31,2.55.31,3.84v2.17s.06,2.89,0,3.85c-.1,1.79-2.95,2.52-4.17,2.59-7.97.47-4.03-17.56-12.52-17.27-7.76.27-6.89,8.78-7.02,18.58,0,.57-.02,8.25-.03,8.82v.14h0Z"/><path d="M239.57,121.84c-1.15-5.33-4.32-9.07-13.53-9.36-8.24-.23-10.02,4.78-11.17,9.61-.73,3.05-1.17,6.08-2.94,7.53-1.98,1.63-4.74,1.14-4.74,1.14-1.58-.14-2.45-1.01-2.59-2.59,0,0-.32-6.5,0-8.64.66-4.32,4.89-9.5,21.16-9.5h.86c18.86,0,24.32,3.74,23.75,24.18v41.45c0,7.05.14,10.79,4.03,10.79.29,0,.72.29.72.72s-.43.72-.72.72h-8.64c-3.17-.14-5.04-3.17-5.33-8.78v-4.32c-.86,1.58-1.73,2.88-2.73,4.17-4.61,5.9-11.08,8.64-17.42,8.92-15.98,1.15-24.9-6.48-26.48-16.98-2.16-15.11,6.91-23.46,19.29-27.78,6.19-2.16,16.26-3.17,20.29-7.77,3.31-3.89,5.9-6.33,6.19-13.53v.02ZM240.29,131.05c-4.17,10.94-14.97,11.95-23.89,16.98-20.29,11.37-14.11,38.43,3.74,37.42,5.76-.29,11.37-2.73,15.69-8.06,1.87-2.45,3.45-5.33,4.61-9.07v-34.11c0-1.15,0-2.16-.14-3.17h-.01Z"/><path d="M181.74,11.03c-1.55-1.88-2.94-3.43-4.15-4.65-.4.34-.79.69-1.17,1.06-1.1,1.07-2.09,2.27-2.98,3.6,1.45,1.74,2.98,3.4,4.6,4.98,1.45-1.83,2.81-3.34,4.08-4.53-.13-.16-.25-.31-.38-.46h0ZM185.02,3.35c-.6-.72-1.18-1.39-1.76-2.01-.43-.47-.86-.92-1.28-1.34-.88.73-1.69,1.58-2.41,2.54-.3.39-.57.79-.84,1.22,1.19,1.49,2.4,2.81,3.64,3.96.12-.16.24-.31.36-.46.95-1.21,1.91-2.27,2.9-3.18-.21-.25-.41-.5-.61-.74h0ZM186.52,6.51c-1.57,1.32-2.96,2.87-4.15,4.66,1.45,1.74,2.98,3.4,4.6,4.98,1.45-1.83,2.81-3.34,4.08-4.53-1.7-2.09-3.21-3.79-4.53-5.11h0Z"/><path d="M108.11,6.51c-1.57,1.32-2.96,2.87-4.15,4.66,1.45,1.74,2.98,3.4,4.6,4.98,1.45-1.83,2.81-3.34,4.08-4.53-1.7-2.09-3.21-3.79-4.53-5.11Z"/><path d="M120.96,42.86c0-.7-.03-1.39-.07-2.08-.05-.84-.04-7.08-.02-11.94.01-3.79-1.45-7.44-4.06-10.18l-.98-1.02c-.1,2.61-.92,3.77-2.02,5.07-.2.23-.41.47-.62.72-1.72,1.97-6.04,2.4-8.69,3.33-2.36.82-4.44,1.99-5.94,3.6-1.86,2.01-2.84,4.7-2.32,8.3.52,3.46,2.91,6.2,7.11,7.04.05,0,.09.02.14.03,1.21.23,2.58.31,4.09.2,2.71-.12,5.48-1.29,7.46-3.82.43-.56.8-1.11,1.17-1.79v1.85c.08,1.6-.59,6.56-3.6,7.53-3.74,1.21-9.6,1.7-17.55,1.7h-5.92c-.78-.1-1.93-.05-4.49-.58-.51-.1-1.53-.57-1.9-.85-1.19-.91-1.94-2.33-2.02-3.88-.11-2.23-.22-7.68-.13-10.3.11-3.1.21-11.03.26-13.63.08-7.62-.27-12.77-1.06-15.44-.21-.72-.5-1.38-.84-1.96-.92-1.55-2.75-2.57-4.59-3.06-3.07-.83-6.94.08-9.77,2.71-2.35,2.18-3.75,3.96-4.19,5.34-.24.71.03,1.27.82,1.67,2.52-4.17,5.26-5.86,8.22-5.06,1.71.46,2.81,1.98,3.27,4.56.09.53.18,1.19.25,1.96.1,1.05.84,8.79.97,10.93.19,3.25.28,11.1.28,14.41v12.61c0,2.38.58,4.5,1.75,6.38.08.14.17.27.26.41,1.34,1.98,3.41,2.97,6.21,2.97h10.54c9.92,0,17.06-1.51,21.44-4.53,3.66-2.53,5.79-5.9,6.4-10.12.06-.41.1-.83.13-1.27.03-.43.05-.87.05-1.31v-.48l-.04-.02ZM115.87,35.97c0,1.45-.35,2.9-1.06,4.16-.27.47-.56.9-.87,1.31-1.81,2.23-4.16,3.26-6.57,3.38-7.48.42-10.07-10.92-1.57-15.69,3.74-2.11,8.26-2.53,10.02-7.11.06.42.06.84.06,1.33v12.62h-.01Z"/><path d="M194.81,42.86c0-.7-.03-1.39-.07-2.08-.05-.84-.04-7.08-.02-11.94,0-3.79-1.45-7.44-4.06-10.18l-.98-1.02c-.1,2.61-.92,3.77-2.02,5.07-.2.23-.41.47-.62.72-1.72,1.97-6.04,2.4-8.69,3.33-2.36.82-4.44,1.99-5.94,3.6-1.86,2.01-2.84,4.7-2.32,8.3.52,3.46,2.91,6.2,7.11,7.04.05,0,.09.02.14.03,1.21.23,2.58.31,4.09.2,2.71-.12,5.48-1.29,7.46-3.82.43-.56.8-1.11,1.17-1.79v1.85c.08,1.6-.59,6.56-3.6,7.53-3.74,1.21-9.6,1.82-17.55,1.82h-13.23c-.34-3.36-.63-6.47-1.78-9.32s-2.13-5.13-3.85-6.83-3.58-2.55-5.58-2.55c-2.12,0-4.06.74-5.81,2.23-1.74,1.49-3.1,3.46-4.08,5.94-.98,2.47-1.47,5.08-1.47,7.85,0,3.83.96,6.74,2.87,8.74.21.22.45.44.69.63.67.54,1.46.99,2.38,1.34,1.72.68,3.87,1.02,6.44,1.02h6.46c1.14,0,1.66,1.43.78,2.16-1.35,1.13-2.86,2.18-3.24,2.38-1.77.93-4.73,2.32-7.37,2.81-3.91.72-6.92.39-8.94.2-.32-.03-4.29-.89-4.63-1-.81-.26-1.77-.98-2.22-.31-.11.16-.28.57-.08.75.11.1.47.36.47.36l.26.2c.15.12,1.72,1.03,2.44,1.44,2.69,1.51,7.31,3.81,11.8,4.48,2.74.41,8.32-.41,10.66-3,2.34-2.6,3.4-6.09,4.08-10.47h10.86c9.92,0,17.06-1.51,21.44-4.53,3.66-2.53,5.79-5.9,6.4-10.12.06-.41.1-.83.13-1.27.03-.43.05-.87.05-1.31v-.48h-.03ZM189.72,35.97c0,1.45-.35,2.9-1.06,4.16-.27.47-.56.9-.87,1.31-1.81,2.23-4.16,3.26-6.57,3.38-7.48.42-10.07-10.92-1.57-15.69,3.74-2.11,8.26-2.53,10.02-7.11.06.42.06.84.06,1.33v12.62h0ZM148.24,52.54c-.67.18-1.35.28-2.03.31-1.83.1-6.14-1.14-8.73-4.43-.28-.35-.7-1.29-1.03-2.11-.43-1.04-.42-2.24.1-3.24.07-.13.14-.25.23-.36.56-.74,1.31-1.35,2.25-1.84.35-.18.71-.33,1.08-.44.62-.19,1.28-.29,1.96-.29,1.42,0,2.85.4,4.28,1.19,1.44.78,2.73,2.1,3.87,3.94.86,1.37,1.53,3.05,2.01,5.02-1.2,1.13-2.57,1.85-4,2.23v.02Z"/><path d="M42.29,237.33c-.57,3.14-5.44,5.8-9.7,5.75-1.76.08-3.34-.04-4.74-.29-2.19-.45-3.91-1.31-5.05-2.49-1.18-1.18-1.8-2.73-1.84-4.53,0-.82.09-1.67.35-2.61l3.03.41c-1.71,3.67-.09,7.55,3.95,8.49,3.42.78,7.37.53,9.79-2.16,1.27-1.43,1.84-3.35.92-5.18-1.05-2.2-4.35-3.31-7.64-4.41-4.61-1.51-10.49-3.59-10.01-9.18.4-5.1,5.18-6.61,9.88-6.57.97,0,1.93.12,2.9.37,1.14.29,2.24.73,3.2,1.39.04.04.13.08.17.12.7.41,1.05-.08,1.19-1.55,0-.12.09-.2.22-.2s.22.08.26.2v4.73c0,1.43-.88,1.06-.92.78-1.89-4.65-5.58-5.14-7.16-5.1-1.23,0-2.46.2-3.56.61-.31.12-.57.24-.83.37-2.55,1.31-3.42,3.92-2.5,6.41,1.14,3.06,5.14,3.96,8.25,4.98,5.4,1.8,10.89,3.63,9.83,9.67h.01Z"/><path d="M93.03,214.76c0,.12-.09.2-.22.2-.83.2-1.45,1.31-1.84,3.26v-.04l-5.66,24.94h-3.03l-5.53-25.38c0-.12-.04-.29-.09-.41-.09.24-.13.57-.17.9v-.04l-4.39,24.94h-3.03l-5.53-25.34c-.4-1.67-.97-2.61-1.71-2.82-.13,0-.22-.08-.22-.2s.13-.2.26-.2h5.31c.13,0,.22.08.22.2s-.13.2-.26.2c-.66.16-.92.86-.7,2.04l5.27,24.2,4.21-24.2c.09-.73.04-1.26-.18-1.59-.22-.24-.44-.37-.7-.45h.04c-.13-.04-.18-.12-.22-.2,0-.12.09-.2.22-.2h4.04l5.84,26.85,5.53-24.41c.18-1.18-.04-1.88-.75-2.04-.09,0-.22-.08-.22-.2s.09-.2.22-.2h3.03c.13,0,.26.08.26.2h0Z"/><path d="M131.27,214.56v7.88c0,.12-.13.24-.26.24s-.26-.12-.26-.24c-1.01-4.65-2.28-7.02-5.57-7.18h-6.98v13.22h4.26c3.29-.08,5.27-.57,5.58-3.63,0-.12.13-.16.26-.16s.26.04.26.16v8c0,.12-.13.16-.26.16s-.26-.04-.26-.16c-.31-3.06-2.28-3.55-5.58-3.63h-4.26v13.22h6.98c3.29-.16,4.57-2.53,5.57-7.18,0-.12.13-.24.26-.24s.26.12.26.24v7.88h-17.34c-.13,0-.22-.08-.22-.2s.09-.2.22-.2c1.18,0,1.18-1.06,1.23-3.06v-21.63c-.04-2-.04-3.06-1.23-3.06-.13,0-.22-.08-.22-.2s.09-.2.22-.2h17.34v-.03Z"/><path d="M170.99,214.56v7.88c0,.12-.13.24-.26.24s-.26-.12-.26-.24c-1.01-4.65-2.28-7.02-5.57-7.18h-6.98v13.22h4.26c3.29-.08,5.27-.57,5.58-3.63,0-.12.13-.16.26-.16s.26.04.26.16v8c0,.12-.13.16-.26.16s-.26-.04-.26-.16c-.31-3.06-2.28-3.55-5.58-3.63h-4.26v13.22h6.98c3.29-.16,4.57-2.53,5.57-7.18,0-.12.13-.24.26-.24s.26.12.26.24v7.88h-17.34c-.13,0-.22-.08-.22-.2s.09-.2.22-.2c1.18,0,1.18-1.06,1.23-3.06v-21.63c-.04-2-.04-3.06-1.23-3.06-.13,0-.22-.08-.22-.2s.09-.2.22-.2h17.34v-.03Z"/><path d="M210.54,214.56v7.88c0,.12-.13.24-.26.24s-.26-.12-.26-.24c-1.01-4.65-2.28-7.02-5.58-7.18h-1.45v24.41c0,2,.04,3.06,1.19,3.06.13,0,.26.08.26.2s-.13.2-.26.2h-5.44c-.09,0-.22-.08-.22-.2s.13-.2.22-.2c1.19,0,1.23-1.06,1.23-3.06v-24.41h-1.45c-3.29.16-4.57,2.53-5.57,7.18,0,.12-.13.24-.26.24s-.26-.12-.26-.24v-7.88h18.13-.02Z"/><path d="M252.95,237.33c-.57,3.14-5.44,5.8-9.7,5.75-1.76.08-3.34-.04-4.74-.29-2.19-.45-3.91-1.31-5.05-2.49-1.18-1.18-1.8-2.73-1.84-4.53,0-.82.09-1.67.35-2.61l3.03.41c-1.71,3.67-.09,7.55,3.95,8.49,3.42.78,7.37.53,9.79-2.16,1.27-1.43,1.84-3.35.92-5.18-1.05-2.2-4.35-3.31-7.64-4.41-4.61-1.51-10.49-3.59-10.01-9.18.4-5.1,5.18-6.61,9.88-6.57.97,0,1.93.12,2.9.37,1.14.29,2.24.73,3.2,1.39.04.04.13.08.17.12.7.41,1.05-.08,1.19-1.55,0-.12.09-.2.22-.2s.22.08.26.2v4.73c0,1.43-.88,1.06-.92.78-1.89-4.65-5.58-5.14-7.16-5.1-1.23,0-2.46.2-3.56.61-.31.12-.57.24-.83.37-2.55,1.31-3.42,3.92-2.5,6.41,1.14,3.06,5.14,3.96,8.25,4.98,5.4,1.8,10.89,3.63,9.83,9.67h.01Z"/></symbol></defs></svg>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--cream) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px}
+.toplogo{color:var(--brown);display:block}
+.toplogo svg{height:48px;width:auto;display:block;fill:currentColor}
+.top nav{display:flex;align-items:center;gap:6px}
+.top nav a.lnk{padding:8px 12px;text-decoration:none;font-weight:500;border-radius:8px}
+.top nav a.lnk:hover{background:var(--line)}
+.btn-wa{background:var(--olive);color:var(--cream)}
+.btn-wa:hover{background:#5a5a30}
+.lang{min-height:44px;padding:4px 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--brown);font-size:15px;cursor:pointer}
+.lang:hover{border-color:var(--brown)}
+.lang:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
+@media(max-width:600px){.top nav a.lnk{display:none}.lang{padding:4px 10px}.top .btn{min-height:44px;padding:8px 16px;font-size:15px}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <a href="#top" class="toplogo" aria-label="ڤوفا Vofa Sweets"><svg viewBox="0 0 271.12 259.14" role="img" aria-label="ڤوفا Vofa Sweets"><use href="#vlogo"/></svg></a>
+    <nav>
+      <a class="lnk" href="#menu" data-en="Menu">القائمة</a>
+      <a class="lnk" href="#order" data-en="Order">الطلب</a>
+      <button type="button" class="lang" id="langBtn" lang="en">English</button>
+      <a class="btn btn-wa" href="https://wa.me/966535724622?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%DA%A4%D9%88%D9%81%D8%A7%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%A7%D9%84%D8%B7%D9%84%D8%A8" data-en-href="https://wa.me/966535724622?text=Hello%20Vofa%2C%20I%27d%20like%20to%20place%20an%20order"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2-.2-.1-.4-.2Z"/></svg><span data-en="Order on WhatsApp">اطلب عبر واتساب</span></a>
+    </nav>
+  </div>
+</header>
+
+<style>
+.hero{position:relative;background:var(--brown);color:var(--cream);overflow:hidden;isolation:isolate}
+.hero svg.pat{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.hero .wrap{display:grid;justify-items:center;text-align:center;padding-block:clamp(52px,8vw,96px)}
+.hero .card{background:var(--brown);width:min(340px,100%);padding:clamp(64px,9vw,84px) clamp(22px,4vw,40px) clamp(40px,5vw,52px);border-radius:999px 999px 28px 28px;border:1.5px solid var(--gold);display:grid;justify-items:center;gap:0}
+.hero .hlogo,.toplogo svg,.gcard svg{overflow:visible}
+.hero .hlogo{display:block;width:clamp(200px,24vw,240px);height:auto;fill:#FFF5E2}
+.hero h1{margin:10px 0 4px;font-size:clamp(24px,2.8vw,30px);line-height:1.15;font-weight:400;color:var(--gold)}
+.hero p{margin:0 0 6px;font-size:17px;max-width:30em}
+.hero .slogan{font-size:clamp(19px,2.2vw,23px);color:var(--cream);letter-spacing:.01em}
+.hero .acts{display:grid;grid-template-columns:minmax(0,210px);justify-content:center;gap:12px;width:100%;margin-top:clamp(36px,5vw,48px)}
+.hero .acts .btn{width:100%}
+.btn-gold{background:var(--gold);color:var(--brown)}
+.btn-line{border:1.5px solid var(--cream);color:var(--cream)}
+</style>
+<section class="hero" id="top">
+  <svg class="pat" aria-hidden="true">
+    <defs>
+      <path id="m" d="M154.88,87.52l16.74-34.18h-31.23l9.6-34.54h-33l1.99-18.8h-56.61l2.22,18.8H31.81l9.63,34.54H10.17l17.15,34.18c-11.03-.17-27.33,0-27.33,0l90.85,117.37,91.41-117.37h-27.39ZM90.72,158.28L72.32,8.48h36.72l-18.32,149.8ZM79.77,146.62L42.44,27.94h23.82l13.51,118.67ZM103.54,140.4c1.8-39.66,7.66-74.37,11.87-112.45h23.8l-35.67,112.45ZM71.28,151.08L22.96,61.69h21.45l26.87,89.39ZM112.37,147.37l25.09-85.68h20.88l-45.97,85.68ZM59.56,150.89L10.17,93.89h16.65l32.74,57.01ZM121.92,151.11l31.79-57.22h17.6l-49.39,57.22Z"/>
+      <pattern id="p" width="120" height="132" patternUnits="userSpaceOnUse">
+        <use href="#m" transform="translate(3,3) scale(.3)" fill="#6B6B3A"/>
+        <use href="#m" transform="translate(63,69) scale(.3)" fill="#6B6B3A"/>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#p)" opacity=".45"/>
+  </svg>
+  <div class="wrap">
+    <div class="card">
+      <h1 style="margin:0"><svg class="hlogo" viewBox="0 0 271.12 259.14" role="img" aria-label="ڤوفا Vofa Sweets"><use href="#vlogo"/></svg></h1>
+      <div class="acts">
+        <a class="btn btn-gold" href="#menu" data-en="Browse the menu">تصفّح القائمة</a>
+        <a class="btn btn-line" href="https://instagram.com/vofa_sa" aria-label="إنستقرام vofa_sa" data-en-label="Instagram vofa_sa"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span data-en="Follow us">تابعنا</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.facts{background:var(--gold);color:var(--brown)}
+.facts ul{list-style:none;margin:0 auto;max-width:1180px;padding:14px max(5vw,16px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px 28px;font-weight:500;font-size:15.5px}
+.facts li{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.facts svg{width:18px;height:18px;flex:none}
+.sizes{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
+.sizes label{position:relative}
+.sizes input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.sizes span{display:inline-flex;align-items:center;min-height:40px;padding:4px 14px;border-radius:999px;border:1.5px solid var(--line);font-size:15px;white-space:nowrap}
+.sizes input:checked+span{border-color:var(--brown);background:var(--brown);color:var(--cream)}
+.sizes input:focus-visible+span{outline:3px solid var(--olive);outline-offset:2px}
+.tiers{margin:-4px 0 12px;font-size:14px;line-height:1.5;color:var(--olive)}
+.tiers ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px}
+.tiers li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted var(--line);padding:2px 0}
+.tiers li>*{unicode-bidi:isolate}
+.tiers b{font-weight:400;color:var(--brown)}
+</style>
+<section class="facts" aria-label="معلومات الطلب" data-en-label="Order information">
+  <ul>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg><a href="https://www.google.com/maps?q=24.8096608,46.6127744" style="color:inherit" data-en="Pickup from Al Malqa">الاستلام من حي الملقا</a></li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg><span data-en="Delivery within Riyadh">توصيل داخل الرياض</span></li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span data-en="Order one day ahead">نستقبل الطلبات قبل بيوم</span></li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="15" rx="9" ry="4"/><path d="M5 13c1-3 4-5 7-5s6 2 7 5"/></svg><span data-en="Tray filling service">نوفر خدمة تعبئة الصواني</span></li>
+  </ul>
+</section>
+
+<style>
+.menu{padding-block:clamp(40px,6vw,80px)}
+.head{margin-bottom:6px}
+.head h2{margin:0;font-size:clamp(34px,4.4vw,46px);line-height:1.1}
+.head h2 .en{display:block;font-size:20px;letter-spacing:.06em;color:var(--olive);margin-top:4px}
+.chips{position:sticky;top:var(--toph,64px);z-index:4;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 0 12px;margin-bottom:clamp(18px,3vw,30px);background:var(--cream);border-bottom:1px solid var(--line);box-shadow:-50vw 0 0 var(--cream),50vw 0 0 var(--cream)}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:0 0 auto}
+.again{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:-8px 0 22px;padding:12px 14px;border-radius:18px;background:#fff;border:1.5px solid var(--gold)}
+.again[hidden]{display:none}
+.again b{display:block;font-weight:400;font-size:16px}
+.again span{display:block;font-size:14px;color:var(--olive);line-height:1.5}
+.again .btn{min-height:44px;padding:8px 18px;font-size:15px}
+.chips.stuck{border-bottom-color:transparent;box-shadow:-50vw 0 0 var(--cream),50vw 0 0 var(--cream),0 6px 10px -6px rgba(51,33,26,.25)}
+#grid{scroll-margin-top:calc(var(--toph,64px) + 76px)}
+.chips button{font:inherit;font-size:15px;min-height:44px;padding:6px 18px;border-radius:999px;border:1.5px solid var(--brown);background:transparent;color:var(--brown);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--brown);color:var(--cream)}
+.chips .sep{flex:0 0 1px;align-self:stretch;margin:6px 2px;background:var(--line)}
+.chips .jump{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border-radius:999px;border:1.5px dashed color-mix(in srgb,var(--brown) 45%,transparent);color:var(--brown);text-decoration:none;font-size:15px;white-space:nowrap}
+.chips .jump:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
+.chips button:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
+.add{font:inherit;font-size:15px;min-height:44px;padding:8px 20px;border-radius:999px;border:0;background:var(--olive);color:var(--cream);cursor:pointer;white-space:nowrap}
+.add:hover{background:#5a5a30}
+.add:focus-visible,.step button:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
+.step{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--olive);border-radius:999px;padding:3px}
+.step button{width:38px;height:38px;border-radius:50%;border:0;background:var(--olive);color:var(--cream);font:22px/1 system-ui,sans-serif;line-height:1;cursor:pointer}
+.step output{min-width:28px;text-align:center;font-family:Regina,serif;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
+.item{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(14px,2.4vw,26px);align-items:center;padding:clamp(12px,1.6vw,18px);border-radius:22px;background:color-mix(in srgb,#fff 45%,var(--cream));border:1px solid var(--line)}
+.item[hidden]{display:none}
+.ph{position:relative;aspect-ratio:4/5;border-radius:999px 999px 14px 14px;background:var(--olive);outline:1.5px solid var(--gold);outline-offset:4px;margin:5px}
+.ph{display:block;padding:0;border:0;cursor:zoom-in;font:inherit;color:inherit}
+.ph:focus-visible{outline:3px solid var(--olive);outline-offset:6px}
+.phc{position:absolute;inset:0;overflow:hidden;border-radius:inherit;-webkit-mask-image:-webkit-radial-gradient(white,black);isolation:isolate}
+.ptrack{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.ptrack::-webkit-scrollbar{display:none}
+.pslide{flex:0 0 100%;width:100%;height:100%;overflow:hidden;scroll-snap-align:center;scroll-snap-stop:always}
+.pslide img{display:block}
+.pdots{position:absolute;bottom:12px;inset-inline:0;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.pdots i{width:7px;height:7px;border-radius:50%;background:var(--cream);opacity:.55;box-shadow:0 0 3px rgba(0,0,0,.45);transition:opacity .2s,transform .2s}
+.pdots i.on{opacity:1;transform:scale(1.25)}
+.ph img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+@media (hover:hover) and (pointer:fine){.item:hover .ph img{transform:scale(1.04)}}
+.badge{position:absolute;top:-6px;inset-inline-start:14px;width:58px;padding:12px 0 19px;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--olive);color:var(--cream);font-size:13.5px;line-height:1.2;text-align:center;clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);filter:drop-shadow(0 4px 6px rgba(51,33,26,.35))}
+.badge svg{width:16px;height:18px;fill:var(--gold);flex:none}
+.item h3{margin:0;font-size:clamp(24px,2.6vw,30px);line-height:1.2}
+.item .en,.item .alt{display:block;font-size:19px;color:var(--olive);margin-top:2px}
+.item .alt{font-size:18px}
+.item p{margin:10px 0 14px;font-size:15.5px;color:color-mix(in srgb,var(--brown) 82%,var(--cream))}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:12px}
+.price{font-weight:400;font-size:19px;white-space:nowrap}
+.item .btn{min-height:44px;padding:8px 18px;font-size:15px}
+@media(max-width:420px){.item{grid-template-columns:minmax(0,1fr)}.ph{max-width:260px;justify-self:center;width:80%}}
+</style>
+<main class="menu wrap" id="menu">
+  <div class="head">
+    <h2 class="ar" data-en="Our menu">القائمة<span class="en">Our menu</span></h2>
+  </div>
+  <div class="chips" role="group" aria-label="تصفية القائمة" data-en-label="Filter the menu">
+      <button type="button" data-f="all" aria-pressed="true" data-en="All">الكل</button>
+      <button type="button" data-f="sweets" aria-pressed="false" data-en="Sweets">الحلويات</button>
+      <button type="button" data-f="dates" aria-pressed="false" data-en="Stuffed Ajwa dates">تمر العجوة المحشي</button>
+      <span class="sep" aria-hidden="true"></span>
+      <a class="jump" href="#tray" data-en="Tray filling">تعبئة الصواني</a>
+      <a class="jump" href="#reviews" data-en="Reviews">آراء العملاء</a>
+  </div>
+  <div class="again" id="again" hidden>
+    <div><b data-en="Your last order">طلبك السابق</b><span id="againTxt"></span></div>
+    <button type="button" class="btn btn-wa" id="againBtn" data-en="Order it again">اطلبه مرة ثانية</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<style>
+.tray{background:var(--cream)}
+.tray .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(22px,4vw,56px);align-items:center;padding-block:clamp(10px,3vw,40px) clamp(40px,6vw,80px)}
+.tray figure{margin:0;border-radius:24px;overflow:hidden;outline:1.5px solid var(--gold);outline-offset:5px;aspect-ratio:4/3}
+.tray figure img{width:100%;height:100%;object-fit:cover}
+.tray h2{margin:0 0 10px;font-size:clamp(32px,4vw,44px);line-height:1.15}
+.tray p{margin:0 0 18px;max-width:32em}
+.tray ul{margin:0 0 20px;padding:0;list-style:none;display:grid;gap:8px}
+.tray li{display:flex;gap:10px;align-items:baseline}
+.tray li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--olive);transform:translateY(-2px)}
+@media(max-width:700px){.tray .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="tray" id="tray">
+  <div class="wrap">
+    <figure><picture><source type="image/webp" srcset="img/tray.webp"><img src="img/tray.jpg" alt="صينية من ڤوفا" data-en-alt="A tray filled by Vofa" width="760" height="570" loading="lazy"></picture></figure>
+    <div>
+      <h2 class="ar" data-en="Tray filling service">خدمة تعبئة الصواني</h2>
+      <p data-en="We fill serving trays with Vofa sweets, so your hospitality is ready for every occasion.">نوفر خدمة تعبئة الصواني بأصناف ڤوفا، لتكون ضيافتكم جاهزة لمناسباتكم.</p>
+      <ul>
+        <li data-en="Pick your sweets from the menu and add them to the basket.">اختر الأصناف من القائمة وأضفها للسلة.</li>
+        <li data-en="Tick “Tray filling service” when you send your order.">فعّل خيار «تعبئة الصواني» عند إرسال الطلب.</li>
+        <li data-en="We’ll contact you on WhatsApp to arrange the details.">نتواصل معك على واتساب لترتيب التفاصيل.</li>
+      </ul>
+      <a class="btn btn-wa" data-en-href="https://wa.me/966535724622?text=Hello%20Vofa%2C%20I%27d%20like%20to%20ask%20about%20the%20tray%20filling%20service" href="https://wa.me/966535724622?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%DA%A4%D9%88%D9%81%D8%A7%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%AE%D8%AF%D9%85%D8%A9%20%D8%AA%D8%B9%D8%A8%D8%A6%D8%A9%20%D8%A7%D9%84%D8%B5%D9%88%D8%A7%D9%86%D9%8A" data-en="Ask about the service">استفسر عن الخدمة</a>
+    </div>
+  </div>
+</section>
+
+<style>
+.order{background:var(--olive);color:var(--cream)}
+.order .wrap{padding-block:clamp(40px,6vw,72px);text-align:center;display:grid;justify-items:center}
+.order h2{margin:0 0 8px;font-size:clamp(34px,4.4vw,46px);line-height:1.1;color:var(--gold)}
+.order p{margin:0 auto 18px;max-width:34em}
+.order .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn-cream{background:var(--cream);color:var(--brown)}
+</style>
+<style>
+.revs{background:var(--brown);color:var(--cream)}
+.revs .in{padding-block:clamp(44px,6vw,72px)}
+.revs .hd{text-align:center;padding-inline:max(5vw,16px)}
+.revs .hd svg{width:26px;height:30px;fill:var(--gold)}
+.revs h2{margin:6px 0 4px;font-size:clamp(32px,4.2vw,44px);line-height:1.15;color:var(--gold);font-weight:400}
+.revs .hd p{margin:0;font-size:15.5px;opacity:.9}
+.rtrack{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:max(5vw,16px);padding:26px max(5vw,16px) 6px;scrollbar-width:none;max-width:1180px;margin:auto}
+.rtrack::-webkit-scrollbar{display:none}
+.rcard{flex:0 0 min(80%,330px);scroll-snap-align:start;display:flex;flex-direction:column;gap:12px;background:var(--cream);color:var(--brown);border:0;border-radius:22px;padding:20px 20px 14px;font:inherit;text-align:start;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.rcard:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.rcard .qm{width:20px;height:23px;fill:var(--olive)}
+.rcard .q{margin:0;flex:1;font-size:18px;line-height:1.8;text-align:right}
+.rcard footer{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
+.rtag{font-size:14px;background:var(--gold);padding:2px 12px;border-radius:999px;white-space:nowrap}
+.rsee{display:flex;align-items:center;gap:5px;font-size:13.5px;color:var(--olive);white-space:nowrap}
+.rsee svg{width:15px;height:15px}
+.rnav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:16px}
+.rnav button{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,245,225,.5);background:transparent;color:var(--cream);display:grid;place-items:center;cursor:pointer}
+.rnav button:disabled{opacity:.3;cursor:default}
+.rnav button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.rnav svg{width:20px;height:20px}
+[dir=ltr] .rnav svg{transform:scaleX(-1)}
+.rnav output{direction:ltr;min-width:60px;text-align:center;font-family:Regina,sans-serif;font-size:17px}
+</style>
+<section class="revs" id="reviews" aria-labelledby="revTitle">
+  <div class="in">
+    <div class="hd"><svg viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg><h2 class="ar" id="revTitle" data-en="From our customers">من رسائل عملائنا</h2><p data-en="Tap any message to see the original screenshot.">اضغط على أي رسالة لترى صورتها الأصلية.</p></div>
+    <div class="rtrack" id="rtrack"></div>
+    <div class="rnav"><button type="button" id="rPrev" aria-label="الرسالة السابقة" data-en-label="Previous message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><output id="rCount"></output><button type="button" id="rNext" aria-label="الرسالة التالية" data-en-label="Next message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button></div>
+  </div>
+</section>
+<section class="order" id="order">
+  <div class="wrap">
+    <div>
+      <h2 class="ar" data-en="Orders &amp; enquiries">للطلب والاستفسار</h2>
+      <p data-en="Add your sweets to the basket, choose pickup or delivery and a day, then send your order as a ready WhatsApp message. We take orders one day ahead.">أضف أصنافك للسلة، اختر الاستلام أو التوصيل واليوم، وأرسل الطلب برسالة واتساب جاهزة. نستقبل الطلبات قبل بيوم.</p>
+      <div class="row">
+        <a class="btn btn-cream" href="https://wa.me/966535724622?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%DA%A4%D9%88%D9%81%D8%A7%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%A7%D9%84%D8%B7%D9%84%D8%A8" data-en-href="https://wa.me/966535724622?text=Hello%20Vofa%2C%20I%27d%20like%20to%20place%20an%20order" data-en="Message us on WhatsApp">راسلنا على واتساب</a>
+        <a class="btn btn-line" href="https://instagram.com/vofa_sa" aria-label="تابعنا على إنستقرام" data-en-label="Follow us on Instagram"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span data-en="Follow us">تابعنا</span></a>
+      </div>
+      <nav class="soc" aria-label="حساباتنا" data-en-label="Our accounts">
+      <a href="https://instagram.com/vofa_sa" aria-label="إنستقرام" data-en-label="Instagram"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>
+      <a href="https://www.tiktok.com/@vofa_sa" aria-label="تيك توك" data-en-label="TikTok"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.4 2.3 1.9 3.9 4.2 4.1v3.2a8 8 0 0 1-4.1-1.3v6.4a6.1 6.1 0 1 1-6.1-6.1c.3 0 .7 0 1 .1v3.3a2.9 2.9 0 1 0 1.9 2.7V3h3.1Z"/></svg></a>
+      <a href="https://www.snapchat.com/add/vofa_sa" aria-label="سناب شات" data-en-label="Snapchat"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c3.3 0 5.6 2.5 5.6 5.7v2.6c.6.2 1.3 0 1.8-.3.5-.2 1 .4.6.8-.6.6-1.5 1-2.4 1.2.6 1.8 2 3.2 3.8 3.8.4.1.4.7 0 .9-.7.3-1.5.5-2.3.6-.2.6-.3 1.2-.9 1.2-.7 0-1.4-.3-2.3-.1-1.1.3-1.9 1.6-3.9 1.6s-2.8-1.3-3.9-1.6c-.9-.2-1.6.1-2.3.1-.6 0-.7-.6-.9-1.2-.8-.1-1.6-.3-2.3-.6-.4-.2-.4-.8 0-.9 1.8-.6 3.2-2 3.8-3.8-.9-.2-1.8-.6-2.4-1.2-.4-.4.1-1 .6-.8.5.3 1.2.5 1.8.3V8.2c0-3.2 2.3-5.7 5.6-5.7Z"/></svg></a>
+      <a href="https://wa.me/966535724622?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%DA%A4%D9%88%D9%81%D8%A7%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%A7%D9%84%D8%B7%D9%84%D8%A8" data-en-href="https://wa.me/966535724622?text=Hello%20Vofa%2C%20I%27d%20like%20to%20place%20an%20order" aria-label="واتساب" data-en-label="WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2-.2-.1-.4-.2Z"/></svg></a>
+    </nav>
+    </div>
+  </div>
+</section>
+
+<style>
+.foot{background:var(--brown);color:var(--cream);text-align:center}
+.foot .wrap{padding-block:28px 34px;display:grid;justify-items:center;gap:10px}
+.foot svg{width:min(420px,80%);height:auto}
+.foot small{font-size:14px;opacity:.85}
+.foot .copy{font-size:13px;opacity:.7}
+.ftag{margin:4px 0 2px;font-size:clamp(26px,3.4vw,34px);line-height:1.2;color:var(--gold)}
+.soc{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.soc a{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1.5px solid currentColor;color:inherit;transition:background .15s,color .15s}
+.soc a:hover{background:var(--gold);color:var(--brown);border-color:var(--gold)}
+.soc a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.soc svg{width:22px;height:22px}
+.order .soc{margin-top:16px}
+</style>
+<footer class="foot">
+  <div class="wrap">
+    <svg viewBox="0 0 700 100" aria-hidden="true">
+      <use href="#m" transform="translate(4,6) scale(.44)" fill="#FFE1A6"/><use href="#m" transform="translate(104,6) scale(.44)" fill="#6B6B3A"/><use href="#m" transform="translate(204,6) scale(.44)" fill="#FFE1A6"/><use href="#m" transform="translate(304,6) scale(.44)" fill="#6B6B3A"/><use href="#m" transform="translate(404,6) scale(.44)" fill="#FFE1A6"/><use href="#m" transform="translate(504,6) scale(.44)" fill="#6B6B3A"/><use href="#m" transform="translate(604,6) scale(.44)" fill="#FFE1A6"/>
+    </svg>
+    <p class="ftag ar" data-en="From mother’s oven, still warm">من دفء مخبز أمي</p>
+    <nav class="soc" aria-label="حساباتنا" data-en-label="Our accounts">
+      <a href="https://instagram.com/vofa_sa" aria-label="إنستقرام" data-en-label="Instagram"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>
+      <a href="https://www.tiktok.com/@vofa_sa" aria-label="تيك توك" data-en-label="TikTok"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.4 2.3 1.9 3.9 4.2 4.1v3.2a8 8 0 0 1-4.1-1.3v6.4a6.1 6.1 0 1 1-6.1-6.1c.3 0 .7 0 1 .1v3.3a2.9 2.9 0 1 0 1.9 2.7V3h3.1Z"/></svg></a>
+      <a href="https://www.snapchat.com/add/vofa_sa" aria-label="سناب شات" data-en-label="Snapchat"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c3.3 0 5.6 2.5 5.6 5.7v2.6c.6.2 1.3 0 1.8-.3.5-.2 1 .4.6.8-.6.6-1.5 1-2.4 1.2.6 1.8 2 3.2 3.8 3.8.4.1.4.7 0 .9-.7.3-1.5.5-2.3.6-.2.6-.3 1.2-.9 1.2-.7 0-1.4-.3-2.3-.1-1.1.3-1.9 1.6-3.9 1.6s-2.8-1.3-3.9-1.6c-.9-.2-1.6.1-2.3.1-.6 0-.7-.6-.9-1.2-.8-.1-1.6-.3-2.3-.6-.4-.2-.4-.8 0-.9 1.8-.6 3.2-2 3.8-3.8-.9-.2-1.8-.6-2.4-1.2-.4-.4.1-1 .6-.8.5.3 1.2.5 1.8.3V8.2c0-3.2 2.3-5.7 5.6-5.7Z"/></svg></a>
+      <a href="https://wa.me/966535724622?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%DA%A4%D9%88%D9%81%D8%A7%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%A7%D9%84%D8%B7%D9%84%D8%A8" data-en-href="https://wa.me/966535724622?text=Hello%20Vofa%2C%20I%27d%20like%20to%20place%20an%20order" aria-label="واتساب" data-en-label="WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2-.2-.1-.4-.2Z"/></svg></a>
+    </nav>
+    <small data-en="Vofa Sweets · ڤوفا">ڤوفا للحلويات · <span class="en">Vofa Sweets</span></small>
+    <small class="copy" dir="ltr" data-en="© 2026 Vofa"><span class="en">© 2026</span> ڤوفا</small>
+  </div>
+</footer>
+
+<style>
+.bar{position:fixed;inset-inline:0;bottom:0;z-index:8;background:var(--brown);color:var(--cream);padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 -6px 20px rgba(51,33,26,.18)}
+.bar[hidden]{display:none}
+.bar b{font-weight:400;font-size:16px}
+.bar .en{font-size:19px}
+body.has-bar{padding-bottom:76px}
+.sheet{position:fixed;inset:0;z-index:9;display:grid;align-items:end;justify-items:center;background:rgba(51,33,26,.45)}
+.sheet[hidden]{display:none}
+.panel{width:min(560px,100%);max-height:92svh;overflow:auto;background:var(--cream);border-radius:22px 22px 0 0;padding:20px max(4vw,16px) calc(20px + env(safe-area-inset-bottom,0px))}
+.panel header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.panel h2{margin:0;font-size:30px}
+.x{min-height:44px;padding:4px 18px;border-radius:999px;border:1.5px solid var(--brown);background:transparent;color:var(--brown);font-size:15px;line-height:1.2;cursor:pointer;flex:none}
+.x:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
+.lines{list-style:none;margin:0 0 14px;padding:0}
+.lines li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.lines .nm{font-size:17px}
+.lines .sub{font-size:14px;color:var(--olive)}
+.lines .step{grid-row:span 2}
+.tot{display:flex;justify-content:space-between;font-size:20px;margin:6px 0 16px}
+.tot .en{font-size:22px}
+.fld{display:grid;gap:6px;margin-bottom:14px}
+.fld label{font-size:15px}
+.fld input,.fld textarea{font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--brown);min-height:46px}
+.fld input:focus-visible,.fld textarea:focus-visible{outline:3px solid var(--olive);outline-offset:1px}
+.fld small{font-size:13.5px;color:var(--olive)}
+.chk{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:16px;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--olive)}
+.send{width:100%;font-size:17px}
+.seg{border:0;margin:0 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.seg legend{font-size:15px;margin-bottom:6px;padding:0}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.seg span{display:inline-flex;align-items:center;min-height:44px;padding:6px 18px;border-radius:999px;border:1.5px solid var(--line);font-size:16px;white-space:nowrap}
+.seg input:checked+span{background:var(--brown);border-color:var(--brown);color:var(--cream)}
+.seg input:focus-visible+span{outline:3px solid var(--olive);outline-offset:2px}
+.times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.times legend{grid-column:1/-1}
+.times span{justify-content:center;width:100%;padding:6px 8px;font-size:15px}
+.times label{display:block}
+.where{margin:-6px 0 14px;font-size:15px;color:var(--olive)}
+.where[hidden],.fld[hidden]{display:none}
+.where a{color:var(--brown);font-weight:400}
+.btn-out{border:1.5px solid var(--brown);color:var(--brown);background:transparent}
+.giftbox{border:1.5px dashed var(--line);border-radius:16px;padding:14px;margin:-4px 0 14px;display:grid;gap:10px}
+.giftbox[hidden]{display:none}
+.giftbox .fld{margin:0}
+.giftbox .sendfor{margin:0}
+.occ{display:grid;gap:8px}
+.occh{margin:0;font-size:14px;color:var(--olive)}
+.occs,.phrs{display:flex;flex-wrap:wrap;gap:6px}
+.phrs[hidden]{display:none}
+.occs button,.phrs button{font:inherit;font-size:14.5px;min-height:40px;padding:4px 14px;border-radius:999px;cursor:pointer;line-height:1.3}
+.occs button{border:1.5px solid var(--brown);background:transparent;color:var(--brown)}
+.occs button[aria-pressed=true]{background:var(--brown);color:var(--cream)}
+.phrs{padding:10px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.phrs button{border:1.5px dashed color-mix(in srgb,var(--olive) 60%,transparent);background:transparent;color:var(--brown)}
+.phrs button[aria-pressed=true]{border-style:solid;border-color:var(--olive);background:var(--olive);color:var(--cream)}
+.occs button:focus-visible,.phrs button:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
+.times label[hidden]{display:none}
+.nodays{grid-column:1/-1;margin:0;font-size:14.5px;color:var(--olive)}
+.nodays[hidden]{display:none}
+.rcp{display:grid;gap:10px;border-top:1px dashed var(--line);padding-top:12px}
+.rcp[hidden]{display:none}
+.rcph{margin:0;font-size:15px;color:var(--olive)}
+#rcpPhone{text-align:start}
+.cnt{font-size:13px;color:var(--olive);text-align:start;direction:ltr}
+.feerow{display:flex;justify-content:space-between;font-size:16px;color:var(--olive);margin:-6px 0 8px}
+.feerow[hidden]{display:none}
+.nudge{margin:-6px 0 12px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--gold) 55%,#fff);font-size:14.5px;line-height:1.55}
+.nudge[hidden]{display:none}
+@keyframes bump{0%{transform:none}35%{transform:translateY(-6px)}70%{transform:translateY(1px)}100%{transform:none}}
+.bar.bump{animation:bump .45s ease}
+.prev{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(35,22,17,.82)}
+.prev[hidden]{display:none}
+.pv{width:min(320px,100%,calc((100svh - 210px) * 397 / 559));display:grid;gap:12px;justify-items:center}
+.gcard{container-type:inline-size;width:100%;aspect-ratio:397/559;border-radius:6px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.gcard .face{height:100%;padding:5.5cqw;box-sizing:border-box}
+.gcard .face[hidden]{display:none}
+.gcard .frame{height:100%;box-sizing:border-box;border:1px solid;border-radius:4px;display:flex;flex-direction:column;align-items:center}
+.gcard .fback{background:var(--cream);color:var(--brown)}
+.gcard .fback .frame{border-color:rgba(51,33,26,.55);padding:8.6cqw 8cqw 7.5cqw;gap:4.5cqw}
+.gcard .mrow{display:flex;gap:3.5cqw;align-items:center;fill:var(--brown)}
+.gcard .mrow svg{width:4cqw;height:auto;aspect-ratio:182.26/204.89;display:block}
+.gcard .mrow svg.m1{width:6cqw}
+.gcard .lbl{margin:0;font-size:3.8cqw;color:var(--brown)}
+.gcard .msg{flex:1;display:grid;place-items:center;text-align:center;font-size:5.3cqw;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;width:100%}
+.gcard .msg.empty{color:color-mix(in srgb,var(--brown) 45%,var(--cream))}
+.gcard .hr{flex:none;width:16cqw;height:1px;background:rgba(51,33,26,.6)}
+.gcard .lg{width:16.6cqw;height:auto;aspect-ratio:271.12/259.14;display:block;flex:none;fill:var(--brown)}
+.gcard .ffront{background:var(--olive)}
+.gcard .ffront .frame{border-color:rgba(255,225,166,.55);justify-content:space-between;padding:11cqw 6cqw 9cqw}
+.gcard .mt{width:8.6cqw;height:auto;aspect-ratio:182.26/204.89;display:block;flex:none;fill:var(--gold)}
+.gcard .lgb{width:44cqw;height:auto;aspect-ratio:271.12/259.14;display:block;flex:none;fill:var(--cream)}
+.gcard .sl{margin:0;font-size:4.8cqw;color:var(--gold)}
+.pv small{color:var(--cream);font-size:13.5px;opacity:.9}
+.pv .btn{min-width:160px}
+.pv .btn-line{border:1.5px solid var(--cream);color:var(--cream);background:transparent}
+.err{color:#9b2c1c;font-size:14.5px;min-height:1.4em;margin:8px 0 0}
+</style>
+<style>
+.lb{position:fixed;inset:0;z-index:11;background:#1E140F;display:grid;grid-template-rows:auto minmax(0,1fr) auto;color:var(--cream)}
+.lb[hidden]{display:none}
+.lb header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,14px)}
+.lb h3{margin:0;font-size:20px;font-weight:400}
+.lb .x{border-color:rgba(255,245,225,.6);color:var(--cream)}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-height:0}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;min-width:0;scroll-snap-align:center;display:grid;place-items:center;padding:0 max(3vw,10px)}
+.slide img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+.lbnav{display:flex;align-items:center;justify-content:center;gap:16px;padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px))}
+.lbnav button{width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(255,245,225,.5);background:transparent;color:var(--cream);display:grid;place-items:center;cursor:pointer}
+.lbnav svg{width:20px;height:20px}
+[dir=ltr] .lbnav svg{transform:scaleX(-1)}
+.lbnav button:disabled{opacity:.3;cursor:default}
+.lbnav button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.lbnav output{direction:ltr;min-width:60px;text-align:center;font-family:Regina,sans-serif;font-size:17px}
+.toast{position:fixed;inset-inline:0;bottom:88px;margin:auto;width:max-content;max-width:calc(100% - 32px);z-index:12;background:var(--olive);color:var(--cream);padding:10px 18px;border-radius:999px;font-size:15px;box-shadow:0 8px 20px rgba(51,33,26,.25);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.done{display:grid;gap:12px;text-align:center;padding:8px 0 4px}
+.done[hidden],#orderForm[hidden]{display:none}
+.done h3{margin:0;font-size:26px}
+.done p{margin:0;color:color-mix(in srgb,var(--brown) 82%,var(--cream))}
+.done pre{margin:4px 0;text-align:start;unicode-bidi:plaintext;white-space:pre-wrap;font:15px/1.7 Arsenica,Regina,Tahoma,sans-serif;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;max-height:34svh;overflow:auto}
+.done .btn{width:100%}
+</style>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+  <header><h3 class="ar" id="lbTitle"></h3><button type="button" class="x" id="lbClose" data-en="Back">العودة</button></header>
+  <div class="track" id="track"></div>
+  <div class="lbnav"><button type="button" id="lbPrev" aria-label="الصورة السابقة" data-en-label="Previous photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><output id="lbCount"></output><button type="button" id="lbNext" aria-label="الصورة التالية" data-en-label="Next photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button type="button" class="totop" id="toTop" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg><span data-en="Top">للأعلى</span></button>
+<div class="bar" id="bar" hidden>
+  <b id="barTxt"></b>
+  <button type="button" class="btn btn-gold" id="openSheet" data-en="Checkout">إتمام الطلب</button>
+</div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="panel">
+    <header><h2 class="ar" id="sheetTitle" data-en="Your basket">سلة الطلب</h2><button type="button" class="x" id="closeSheet" data-en="Back">العودة</button></header>
+    <div id="orderForm">
+    <ul class="lines" id="lines"></ul>
+    <p class="nudge" id="nudge" hidden></p>
+    <div class="feerow" id="feeRow" hidden><span data-en="Gift wrap with card">تغليف هدية مع بطاقة</span><span data-en="15 SAR">15 ر.س</span></div>
+    <div class="feerow" id="delRow" hidden><span data-en="Delivery within Riyadh">التوصيل داخل الرياض</span><span data-en="40 SAR">40 ر.س</span></div>
+    <div class="tot"><span data-en="Total">المجموع</span><span class="en" id="total"></span></div>
+    <div class="fld">
+      <label for="custName" data-en="Name">الاسم</label>
+      <input type="text" id="custName" dir="auto" autocomplete="name" required>
+    </div>
+    <fieldset class="seg">
+      <legend data-en="Pickup or delivery">طريقة الاستلام</legend>
+      <label><input type="radio" name="ful" value="pickup" checked><span data-en="Pickup">استلام</span></label>
+      <label><input type="radio" name="ful" value="delivery"><span data-en="Delivery (40 SAR)">توصيل (40 ر.س)</span></label>
+    </fieldset>
+    <p class="where" id="pickupInfo"><span data-en="Pickup from Al Malqa, Riyadh">الاستلام من حي الملقا، الرياض</span> · <a href="https://www.google.com/maps?q=24.8096608,46.6127744" data-en="View on map">الموقع على الخريطة</a></p>
+    <div class="fld" id="addrBox" hidden>
+      <label for="addr" id="addrLbl">عنوان التوصيل (داخل الرياض)</label>
+      <textarea id="addr" rows="2" dir="auto" placeholder="الحي، الشارع، أو رابط الموقع" data-en-ph="District, street, or a location link"></textarea>
+    </div>
+    <div class="fld">
+      <label for="pickDate" id="dateLbl">يوم الاستلام</label>
+      <input type="date" id="pickDate" required>
+      <small data-en="We need at least one day’s notice.">نستقبل الطلبات قبل بيوم على الأقل.</small>
+    </div>
+    <fieldset class="seg times">
+      <legend id="timeLbl">وقت الاستلام</legend>
+      <label><input type="radio" name="tod" value="12:00 ظهراً"><span data-en="12:00 PM">12:00 ظهراً</span></label><label><input type="radio" name="tod" value="1:00 م"><span data-en="1:00 PM">1:00 م</span></label><label><input type="radio" name="tod" value="2:00 م"><span data-en="2:00 PM">2:00 م</span></label><label><input type="radio" name="tod" value="3:00 م"><span data-en="3:00 PM">3:00 م</span></label><label><input type="radio" name="tod" value="4:00 م"><span data-en="4:00 PM">4:00 م</span></label><label><input type="radio" name="tod" value="5:00 م"><span data-en="5:00 PM">5:00 م</span></label><label><input type="radio" name="tod" value="6:00 م"><span data-en="6:00 PM">6:00 م</span></label><label><input type="radio" name="tod" value="7:00 م"><span data-en="7:00 PM">7:00 م</span></label><label><input type="radio" name="tod" value="8:00 م"><span data-en="8:00 PM">8:00 م</span></label><label><input type="radio" name="tod" value="9:00 م"><span data-en="9:00 PM">9:00 م</span></label><label><input type="radio" name="tod" value="10:00 م"><span data-en="10:00 PM">10:00 م</span></label>
+      <p class="nodays" id="noSlots" hidden data-en="Today’s times are over. Please choose another day.">انتهت أوقات اليوم، اختر يوماً آخر.</p>
+    </fieldset>
+    <label class="chk"><input type="checkbox" id="trayOpt"> <span data-en="I’d like the tray filling service">أرغب بخدمة تعبئة الصواني</span></label>
+    <p class="where" id="trayNote" hidden data-en="Tray filling is priced by tray size; we’ll agree on it with you on WhatsApp.">سعر التعبئة يختلف حسب حجم الصينية، ونتفق عليه معك في الواتساب.</p>
+    <label class="chk"><input type="checkbox" id="giftOpt"> <span data-en="Gift wrap with a gift card (15 SAR)">تغليف هدية مع بطاقة إهداء (15 ر.س)</span></label>
+    <div class="giftbox" id="giftBox" hidden>
+      <div class="fld">
+        <label for="giftMsg" data-en="Gift card message">عبارة الإهداء</label>
+        <textarea id="giftMsg" rows="3" maxlength="160" dir="auto" placeholder="مثال: إلى أمي الغالية، كل عام وأنتِ بخير" data-en-ph="e.g. To my dear mother, with love"></textarea>
+        <div class="cnt"><span class="en" id="giftCnt">0</span> / <span class="en">160</span></div>
+      </div>
+      <div class="occ" role="group" aria-label="عبارات جاهزة حسب المناسبة" data-en-label="Ready phrases by occasion">
+        <p class="occh" data-en="Ready phrases: pick an occasion, then tap the words you like">عبارات جاهزة: اختر المناسبة، واضغط على العبارات اللي تعجبك</p>
+        <div class="occs" id="occs"></div>
+        <div class="phrs" id="phrs" hidden></div>
+      </div>
+      <button type="button" class="btn btn-out" id="openPrev" data-en="Preview the gift card">معاينة بطاقة الإهداء</button>
+      <label class="chk sendfor"><input type="checkbox" id="sendFor"> <span data-en="Shall we deliver the gift for you? (optional)">تبي نوصّل الهدية عنك؟ (اختياري)</span></label>
+      <div class="rcp" id="rcpBox" hidden>
+        <p class="rcph" data-en="We’ll deliver it to the recipient within Riyadh (40 SAR); write their address in the delivery address.">نوصلها للمستلم داخل الرياض (40 ر.س)، واكتب عنوانه في خانة عنوان التوصيل.</p>
+        <div class="fld"><label for="rcpName" data-en="Recipient’s name">اسم المستلم</label><input type="text" id="rcpName" dir="auto" autocomplete="off"></div>
+        <div class="fld"><label for="rcpPhone" data-en="Recipient’s mobile">جوال المستلم</label><input type="tel" id="rcpPhone" inputmode="tel" dir="ltr" autocomplete="off" placeholder="05xxxxxxxx"></div>
+      </div>
+    </div>
+    <div class="fld">
+      <label for="note" data-en="Notes (optional)">ملاحظات (اختياري)</label>
+      <textarea id="note" rows="2" dir="auto" placeholder="مثال: مناسبة عائلية، أو ساعة محددة" data-en-ph="e.g. a family occasion"></textarea>
+    </div>
+    <a class="btn btn-wa send" id="sendWa" href="#" data-en="Send order via WhatsApp">إرسال الطلب عبر واتساب</a>
+    <p class="err" id="err" role="alert"></p>
+    </div>
+    <div class="done" id="done" hidden>
+      <h3 class="ar" data-en="Your order is ready in WhatsApp">طلبك جاهز في الواتساب</h3>
+      <p data-en="Tap “Send” in WhatsApp so your order reaches us, and we’ll reply to confirm it.">اضغط «إرسال» في الواتساب ليوصلنا طلبك، ونرد عليك لتأكيده.</p>
+      <pre id="doneMsg"></pre>
+      <a class="btn btn-wa" id="reopenWa" href="#" data-en="WhatsApp didn’t open? Open it again">ما انفتح الواتساب؟ افتحه مرة ثانية</a>
+      <button type="button" class="btn btn-out" id="newOrder" data-en="New order">طلب جديد</button>
+      <button type="button" class="btn btn-out" id="editOrder" data-en="Back to edit">رجوع للتعديل</button>
+    </div>
+  </div>
+</div>
+
+<div class="prev" id="prev" hidden role="dialog" aria-modal="true" aria-label="معاينة بطاقة الإهداء" data-en-label="Gift card preview">
+  <div class="pv">
+    <div class="gcard" id="gcard">
+      <div class="face fback">
+        <div class="frame">
+          <div class="mrow"><svg class="m1" viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg></div>
+          <div class="msg ar" id="pvMsg" dir="auto"></div>
+          <span class="hr"></span>
+          <svg class="lg" viewBox="0 0 271.12 259.14" aria-hidden="true"><use href="#vlogo"/></svg>
+        </div>
+      </div>
+      <div class="face ffront" hidden>
+        <div class="frame">
+          <svg class="mt" viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg>
+          <svg class="lgb" viewBox="0 0 271.12 259.14" aria-hidden="true"><use href="#vlogo"/></svg>
+          <p class="sl">ڤوفا يواجـــه</p>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="btn btn-line" id="flipCard">اقلب البطاقة</button>
+    <small data-en="An approximate preview of the card">معاينة تقريبية لشكل البطاقة</small>
+    <button type="button" class="btn btn-gold" id="closePrev" data-en="Back to basket">رجوع للسلة</button>
+  </div>
+</div>
+
+<script>
+{
+  const PHONE = '966535724622';
+  const WA = 'https://wa.me/' + PHONE + '?text=';
+  const items = [
+    {cat:'sweets', g:["img/g/basbousa-1.jpg"], ar:'البسبوسة', en:'Basbousa', img:'img/basbousa.jpg',
+     ne:"Basbousa", de:"Semolina cake baked in a round tray, topped with almonds.", d:'بسبوسة مخبوزة في صينية دائرية، مزيّنة باللوز.', sizes:[{l:'', p:80}]},
+    {cat:'sweets', g:["img/g/galash-1.jpg", "img/g/galash-2.jpg", "img/g/galash-3.jpg", "img/g/galash-4.jpg"], ar:'ميني جلاش بالجوز والكاسترد', en:'Mini galash', img:'img/galash.jpg',
+     ne:"Mini galash with walnuts & custard", de:"Small crispy filo bites with a creamy filling, topped with walnuts.", d:'قطع جلاش صغيرة مقرمشة بحشوة كريمية، مزيّنة بالجوز.', sizes:[{l:'', p:140}]},
+    {cat:'sweets', g:["img/g/baklava-1.jpg", "img/g/baklava-2.jpg", "img/g/baklava-3.jpg", "img/g/baklava-4.jpg"], ar:'بقلاوة بالفستق والبرتقال', en:'Pistachio & orange baklava', img:'img/baklava.jpg',
+     ne:"Pistachio & orange baklava", de:"Crisp baklava rolls topped with pistachios and orange peel.", d:'لفائف بقلاوة مقرمشة مزيّنة بالفستق الحلبي وقشر البرتقال.', sizes:[{l:'', p:140}]},
+    {cat:'sweets', g:["img/g/layali-1.jpg", "img/g/layali-2.jpg"], ar:'ليالي لبنان', en:'Layali Lubnan', img:'img/layali.jpg',
+     ne:"Layali Lubnan", de:"Delicate, crispy pastry layers with pistachios.", d:'طبقات العجينة الرقيقة المقرمشة مع الفستق الحلبي.', sizes:[{l:'', p:160}]},
+    {cat:'sweets', g:["img/g/cheesecake-1.jpg", "img/g/cheesecake-2.jpg", "img/g/cheesecake-3.jpg", "img/g/cheesecake-4.jpg", "img/g/cheesecake-5.jpg"], ar:'تشيز كيك التمر', en:'Date cheesecake', img:'img/chocolate.jpg',
+     ne:"Date cheesecake", de:"Date cheesecake squares on a biscuit base, topped with chocolate shavings.", d:'مربعات تشيز كيك التمر على قاعدة بسكويت، مغطاة ببرش الشوكولاتة.', sizes:[{l:'', p:100}]},
+    {cat:'dates', best:true, g:["img/g/dates-1.jpg", "img/g/dates-2.jpg", "img/g/dates-3.jpg"], ar:'تمر العجوة المحشي بالبيكان', en:'Stuffed Ajwa dates', img:'img/dates-round.jpg',
+     ne:"Ajwa dates stuffed with pecans", de:"Ajwa dates stuffed with caramelized pecans, finished with gold flakes. Sold by the half kilo and the kilo.", d:'تمر عجوة محشي بالبيكان المكرمل، مزيّن برقائق الذهب. يتوفر بنصف الكيلو وبالكيلو.', tiers:true,
+     sizes:[{id:'h', l:'نصف كيلو', le:'½ kg', p:99},{id:'k', l:'بالكيلو', le:'By the kilo', kg:1}]}
+  ];
+  let lang = 'ar';
+  try { const u = new URLSearchParams(location.search).get('lang') || (location.hash === '#en' ? 'en' : ''); lang = u === 'en' || u === 'ar' ? u : (localStorage.getItem('vofa-lang') || 'ar'); } catch (e) {}
+  if (lang !== 'en') lang = 'ar';
+  const EN = () => lang === 'en';
+  const tr = (a, e) => EN() ? e : a;
+  const cur = n => tr(n + ' ر.س', n + ' SAR');
+  const nm = it => tr(it.ar, it.ne);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const $ = id => document.getElementById(id);
+  const key = (i, k) => i + ':' + k;
+  const GIFT = 15, DEL = 40;
+  // Ajwa by the kilo: 1 kg 179, 2 kg 169 a kilo, 3 kg or more 159 a kilo (counted across the basket)
+  const RATE = k => k >= 3 ? 159 : k === 2 ? 169 : 179;
+  const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const SB = () => RM() ? 'auto' : 'smooth';
+  const webp = src => src.replace(/\.jpg$/, '.webp');
+  const pic = (src, attrs) => { const small = /^img\/[a-z-]+\.jpg$/.test(src); return `<picture><source type="image/webp" ${small ? `srcset="${src.replace('.jpg', '-600.webp')} 600w, ${webp(src)} 760w" sizes="(max-width:420px) 80vw, (max-width:600px) 40vw, 320px"` : `srcset="${webp(src)}"`}><img src="${src}" ${attrs}></picture>`; };
+  const ful = () => (document.querySelector('input[name=ful]:checked') || {}).value;
+  const tod = () => { const r = document.querySelector('input[name=tod]:checked'); return r ? r.nextElementSibling.textContent : undefined; };
+  const giftOn = () => $('giftOpt').checked;
+  const sendFor = () => giftOn() && $('sendFor').checked;
+
+  // basket: { "itemIndex:sizeIndex": qty }
+  let cart = {};
+  try { cart = JSON.parse(localStorage.getItem('vofa-cart') || '{}') || {}; } catch (e) { cart = {}; }
+  // Ajwa sizes changed (500 g / 800 g became half kilo / kilos): drop old Ajwa lines once
+  try { if (localStorage.getItem('vofa-v') !== '2') { const di = items.findIndex(it => it.tiers); const strip = o => { if (o) Object.keys(o).forEach(k => { if (+k.split(':')[0] === di) delete o[k]; }); return o; };
+    strip(cart); localStorage.setItem('vofa-cart', JSON.stringify(cart)); const lo = JSON.parse(localStorage.getItem('vofa-last') || 'null'); if (lo && lo.cart) { strip(lo.cart); localStorage.setItem('vofa-last', JSON.stringify(lo)); } localStorage.setItem('vofa-v', '2'); } } catch (e) {}
+  try { if (localStorage.getItem('vofa-v') === '2') { const di = items.findIndex(it => it.tiers); const fold = o => { if (!o) return o; [2, 3].forEach(z => { const q = o[di + ':' + z]; if (q) { o[di + ':1'] = (o[di + ':1'] || 0) + q * z; delete o[di + ':' + z]; } }); return o; };
+    fold(cart); localStorage.setItem('vofa-cart', JSON.stringify(cart)); const lo = JSON.parse(localStorage.getItem('vofa-last') || 'null'); if (lo && lo.cart) { fold(lo.cart); localStorage.setItem('vofa-last', JSON.stringify(lo)); } localStorage.setItem('vofa-v', '3'); } } catch (e) {}
+  const kilos = () => Object.entries(cart).reduce((a, [k, q]) => { const [i, z] = k.split(':').map(Number); const s = items[i] && items[i].sizes[z]; return a + (s && s.kg ? s.kg * q : 0); }, 0);
+  const unit = z => z.kg ? z.kg * RATE(kilos()) : z.p;
+  const alone = z => z.kg ? z.kg * RATE(z.kg) : z.p;
+  const save = () => { try { localStorage.setItem('vofa-cart', JSON.stringify(cart)); } catch (e) {} };
+  const sel = {}; // selected size per item
+  const lastOrder = () => { try { const o = JSON.parse(localStorage.getItem('vofa-last') || 'null'); return o && o.cart && Object.keys(o.cart).some(k => { const [i, z] = k.split(':').map(Number); return items[i] && items[i].sizes[z]; }) ? o : null; } catch (e) { return null; } };
+  let cust = {};
+  try { cust = JSON.parse(localStorage.getItem('vofa-cust') || '{}') || {}; } catch (e) { cust = {}; }
+  const saveCust = () => { try { localStorage.setItem('vofa-cust', JSON.stringify({ name: $('custName').value, addr: $('addr').value })); } catch (e) {} };
+  let toastT = 0;
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
+  const lineName = (it, z) => nm(it) + (z.l ? ' (' + tr(z.l, z.le) + ')' : '');
+
+  const grid = $('grid');
+  const order = items.map((it, i) => i).sort((a, b) => (items[b].best ? 1 : 0) - (items[a].best ? 1 : 0));
+  function renderGrid() {
+  grid.innerHTML = order.map((i, pos) => { const it = items[i]; return `
+    <article class="item" data-cat="${esc(it.cat)}" data-i="${i}">
+      <div class="ph" role="button" tabindex="0" data-g="${i}" aria-label="${esc(tr('صور ' + it.ar, 'Photos of ' + it.ne))}"><span class="phc"><span class="ptrack">${[it.img].concat(it.g.slice(1)).map((src, k) => `<span class="pslide">${pic(esc(src), `alt="${esc(nm(it))}${k ? ' – ' + (k + 1) : ''}" ${k || pos > 1 ? 'loading="lazy"' : pos === 0 ? 'fetchpriority="high"' : ''} width="900" height="1125" draggable="false"`)}</span>`).join('')}</span></span>${it.best ? `<span class="badge"><svg viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg><span>${tr('الأكثر<br>طلبًا', 'Best<br>seller')}</span></span>` : ''}${it.g.length > 1 ? `<span class="pdots" aria-hidden="true">${it.g.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>` : ''}</div>
+      <div>
+        <h3 class="ar">${EN() ? `${esc(it.ne)}<span class="alt">${esc(it.ar)}</span>` : `${esc(it.ar)}<span class="en">${esc(it.en)}</span>`}</h3>
+        <p>${esc(tr(it.d, it.de))}</p>
+        ${it.sizes.length > 1 ? `<div class="sizes" role="radiogroup" aria-label="${tr('الحجم', 'Size')}">${it.sizes.map((z, k) => `<label><input type="radio" name="sz${i}" value="${k}" ${(sel[i] || 0) === k ? 'checked' : ''}><span>${esc(tr(z.l, z.le))}</span></label>`).join('')}</div>` : ''}
+        ${it.tiers ? `<div class="tiers"><span>${tr('كل ما زاد الكيلو قلّ سعره', 'The more kilos, the lower the price')}</span><ul>${[[tr('1 كيلو', '1 kg'), 179, ''], [tr('2 كيلو', '2 kg'), 169, tr(' للكيلو', ' a kilo')], [tr('3 كيلو فأكثر', '3 kg or more'), 159, tr(' للكيلو', ' a kilo')]].map(([a, b, c]) => `<li><span>${a}</span><b>${cur(b)}${c}</b></li>`).join('')}</ul></div>` : ''}
+        <div class="meta">
+          <span class="price"></span>
+          <span class="ctl"></span>
+        </div>
+      </div>
+    </article>`; }).join('');
+  }
+  renderGrid();
+
+  function drawCard(i) {
+    const card = grid.querySelector(`[data-i="${i}"]`), it = items[i], k = sel[i] || 0, z = it.sizes[k];
+    const q = cart[key(i, k)] || 0;
+    card.querySelector('.price').textContent = z.kg ? (q > 1 ? tr(q + ' كيلو: ', q + ' kg: ') : '') + cur(Math.max(q, 1) * RATE(Math.max(q, 1))) : cur(alone(z));
+    card.querySelector('.ctl').innerHTML = q
+      ? `<span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}">−</button><output aria-live="polite">${z.kg ? tr(q + ' كيلو', q + ' kg') : q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}">+</button></span>`
+      : `<button type="button" class="add" data-a="inc">${tr('أضف للسلة', 'Add to basket')}</button>`;
+  }
+
+  function lines() {
+    return Object.entries(cart).filter(([, q]) => q > 0).map(([kk, q]) => {
+      const [i, k] = kk.split(':').map(Number); const it = items[i], z = it && it.sizes[k];
+      return it && z ? {kk, i, k, it, z, q, u: unit(z), sum: q * unit(z)} : null;
+    }).filter(Boolean);
+  }
+
+  function drawAll() {
+    items.forEach((_, i) => drawCard(i));
+    const L = lines(), n = L.reduce((a, l) => a + l.q, 0), t = L.reduce((a, l) => a + l.sum, 0) + (n && giftOn() ? GIFT : 0) + (n && ful() === 'delivery' ? DEL : 0);
+    $('feeRow').hidden = !giftOn(); $('delRow').hidden = ful() !== 'delivery';
+    $('rcpBox').hidden = !sendFor();
+    $('again').hidden = !!n || !lastOrder();
+    $('bar').hidden = !n; document.body.classList.toggle('has-bar', !!n);
+    $('barTxt').textContent = !n ? '' : EN() ? `Basket: ${n} ${n === 1 ? 'item' : 'items'} · ${t} SAR` : `السلة: ${n} ${n === 1 ? 'قطعة' : n === 2 ? 'قطعتان' : n <= 10 ? 'قطع' : 'قطعة'} · ${t} ر.س`;
+    const lo = !n && lastOrder(); if (lo) $('againTxt').textContent = Object.entries(lo.cart).map(([k, q]) => { const [i, z] = k.split(':').map(Number); const it = items[i]; return it && it.sizes[z] ? (it.sizes[z].kg ? nm(it) + ' (' + tr(q + ' كيلو', q + ' kg') + ')' : q + ' × ' + lineName(it, it.sizes[z])) : ''; }).filter(Boolean).join(EN() ? ', ' : '، ');
+    $('lines').innerHTML = L.map(l => `<li data-k="${l.kk}"><span class="nm">${esc(l.z.kg ? nm(l.it) : lineName(l.it, l.z))}</span>
+      <span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}">−</button><output>${l.z.kg ? tr(l.q + ' كيلو', l.q + ' kg') : l.q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}">+</button></span>
+      <span class="sub">${cur(l.sum)}${l.z.kg && kilos() >= 2 ? ' · ' + tr(RATE(kilos()) + ' للكيلو', RATE(kilos()) + ' a kilo') : ''}</span></li>`).join('') || `<li>${tr('السلة فارغة.', 'Your basket is empty.')}</li>`;
+    const K = kilos(); $('nudge').hidden = !(K === 1 || K === 2);
+    if (K === 1) $('nudge').textContent = tr('أضف كيلو عجوة ثاني، ويصير سعر الكيلو 169 بدل 179.', 'Add a second kilo of Ajwa and each kilo drops to 169 instead of 179.');
+    if (K === 2) $('nudge').textContent = tr('أضف كيلو عجوة ثالث، ويصير سعر الكيلو 159.', 'Add a third kilo of Ajwa and each kilo drops to 159.');
+    $('total').textContent = cur(t);
+    if (!n) closeSheet();
+    buildLink();
+  }
+
+  function change(kk, d) {
+    cart[kk] = Math.max(0, (cart[kk] || 0) + d); if (!cart[kk]) delete cart[kk];
+    save(); drawAll();
+  }
+
+  grid.addEventListener('click', e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const i = +b.closest('.item').dataset.i, k = sel[i] || 0, inc = b.dataset.a === 'inc';
+    change(key(i, k), inc ? 1 : -1);
+    if (inc) { toast(tr('أُضيف للسلة ✓ ', 'Added to basket ✓ ') + lineName(items[i], items[i].sizes[k])); const bar = $('bar'); bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump'); }
+  });
+  grid.addEventListener('change', e => {
+    const card = e.target.closest('.item'); if (!card || e.target.type !== 'radio') return;
+    sel[+card.dataset.i] = +e.target.value; drawCard(+card.dataset.i);
+  });
+  $('lines').addEventListener('click', e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    change(b.closest('li').dataset.k, b.dataset.a === 'inc' ? 1 : -1);
+  });
+
+  // date: tomorrow at the earliest (local time)
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const today = () => ymd(new Date());
+  const date = $('pickDate'); date.min = today();
+  // time slots: 12 PM … 10 PM; on today, slots that have passed are hidden
+  const slotHour = r => 12 + [...document.querySelectorAll('input[name=tod]')].indexOf(r);
+  function updateSlots() {
+    date.min = today(); const isToday = date.value === date.min, h = new Date().getHours(); let left = 0;
+    document.querySelectorAll('input[name=tod]').forEach(r => { const gone = isToday && slotHour(r) <= h; r.closest('label').hidden = gone; if (gone && r.checked) r.checked = false; if (!gone) left++; });
+    $('noSlots').hidden = left > 0;
+  }
+  function fixDate() { if (date.value && date.value < today()) { date.value = ''; $('err').textContent = tr('هذا اليوم فات، اختر اليوم أو يوماً بعده.', 'That day has passed. Please choose today or a later day.'); } updateSlots(); }
+  const fmtDate = v => { const [y, m, d] = v.split('-').map(Number);
+    try { return new Date(y, m - 1, d).toLocaleDateString(EN() ? 'en-GB' : 'ar-SA-u-ca-gregory-nu-latn', {weekday:'long', day:'numeric', month:'long', year:'numeric'}); }
+    catch (e) { return v; } };
+
+  function problem() {
+    if (!lines().length) return tr('السلة فارغة.', 'Your basket is empty.');
+    if (!$('custName').value.trim()) return tr('اكتب اسمك.', 'Please enter your name.');
+    if (ful() === 'delivery' && !$('addr').value.trim()) return tr('اكتب عنوان التوصيل.', 'Please enter the delivery address.');
+    if (!date.value) return tr('اختر اليوم.', 'Please choose a day.');
+    if (!tod()) return tr('اختر الوقت.', 'Please choose a time.');
+    if (date.value < today()) return tr('هذا اليوم فات، اختر اليوم أو يوماً بعده.', 'That day has passed. Please choose today or a later day.');
+    if (sendFor() && $('rcpPhone').value.trim() && !/^05\d{8}$/.test(normPhone($('rcpPhone').value))) return tr('اكتب جوال المستلم بهذا الشكل: 05xxxxxxxx', 'Please write the recipient’s mobile like this: 05xxxxxxxx');
+    return '';
+  }
+  function normPhone(v) { v = String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[\s\-()]/g, ''); if (/^\+?9665\d{8}$/.test(v)) v = '0' + v.replace(/^\+?966/, ''); else if (/^009665\d{8}$/.test(v)) v = '0' + v.slice(5); else if (/^5\d{8}$/.test(v)) v = '0' + v; return v; }
+  function recipient() { if (!sendFor()) return ''; return [$('rcpName').value.trim(), normPhone($('rcpPhone').value.trim())].filter(Boolean).join(EN() ? ', ' : '، '); }
+  // order number: V-MMDD-123, kept until a new order is started
+  let ref = '';
+  const newRef = () => { const d = new Date(); ref = 'V-' + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + (100 + Math.floor(Math.random() * 900)); return ref; };
+  function compose(L, dl, t) {
+    const A = !EN(), S = A ? ' ر.س' : ' SAR', out = [];
+    if (!ref) newRef();
+    out.push(A ? 'مرحباً ڤوفا، أرغب بطلب' : "Hello Vofa, I'd like to place an order");
+    out.push((A ? '*طلب رقم* ' : '*Order no.* ') + '\u2066' + ref + '\u2069', '');
+    out.push(A ? '*الأصناف*' : '*Items*');
+    L.forEach(l => out.push((l.z.kg ? `• ${nm(l.it)} (${A ? l.q + ' كيلو' : l.q + ' kg'}): ${l.sum}${S}` : `• ${l.q} × ${lineName(l.it, l.z)}: ${l.sum}${S}`) + (l.z.kg && kilos() >= 2 ? (A ? ` (${l.u / l.z.kg} للكيلو)` : ` (${l.u / l.z.kg} a kilo)`) : '')));
+    if (giftOn()) out.push((A ? 'تغليف هدية مع بطاقة: ' : 'Gift wrap with card: ') + GIFT + S);
+    if (dl) out.push((A ? 'التوصيل داخل الرياض: ' : 'Delivery within Riyadh: ') + DEL + S);
+    out.push((A ? '*المجموع:* ' : '*Total:* ') + t + S, '');
+    out.push(A ? '*التفاصيل*' : '*Details*');
+    const n = $('custName').value.trim(); if (n) out.push((A ? 'الاسم: ' : 'Name: ') + n);
+    out.push(dl ? (A ? 'الطريقة: توصيل' : 'Method: delivery') : (A ? 'الطريقة: استلام من حي الملقا' : 'Method: pickup from Al Malqa'));
+    if (dl && $('addr').value.trim()) out.push((A ? 'العنوان: ' : 'Address: ') + $('addr').value.trim());
+    if (date.value) out.push((A ? 'اليوم: ' : 'Day: ') + fmtDate(date.value));
+    if (tod()) out.push((A ? 'الوقت: ' : 'Time: ') + tod());
+    if ($('trayOpt').checked) out.push(A ? 'خدمة تعبئة الصواني: نعم' : 'Tray filling service: yes');
+    if (giftOn()) { const gm = $('giftMsg').value.trim(); out.push((A ? 'عبارة البطاقة: ' : 'Card message: ') + (gm || (A ? 'بدون عبارة' : 'no message'))); }
+    if (sendFor()) out.push(A ? 'توصيل الهدية للمستلم: نعم' : 'Deliver the gift to the recipient: yes');
+    const rc = recipient(); if (rc) out.push((A ? 'المستلم: ' : 'Recipient: ') + rc);
+    const note = $('note').value.trim(); if (note) out.push((A ? 'ملاحظات: ' : 'Notes: ') + note);
+    return out.join('\n');
+  }
+  function buildLink() {
+    const L = lines(), dl = ful() === 'delivery', t = L.reduce((a, l) => a + l.sum, 0) + (giftOn() ? GIFT : 0) + (dl ? DEL : 0);
+    $('sendWa').href = WA + encodeURIComponent(compose(L, dl, t));
+    saveDraft();
+  }
+  ['input', 'change', 'blur'].forEach(ev => date.addEventListener(ev, () => { if (date.value) $('err').textContent = ''; fixDate(); buildLink(); }));
+  ['input', 'change'].forEach(ev => { $('note').addEventListener(ev, buildLink); });
+  $('trayOpt').addEventListener('change', () => { $('trayNote').hidden = !$('trayOpt').checked; buildLink(); });
+  function fulLabels() { const dl = ful() === 'delivery'; $('addrLbl').textContent = sendFor() ? tr('عنوان المستلم (داخل الرياض)', 'Recipient’s address (within Riyadh)') : tr('عنوان التوصيل (داخل الرياض)', 'Delivery address (within Riyadh)'); $('dateLbl').textContent = dl ? tr('يوم التوصيل', 'Delivery day') : tr('يوم الاستلام', 'Pickup day'); $('timeLbl').textContent = dl ? tr('وقت التوصيل', 'Delivery time') : tr('وقت الاستلام', 'Pickup time'); }
+  document.querySelectorAll('input[name=ful]').forEach(r => r.addEventListener('change', () => {
+    const dl = ful() === 'delivery';
+    $('addrBox').hidden = !dl; $('pickupInfo').hidden = dl;
+    if (!dl) $('sendFor').checked = false;
+    fulLabels();
+    $('err').textContent = ''; drawAll(); if (dl) $('addr').focus();
+  }));
+  document.querySelectorAll('input[name=tod]').forEach(r => r.addEventListener('change', buildLink));
+  ['custName', 'addr'].forEach(id => $(id).addEventListener('input', () => { $('err').textContent = ''; buildLink(); }));
+  $('sendFor').addEventListener('change', () => { if ($('sendFor').checked && ful() !== 'delivery') { const d = document.querySelector('input[name=ful][value=delivery]'); d.checked = true; d.dispatchEvent(new Event('change')); } fulLabels(); drawAll(); if ($('sendFor').checked) $('rcpName').focus(); });
+  $('giftOpt').addEventListener('change', () => { $('giftBox').hidden = !giftOn(); fulLabels(); drawAll(); if (giftOn()) $('giftMsg').focus(); });
+  ['rcpName', 'rcpPhone'].forEach(id => $(id).addEventListener('input', () => { $('err').textContent = ''; buildLink(); }));
+  $('rcpPhone').addEventListener('blur', () => { const v = $('rcpPhone').value.trim(); if (v && /^05\d{8}$/.test(normPhone(v))) { $('rcpPhone').value = normPhone(v); buildLink(); } });
+  $('giftMsg').addEventListener('input', () => { $('giftCnt').textContent = $('giftMsg').value.length; buildLink(); });
+  // ready phrases for the gift card
+  const OCC = [
+    ['عيد', 'Eid', [['عساكم من عوّاده', 'May you see many more'], ['كل عام وأنتم بخير', 'Wishing you well every year'], ['عيدكم مبارك', 'Eid Mubarak'], ['ينعاد عليكم بالخير', 'Many happy returns']]],
+    ['مباركة', 'Congrats', [['ألف مبروك', 'Congratulations'], ['تستاهلون كل خير', 'You deserve every good thing'], ['الله يتمم لكم على خير', 'May it be completed in goodness'], ['الله يبارك لك', 'God bless it for you']]],
+    ['زواج', 'Wedding', [['ألف مبروك', 'Congratulations'], ['بالرفاه والبنين', 'Wishing you a happy life together'], ['الله يجمع بينكم في خير', 'May God unite you in goodness'], ['الله يتمم لكم على خير', 'May it be completed in goodness']]],
+    ['ولادة', 'New baby', [['مبروك ما جاكم', 'Congratulations on your little one'], ['يتربى في عزّكم', 'May they grow up in your care'], ['الحمد لله على السلامة', 'Thank God you are both well'], ['الله يجعله قرة عين لكم', 'May they be the joy of your eyes']]],
+    ['سلامة', 'Get well', [['الحمد لله على سلامتك', 'Thank God you are well'], ['آخر الأوجاع', 'May this be the last of your pain'], ['طهور إن شاء الله', 'A cleansing, God willing'], ['عودًا حميدًا', 'Welcome back'], ['ما تشوف شر', 'Wishing you only good']]],
+    ['شكر', 'Thanks', [['شكرًا', 'Thank you'], ['ما قصّرت', 'You went above and beyond'], ['الله يعطيك العافية', 'Wishing you strength and health'], ['بيّض الله وجهك', 'You did us proud']]]
+  ];
+  let occOn = -1;
+  const gmLines = () => $('giftMsg').value.split('\n').map(x => x.trim()).filter(Boolean);
+  function drawOcc() {
+    $('occs').innerHTML = OCC.map((o, k) => `<button type="button" data-o="${k}" aria-pressed="${k === occOn}">${esc(tr(o[0], o[1]))}</button>`).join('');
+    $('phrs').hidden = occOn < 0;
+    if (occOn < 0) return;
+    const have = gmLines();
+    $('phrs').innerHTML = OCC[occOn][2].map((ph, j) => { const t = tr(ph[0], ph[1]); return `<button type="button" data-p="${j}" aria-pressed="${have.includes(t)}">${esc(t)}</button>`; }).join('');
+  }
+  $('occs').addEventListener('click', e => { const b = e.target.closest('button[data-o]'); if (!b) return; occOn = +b.dataset.o === occOn ? -1 : +b.dataset.o; drawOcc(); });
+  $('phrs').addEventListener('click', e => {
+    const b = e.target.closest('button[data-p]'); if (!b || occOn < 0) return;
+    const ph = OCC[occOn][2][+b.dataset.p], t = tr(ph[0], ph[1]); let L = gmLines();
+    if (L.includes(t)) L = L.filter(x => x !== t);
+    else { if ((L.concat(t).join('\n')).length > 160) { toast(tr('العبارة وصلت الحد (160 حرف)', 'The message is at its limit (160 characters)')); return; } L.push(t); }
+    $('giftMsg').value = L.join('\n'); $('giftCnt').textContent = $('giftMsg').value.length; buildLink(); drawOcc();
+  });
+  $('giftMsg').addEventListener('input', drawOcc);
+  function openPrev() {
+    const v = $('giftMsg').value.trim(), m = $('pvMsg');
+    m.textContent = v || tr('اكتب عبارة الإهداء لتظهر هنا', 'Write your gift message to see it here');
+    m.classList.toggle('empty', !v);
+    const n = v.length; m.style.fontSize = !v ? '5.3cqw' : n <= 12 ? '7.4cqw' : n <= 30 ? '6.2cqw' : n <= 70 ? '5.3cqw' : n <= 115 ? '4.7cqw' : '4.2cqw';
+    $('gcard').querySelector('.fback').hidden = false; $('gcard').querySelector('.ffront').hidden = true; $('flipCard').textContent = tr('اقلب البطاقة', 'Flip the card');
+    $('prev').hidden = false; $('closePrev').focus();
+  }
+  function closePrev() { if ($('prev').hidden) return; $('prev').hidden = true; $('openPrev').focus(); }
+  $('openPrev').addEventListener('click', openPrev);
+  $('flipCard').addEventListener('click', () => { const b = $('gcard').querySelector('.fback'), f = $('gcard').querySelector('.ffront'); const toFront = !b.hidden; b.hidden = toFront; f.hidden = !toFront; $('flipCard').textContent = toFront ? tr('وجه الإهداء', 'Message side') : tr('اقلب البطاقة', 'Flip the card'); });
+  $('closePrev').addEventListener('click', closePrev);
+  $('prev').addEventListener('click', e => { if (e.target.id === 'prev') closePrev(); });
+  $('sendWa').addEventListener('click', e => { const p = problem(); if (!p) { saveCust(); try { localStorage.setItem('vofa-last', JSON.stringify({ cart })); } catch (e) {} setTimeout(() => showDone(true), 300); return; } if (p) { e.preventDefault(); $('err').textContent = p; const f = !$('custName').value.trim() ? $('custName') : (ful() === 'delivery' && !$('addr').value.trim()) ? $('addr') : !date.value ? date : !tod() ? document.querySelector('input[name=tod]') : (sendFor() && $('rcpPhone').value.trim()) ? $('rcpPhone') : null; if (f) { f.focus(); f.scrollIntoView({ behavior: SB(), block: 'center' }); } } });
+
+  let lastFocus = null;
+  function openSheet() { fixDate(); lastFocus = document.activeElement; showDone(false); $('sheet').hidden = false; $('closeSheet').focus(); }
+  function closeSheet() { if ($('sheet').hidden) return; $('sheet').hidden = true; if (lastFocus) lastFocus.focus(); }
+  $('openSheet').addEventListener('click', openSheet);
+  $('closeSheet').addEventListener('click', closeSheet);
+  $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('lb').hidden) closeLb(); else if (!$('prev').hidden) closePrev(); else closeSheet(); });
+
+  // gallery
+  let lbItem = -1, lbLast = null, lbSrcs = [], lbTitle = () => '';
+  const track = $('track');
+  const lbIndex = () => Math.round(Math.abs(track.scrollLeft) / Math.max(1, track.clientWidth));
+  function lbUpdate() { const n = lbSrcs.length, k = Math.min(n - 1, lbIndex()); $('lbTitle').textContent = lbTitle(k); $('lbCount').textContent = (k + 1) + ' / ' + n; $('lbPrev').disabled = k <= 0; $('lbNext').disabled = k >= n - 1; }
+  function lbGo(k) { const sl = track.children[k]; if (sl) sl.scrollIntoView({ behavior: SB(), inline: 'center', block: 'nearest' }); }
+  function openGal(srcs, titleFn, altFn, start) {
+    lbSrcs = srcs; lbTitle = titleFn; lbLast = document.activeElement; start = start || 0;
+    track.innerHTML = srcs.map((src, k) => `<div class="slide">${pic(esc(src), `alt="${esc(altFn(k))}"${Math.abs(k - start) > 1 ? ' loading="lazy"' : ''}`)}</div>`).join('');
+    $('lb').hidden = false; track.scrollLeft = 0;
+    if (start && track.children[start]) track.children[start].scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' });
+    lbUpdate(); $('lbClose').focus();
+  }
+  function openLb(i, start) { lbItem = i; const it = items[i]; openGal(it.g, () => nm(it), k => nm(it) + ' – ' + tr('صورة', 'photo') + ' ' + (k + 1), start || 0); }
+  function closeLb() { if ($('lb').hidden) return; $('lb').hidden = true; if (lbLast) lbLast.focus(); }
+  const phIndex = ph => { const t = ph.querySelector('.ptrack'); return t ? Math.round(Math.abs(t.scrollLeft) / Math.max(1, t.clientWidth)) : 0; };
+  grid.addEventListener('click', e => { const ph = e.target.closest('.ph'); if (ph) openLb(+ph.dataset.g, phIndex(ph)); });
+  grid.addEventListener('keydown', e => { const ph = e.target.closest('.ph'); if (ph && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openLb(+ph.dataset.g, phIndex(ph)); } });
+  grid.addEventListener('scroll', e => { const t = e.target; if (!t.classList || !t.classList.contains('ptrack')) return; const ph = t.closest('.ph'), k = phIndex(ph); ph.querySelectorAll('.pdots i').forEach((d, j) => d.classList.toggle('on', j === k)); }, { capture: true, passive: true });
+  track.addEventListener('scroll', () => { if (!$('lb').hidden) lbUpdate(); }, { passive: true });
+  $('lbPrev').addEventListener('click', () => lbGo(lbIndex() - 1));
+  $('lbNext').addEventListener('click', () => lbGo(lbIndex() + 1));
+  $('lbClose').addEventListener('click', closeLb);
+  $('lb').addEventListener('click', e => { if (e.target.classList.contains('slide')) closeLb(); });
+  document.addEventListener('keydown', e => {
+    if ($('lb').hidden) return;
+    const fwd = EN() ? 'ArrowRight' : 'ArrowLeft', back = EN() ? 'ArrowLeft' : 'ArrowRight';
+    if (e.key === fwd) lbGo(lbIndex() + 1);
+    if (e.key === back) lbGo(lbIndex() - 1);
+  });
+
+  // unfinished order details come back for 24 hours (A8)
+  function saveDraft() { try { localStorage.setItem('vofa-draft', JSON.stringify({ t: Date.now(), ref, ful: ful(), date: date.value, tod: (document.querySelector('input[name=tod]:checked') || {}).value || '', tray: $('trayOpt').checked, gift: giftOn(), sf: $('sendFor').checked, gm: $('giftMsg').value, rn: $('rcpName').value, rp: $('rcpPhone').value, note: $('note').value })); } catch (e) {} }
+  function loadDraft() { try { const d = JSON.parse(localStorage.getItem('vofa-draft') || 'null'); if (!d || Date.now() - d.t > 864e5) return;
+    ref = d.ref || ''; const f = document.querySelector(`input[name=ful][value="${d.ful}"]`); if (f) { f.checked = true; $('addrBox').hidden = d.ful !== 'delivery'; $('pickupInfo').hidden = d.ful === 'delivery'; }
+    if (d.date && d.date >= date.min) date.value = d.date; const r = d.tod && [...document.querySelectorAll('input[name=tod]')].find(x => x.value === d.tod); if (r) r.checked = true;
+    $('trayOpt').checked = !!d.tray; $('trayNote').hidden = !d.tray; $('giftOpt').checked = !!d.gift; $('giftBox').hidden = !d.gift; $('sendFor').checked = !!d.sf; $('giftMsg').value = d.gm || ''; $('giftCnt').textContent = $('giftMsg').value.length; $('rcpName').value = d.rn || ''; $('rcpPhone').value = d.rp || ''; $('note').value = d.note || ''; } catch (e) {} }
+  loadDraft();
+
+  // remembered details
+  if (cust.name) $('custName').value = cust.name;
+  if (cust.addr) $('addr').value = cust.addr;
+  ['custName', 'addr'].forEach(id => $(id).addEventListener('change', saveCust));
+
+  // after sending
+  function showDone(show) { $('orderForm').hidden = show; $('done').hidden = !show; if (show) { $('doneMsg').textContent = decodeURIComponent($('sendWa').href.split('text=')[1] || '').replace(/\*/g, ''); $('reopenWa').href = $('sendWa').href; $('done').querySelector('h3').focus?.(); } }
+  $('editOrder').addEventListener('click', () => showDone(false));
+  $('newOrder').addEventListener('click', () => { cart = {}; save(); ref = ''; try { localStorage.removeItem('vofa-draft'); } catch (e) {} showDone(false); $('giftOpt').checked = false; $('giftBox').hidden = true; $('giftMsg').value = ''; $('rcpName').value = ''; $('rcpPhone').value = ''; $('trayOpt').checked = false; $('trayNote').hidden = true; $('sendFor').checked = false; $('note').value = ''; document.querySelectorAll('input[name=tod]').forEach(r => r.checked = false); drawAll(); closeSheet(); });
+
+  // order again
+  $('againBtn').addEventListener('click', () => { const lo = lastOrder(); if (!lo) return; cart = {}; Object.entries(lo.cart).forEach(([k, q]) => { const [i, z] = k.split(':').map(Number); if (items[i] && items[i].sizes[z] && q > 0) cart[k] = q; }); save(); drawAll(); toast(tr('رجّعنا طلبك السابق للسلة', 'Your last order is back in the basket')); openSheet(); });
+
+  // customer messages
+  const REVS = [{"q": "تسلم يدك خيال مرررره العجوة لينه والحشوة راهية… ادمننننت، بطلب قريب مره ثانيه ان شاءالله", "t": "dates"}, {"q": "شكراً على الشغل الحلو صنيه العجوه المحشيه والسكري… نحتاج طلبيه عجوه محشيه مثل اللي طلبت منك المره السابقه", "t": "dates"}, {"q": "كل نوع يفتح النفس اكثر من الثاني، اتقان تبارك الله والمذاق خيييالي، يعتمد للمناسبات المهمة 😍", "t": "mix"}, {"q": "صدق شي يوووواجه لذيذ ومرتب ماقصرررتي، الله يسعد قلبك 🤍", "t": "event"}, {"q": "اعجبتهم البقلاوه ماشاءالله حبة ورا الثانية 😍😍😋", "t": "baklava"}, {"q": "واوك يالذاذه 😋 والصينية كبيره ماشاءالله", "t": "basbousa"}, {"q": "بسبوسه وبقلاوة بالبرتقال… وهاذي ليالي لبنان حكاااايه", "t": "layali"}, {"q": "بس الطعم فنان حبه ورا حبه 🥹👏 مرررره لذيذ، وانا اي شي فيه نكهة برتقال اعشقه 🍊", "t": "baklava"}, {"q": "انا ذايقه البقلاوه بالبرتقال والعجوه المحشيه خيااااال خيال ماشاء الله", "t": "baklava_dates"}, {"q": "ذقت العجوة بشبكتها كان خياالي، تسلم يدينك", "t": "dates"}, {"q": "لذيذ بصراحه كل النوعين، وسألوني عنه زميلاتي وعلمتهم عطيتهم حسابك", "t": "mix"}, {"q": "عجوة ڤوفا في السفر والترحال 😋", "t": "dates"}, {"q": "تسلم الايادي المبدعة، شي فاخر 💓", "t": "tray"}, {"q": "الف شكر حبيبتي، البقلاوة امس لذيييذه تسلم يدينك 😘", "t": "baklava"}, {"q": "انا جربت العجوا لذيييييذه مره", "t": "dates"}, {"q": "يجنن التمر اليوم تبارك الله، تسلم يدينك", "t": "dates"}, {"q": "تسلمين ما شاء الله تبارك الرحمن، الله يعطيك العافيه، ما قصرتي", "t": "dates"}, {"q": "ماشاء الله تبارك الله، تسلم يدك 😍😍", "t": "dates"}, {"q": "شكرًا ياقلبي مررره لذيذ كل الاثنين، الله يوفقك تستاهلين كل خير ❤️", "t": "mix"}, {"q": "تسلم يدددينك لذييذه ماشاءالله وطعمها غريب 🤤", "t": "mix"}, {"q": "روعه روعه تبارك الرحمن، كل شي الذ من الثاني", "t": "mix"}, {"q": "ماقصرتي، يمدحونه ويتشكرون منك", "t": "mix"}, {"q": "واو الطعم خيال، تسلم يدينك", "t": "mix"}];
+  const RTAG = { dates: ['تمر العجوة المحشي', 'Stuffed Ajwa dates'], baklava: ['بقلاوة بالفستق والبرتقال', 'Pistachio & orange baklava'], basbousa: ['البسبوسة', 'Basbousa'], layali: ['ليالي لبنان', 'Layali Lubnan'], baklava_dates: ['البقلاوة والتمر المحشي', 'Baklava & stuffed dates'], event: ['ضيافة فعالية', 'Event hospitality'], tray: ['تشكيلة ضيافة', 'Hospitality spread'], mix: ['حلويات ڤوفا', 'Vofa sweets'] };
+  const rtag = r => tr(RTAG[r.t][0], RTAG[r.t][1]);
+  const rsrc = REVS.map((r, k) => 'img/r/r' + String(k + 1).padStart(2, '0') + '.jpg');
+  const rtrack = $('rtrack');
+  function renderRevs() {
+    rtrack.innerHTML = REVS.map((r, k) => `<button type="button" class="rcard" data-r="${k}" aria-label="${esc(tr('رسالة عميل عن ', 'Customer message about ') + rtag(r))}"><svg class="qm" viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg><p class="q ar" lang="ar" dir="rtl">${esc(r.q)}</p><footer><span class="rtag">${esc(rtag(r))}</span><span class="rsee"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg>${tr('الرسالة الأصلية', 'Original')}</span></footer></button>`).join('');
+    rUpdate();
+  }
+  const rStep = () => { const c = rtrack.children[0]; return c ? c.getBoundingClientRect().width + 14 : 1; };
+  const rIndex = () => Math.round(Math.abs(rtrack.scrollLeft) / rStep());
+  function rUpdate() { const n = REVS.length, k = Math.min(n - 1, rIndex()); $('rCount').textContent = (k + 1) + ' / ' + n; $('rPrev').disabled = k <= 0; $('rNext').disabled = Math.abs(rtrack.scrollLeft) + rtrack.clientWidth >= rtrack.scrollWidth - 4; }
+  $('rPrev').addEventListener('click', () => { const c = rtrack.children[rIndex() - 1]; if (c) c.scrollIntoView({ behavior: SB(), inline: 'start', block: 'nearest' }); });
+  $('rNext').addEventListener('click', () => { const c = rtrack.children[rIndex() + 1]; if (c) c.scrollIntoView({ behavior: SB(), inline: 'start', block: 'nearest' }); });
+  rtrack.addEventListener('scroll', rUpdate, { passive: true });
+  rtrack.addEventListener('click', e => { const c = e.target.closest('.rcard'); if (!c) return; openGal(rsrc, k => tr('رسالة عميل', 'Customer message') + ' · ' + rtag(REVS[k]), k => tr('صورة رسالة عميل عن ', 'Screenshot of a customer message about ') + rtag(REVS[k]), +c.dataset.r); });
+  renderRevs();
+
+  // filters
+  const btns = document.querySelectorAll('.chips button');
+  function applyFilter() { const f = (document.querySelector('.chips [aria-pressed=true]') || {dataset: {f: 'all'}}).dataset.f; grid.querySelectorAll('.item').forEach(el => { el.hidden = !(f === 'all' || el.dataset.cat === f); }); }
+  btns.forEach(b => b.addEventListener('click', () => {
+    btns.forEach(x => x.setAttribute('aria-pressed', x === b));
+    applyFilter();
+    if (chips.classList.contains('stuck')) grid.scrollIntoView({ behavior: SB(), block: 'start' });
+  }));
+  // sticky chips: follow the top bar's height, show a soft shadow once stuck
+  const chips = document.querySelector('.chips'), topEl = document.querySelector('.top');
+  const setTop = () => document.documentElement.style.setProperty('--toph', topEl.offsetHeight + 'px');
+  setTop(); try { new ResizeObserver(setTop).observe(topEl); } catch (e) { addEventListener('resize', setTop); }
+  const onScroll = () => chips.classList.toggle('stuck', chips.getBoundingClientRect().top <= topEl.offsetHeight + 1 && scrollY > 200);
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  // back to top
+  const up = $('toTop');
+  const onUp = () => { up.hidden = scrollY < innerHeight * 1.5; up.classList.toggle('above', document.body.classList.contains('has-bar')); };
+  addEventListener('scroll', onUp, { passive: true }); onUp();
+  up.addEventListener('click', () => { scrollTo({ top: 0, behavior: SB() }); document.querySelector('.toplogo').focus({ preventScroll: true }); });
+
+  // language
+  function applyLang(l, persist) {
+    lang = l === 'en' ? 'en' : 'ar'; const en = EN();
+    document.documentElement.lang = lang; document.documentElement.dir = en ? 'ltr' : 'rtl';
+    document.querySelectorAll('[data-en]').forEach(el => { if (el._ar === undefined) el._ar = el.innerHTML; if (en) el.textContent = el.dataset.en; else el.innerHTML = el._ar; });
+    [['data-en-label', 'aria-label'], ['data-en-ph', 'placeholder'], ['data-en-alt', 'alt'], ['data-en-href', 'href']].forEach(([d, a]) => document.querySelectorAll('[' + d + ']').forEach(el => { if (el['_' + a] === undefined) el['_' + a] = el.getAttribute(a); el.setAttribute(a, en ? el.getAttribute(d) : el['_' + a]); }));
+    const lb = $('langBtn'); lb.textContent = en ? 'عربي' : 'English'; lb.lang = en ? 'ar' : 'en'; lb.setAttribute('aria-label', en ? 'التبديل إلى العربية' : 'Switch to English');
+    renderGrid(); applyFilter(); fulLabels(); drawOcc(); $('err').textContent = ''; drawAll();
+    if (!$('lb').hidden) lbUpdate();
+    renderRevs();
+    if (persist) { try { localStorage.setItem('vofa-lang', lang); } catch (e) {} try { const u = new URL(location.href); if (en) u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang'); history.replaceState(null, '', u); } catch (e) {} }
+  }
+  $('langBtn').addEventListener('click', () => { applyLang(EN() ? 'ar' : 'en', true); $('langBtn').focus(); });
+  applyLang(lang, false);
+}
+</script>
+</body>
+</html>
