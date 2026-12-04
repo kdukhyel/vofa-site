@@ -133,11 +133,17 @@ picture{display:contents}
 .sizes span{display:inline-flex;align-items:center;min-height:40px;padding:4px 14px;border-radius:999px;border:1.5px solid var(--line);font-size:15px;white-space:nowrap}
 .sizes input:checked+span{border-color:var(--brown);background:var(--brown);color:var(--cream)}
 .sizes input:focus-visible+span{outline:3px solid var(--olive);outline-offset:2px}
-.tiers{margin:-4px 0 12px;font-size:14px;line-height:1.5;color:var(--olive)}
-.tiers ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px}
-.tiers li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted var(--line);padding:2px 0}
+.tiers{margin:-2px 0 14px;font-size:14.5px;line-height:1.5;color:var(--brown)}
+.tiers .th{display:block;color:var(--olive);margin-bottom:6px}
+.tiers ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.tiers li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;transition:background .2s,border-color .2s}
 .tiers li>*{unicode-bidi:isolate}
-.tiers b{font-weight:400;color:var(--brown)}
+.tiers b{font-weight:400;font-size:17px}
+.tiers em{font-style:normal;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--gold);color:var(--brown);margin-inline-start:6px;white-space:nowrap}
+.tiers li.on{background:var(--olive);border-color:var(--olive);color:var(--cream)}
+.tiers li.on em{background:var(--cream)}
+.tiers .calc{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--gold) 55%,#fff);font-size:15px;text-align:center}
+.tiers .calc[hidden]{display:none}
 </style>
 <section class="facts" aria-label="معلومات الطلب" data-en-label="Order information">
   <ul>
@@ -646,7 +652,7 @@ body.has-bar{padding-bottom:76px}
         <h3 class="ar">${EN() ? `${esc(it.ne)}<span class="alt">${esc(it.ar)}</span>` : `${esc(it.ar)}<span class="en">${esc(it.en)}</span>`}</h3>
         <p>${esc(tr(it.d, it.de))}</p>
         ${it.sizes.length > 1 ? `<div class="sizes" role="radiogroup" aria-label="${tr('الحجم', 'Size')}">${it.sizes.map((z, k) => `<label><input type="radio" name="sz${i}" value="${k}" ${(sel[i] || 0) === k ? 'checked' : ''}><span>${esc(tr(z.l, z.le))}</span></label>`).join('')}</div>` : ''}
-        ${it.tiers ? `<div class="tiers"><span>${tr('كل ما زاد الكيلو قلّ سعره', 'The more kilos, the lower the price')}</span><ul>${[[tr('1 كيلو', '1 kg'), 179, ''], [tr('2 كيلو', '2 kg'), 169, tr(' للكيلو', ' a kilo')], [tr('3 كيلو فأكثر', '3 kg or more'), 159, tr(' للكيلو', ' a kilo')]].map(([a, b, c]) => `<li><span>${a}</span><b>${cur(b)}${c}</b></li>`).join('')}</ul></div>` : ''}
+        ${it.tiers ? `<div class="tiers"><span class="th">${tr('سعر الكيلو ينزل كل ما زادت الكمية', 'The more kilos, the lower the price per kilo')}</span><ul>${[[tr('1 كيلو', '1 kg'), 179, tr('للكيلو', 'a kilo'), ''], [tr('2 كيلو', '2 kg'), 169, tr('للكيلو', 'a kilo'), ''], [tr('3 كيلو فأكثر', '3 kg or more'), 159, tr('للكيلو', 'a kilo'), tr('أفضل سعر', 'Best price')]].map(([a, b, c, d], t) => `<li data-t="${t}"><span class="ta">${a}${d ? ` <em>${d}</em>` : ''}</span><span class="tb"><b>${cur(b)}</b> ${c}</span></li>`).join('')}</ul><p class="calc" hidden></p></div>` : ''}
         <div class="meta">
           <span class="price"></span>
           <span class="ctl"></span>
@@ -659,7 +665,11 @@ body.has-bar{padding-bottom:76px}
   function drawCard(i) {
     const card = grid.querySelector(`[data-i="${i}"]`), it = items[i], k = sel[i] || 0, z = it.sizes[k];
     const q = cart[key(i, k)] || 0;
-    card.querySelector('.price').textContent = z.kg ? (q > 1 ? tr(q + ' كيلو: ', q + ' kg: ') : '') + cur(Math.max(q, 1) * RATE(Math.max(q, 1))) : cur(alone(z));
+    card.querySelector('.price').textContent = z.kg ? cur(Math.max(q, 1) * RATE(Math.max(q, 1))) : cur(alone(z));
+    if (it.tiers) { const K = kilos(), t = K >= 3 ? 2 : K === 2 ? 1 : K === 1 ? 0 : -1;
+      card.querySelectorAll('.tiers li').forEach(li => li.classList.toggle('on', +li.dataset.t === t));
+      const c = card.querySelector('.tiers .calc'); c.hidden = K < 1;
+      if (K >= 1) c.textContent = tr(`حسابك: ${K} كيلو × ${RATE(K)} ر.س = ${K * RATE(K)} ر.س`, `Your total: ${K} kg × ${RATE(K)} SAR = ${K * RATE(K)} SAR`) + (K === 2 ? tr(' · كيلو زيادة ويصير الكيلو 159', ' · one more kilo and each is 159') : ''); }
     card.querySelector('.ctl').innerHTML = q
       ? `<span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}">−</button><output aria-live="polite">${z.kg ? tr(q + ' كيلو', q + ' kg') : q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}">+</button></span>`
       : `<button type="button" class="add" data-a="inc">${tr('أضف للسلة', 'Add to basket')}</button>`;
@@ -683,7 +693,7 @@ body.has-bar{padding-bottom:76px}
     const lo = !n && lastOrder(); if (lo) $('againTxt').textContent = Object.entries(lo.cart).map(([k, q]) => { const [i, z] = k.split(':').map(Number); const it = items[i]; return it && it.sizes[z] ? (it.sizes[z].kg ? nm(it) + ' (' + tr(q + ' كيلو', q + ' kg') + ')' : q + ' × ' + lineName(it, it.sizes[z])) : ''; }).filter(Boolean).join(EN() ? ', ' : '، ');
     $('lines').innerHTML = L.map(l => `<li data-k="${l.kk}"><span class="nm">${esc(l.z.kg ? nm(l.it) : lineName(l.it, l.z))}</span>
       <span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}">−</button><output>${l.z.kg ? tr(l.q + ' كيلو', l.q + ' kg') : l.q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}">+</button></span>
-      <span class="sub">${cur(l.sum)}${l.z.kg && kilos() >= 2 ? ' · ' + tr(RATE(kilos()) + ' للكيلو', RATE(kilos()) + ' a kilo') : ''}</span></li>`).join('') || `<li>${tr('السلة فارغة.', 'Your basket is empty.')}</li>`;
+      <span class="sub">${l.z.kg ? tr(`${l.q} × ${l.u} = `, `${l.q} × ${l.u} = `) : ''}${cur(l.sum)}</span></li>`).join('') || `<li>${tr('السلة فارغة.', 'Your basket is empty.')}</li>`;
     const K = kilos(); $('nudge').hidden = !(K === 1 || K === 2);
     if (K === 1) $('nudge').textContent = tr('أضف كيلو عجوة ثاني، ويصير سعر الكيلو 169 بدل 179.', 'Add a second kilo of Ajwa and each kilo drops to 169 instead of 179.');
     if (K === 2) $('nudge').textContent = tr('أضف كيلو عجوة ثالث، ويصير سعر الكيلو 159.', 'Add a third kilo of Ajwa and each kilo drops to 159.');
@@ -750,7 +760,7 @@ body.has-bar{padding-bottom:76px}
     out.push(A ? 'مرحباً ڤوفا، أرغب بطلب' : "Hello Vofa, I'd like to place an order");
     out.push((A ? '*طلب رقم* ' : '*Order no.* ') + '\u2066' + ref + '\u2069', '');
     out.push(A ? '*الأصناف*' : '*Items*');
-    L.forEach(l => out.push((l.z.kg ? `• ${nm(l.it)} (${A ? l.q + ' كيلو' : l.q + ' kg'}): ${l.sum}${S}` : `• ${l.q} × ${lineName(l.it, l.z)}: ${l.sum}${S}`) + (l.z.kg && kilos() >= 2 ? (A ? ` (${l.u / l.z.kg} للكيلو)` : ` (${l.u / l.z.kg} a kilo)`) : '')));
+    L.forEach(l => out.push((l.z.kg ? `• ${nm(l.it)}: ${A ? l.q + ' كيلو × ' + l.u + ' ر.س' : l.q + ' kg × ' + l.u + ' SAR'} = ${l.sum}${S}` : `• ${l.q} × ${lineName(l.it, l.z)}: ${l.sum}${S}`) ));
     if (giftOn()) out.push((A ? 'تغليف هدية مع بطاقة: ' : 'Gift wrap with card: ') + GIFT + S);
     if (dl) out.push((A ? 'التوصيل داخل الرياض: ' : 'Delivery within Riyadh: ') + DEL + S);
     out.push((A ? '*المجموع:* ' : '*Total:* ') + t + S, '');
