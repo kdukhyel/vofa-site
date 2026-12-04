@@ -30,7 +30,7 @@
    COLOUR cream #FFF5E1 ground, brown #33211A ink, olive #6B6B3A, sand gold #FFE1A6 accent
    TYPE Vofa brand fonts: Arsenica Arabic (Arabic) + Regina (English)
    LAYOUT hero band ~30%, menu grid 2x2 on laptop, 2 at 720px, 1 column on phone */
-@font-face{font-family:Arsenica;src:url(fonts/Arsenica-sub.woff2) format("woff2"),url(fonts/Arsenica-Demibold.ttf) format("truetype");font-weight:400 700;font-display:swap;unicode-range:U+0020-002C,U+002E-002F,U+003A-0040,U+005B-0060,U+007B-007E,U+00A0,U+00A9,U+00AB,U+00BB,U+00D7,U+2010-2027,U+0600-065F,U+066A-06EF,U+06FA-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:Arsenica;src:url(fonts/Arsenica-sub.woff2) format("woff2"),url(fonts/Arsenica-Demibold.ttf) format("truetype");font-weight:400 700;font-display:swap;unicode-range:U+0020-002C,U+002E-002F,U+003A-0040,U+005B-0060,U+007B-007E,U+00A0,U+00A9,U+00AB,U+00B7,U+2212,U+00BB,U+00D7,U+2010-2027,U+0600-065F,U+066A-06EF,U+06FA-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
 @font-face{font-family:Regina;src:url(fonts/Regina.woff2) format("woff2"),url(fonts/Regina.otf) format("opentype");font-display:swap;unicode-range:U+0030-0039,U+0041-005A,U+0061-007A,U+002D,U+0040,U+002E,U+0026,U+005F,U+002C,U+0027}
 :root{color-scheme:light;--cream:#FFF5E1;--brown:#33211A;--olive:#6B6B3A;--gold:#FFE1A6;--line:color-mix(in srgb,#33211A 14%,transparent)}
 *{box-sizing:border-box;min-width:0}
@@ -42,7 +42,7 @@ button,input,textarea,select{font-family:inherit}
 a{color:inherit}
 .wrap{max-width:1180px;margin-inline:auto;padding-inline:max(5vw,16px)}
 .ar{font-family:Arsenica,Regina,"Geeza Pro",Tahoma,serif;font-weight:400}
-.en{font-family:Regina,Georgia,serif;direction:ltr;unicode-bidi:isolate}
+.en{font-family:Regina,Arsenica,Georgia,serif;direction:ltr;unicode-bidi:isolate}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:10px 22px;border-radius:999px;font-weight:400;font-size:16px;text-decoration:none;white-space:nowrap;transition:transform .15s,background .15s}
 .btn:hover{transform:translateY(-1px)}
 .btn:focus-visible{outline:3px solid var(--olive);outline-offset:3px}
@@ -182,8 +182,8 @@ picture{display:contents}
 .add:hover{background:#5a5a30}
 .add:focus-visible,.step button:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
 .step{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--olive);border-radius:999px;padding:3px}
-.step button{width:38px;height:38px;border-radius:50%;border:0;background:var(--olive);color:var(--cream);font:22px/1 system-ui,sans-serif;line-height:1;cursor:pointer}
-.step output{min-width:28px;text-align:center;font-family:Regina,serif;font-size:18px}
+.step button{width:38px;height:38px;border-radius:50%;border:0;background:var(--olive);color:var(--cream);font:22px/1 Arsenica,Regina,serif;line-height:1;cursor:pointer;padding:0;display:inline-grid;place-items:center}
+.step output{min-width:28px;text-align:center;font-family:Regina,Arsenica,serif;white-space:nowrap;font-size:18px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
 @media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
 .item{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(14px,2.4vw,26px);align-items:center;padding:clamp(12px,1.6vw,18px);border-radius:22px;background:color-mix(in srgb,#fff 45%,var(--cream));border:1px solid var(--line)}
@@ -290,7 +290,7 @@ picture{display:contents}
 .rnav button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .rnav svg{width:20px;height:20px}
 [dir=ltr] .rnav svg{transform:scaleX(-1)}
-.rnav output{direction:ltr;min-width:60px;text-align:center;font-family:Regina,sans-serif;font-size:17px}
+.rnav output{direction:ltr;min-width:60px;text-align:center;font-family:Regina,Arsenica,serif;font-size:17px}
 </style>
 <section class="revs" id="reviews" aria-labelledby="revTitle">
   <div class="in">
@@ -464,7 +464,7 @@ body.has-bar{padding-bottom:76px}
 [dir=ltr] .lbnav svg{transform:scaleX(-1)}
 .lbnav button:disabled{opacity:.3;cursor:default}
 .lbnav button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.lbnav output{direction:ltr;min-width:60px;text-align:center;font-family:Regina,sans-serif;font-size:17px}
+.lbnav output{direction:ltr;min-width:60px;text-align:center;font-family:Regina,Arsenica,serif;font-size:17px}
 .toast{position:fixed;inset-inline:0;bottom:88px;margin:auto;width:max-content;max-width:calc(100% - 32px);z-index:12;background:var(--olive);color:var(--cream);padding:10px 18px;border-radius:999px;font-size:15px;box-shadow:0 8px 20px rgba(51,33,26,.25);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}
 .toast.on{opacity:1;transform:none}
 .done{display:grid;gap:12px;text-align:center;padding:8px 0 4px}
@@ -674,7 +674,7 @@ body.has-bar{padding-bottom:76px}
       const c = card.querySelector('.tiers .calc'); c.hidden = K < 1;
       if (K >= 1) c.textContent = tr(`حسابك: ${K} كيلو × ${RATE(K)} ر.س = ${K * RATE(K)} ر.س`, `Your total: ${K} kg × ${RATE(K)} SAR = ${K * RATE(K)} SAR`) + (K === 2 ? tr(' · كيلو زيادة ويصير الكيلو 159', ' · one more kilo and each is 159') : ''); }
     card.querySelector('.ctl').innerHTML = q
-      ? `<span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}">−</button><output aria-live="polite">${z.kg ? tr(q + ' كيلو', q + ' kg') : q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}">+</button></span>`
+      ? `<span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><output aria-live="polite">${z.kg ? tr(q + ' كيلو', q + ' kg') : q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></span>`
       : `<button type="button" class="add" data-a="inc">${tr('أضف للسلة', 'Add to basket')}</button>`;
   }
 
@@ -698,7 +698,7 @@ body.has-bar{padding-bottom:76px}
     $('barTxt').textContent = !n ? '' : (EN() ? 'Basket: ' : 'السلة: ') + [pw, kw].filter(Boolean).join(' + ') + ' · ' + t + (EN() ? ' SAR' : ' ر.س');
     const lo = !n && lastOrder(); if (lo) $('againTxt').textContent = Object.entries(lo.cart).map(([k, q]) => { const [i, z] = k.split(':').map(Number); const it = items[i]; return it && it.sizes[z] ? (it.sizes[z].kg ? nm(it) + ' (' + tr(q + ' كيلو', q + ' kg') + ')' : q + ' × ' + lineName(it, it.sizes[z])) : ''; }).filter(Boolean).join(EN() ? ', ' : '، ');
     $('lines').innerHTML = L.map(l => `<li data-k="${l.kk}"><span class="nm">${esc(l.z.kg ? nm(l.it) : lineName(l.it, l.z))}</span>
-      <span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}">−</button><output>${l.z.kg ? tr(l.q + ' كيلو', l.q + ' kg') : l.q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}">+</button></span>
+      <span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><output>${l.z.kg ? tr(l.q + ' كيلو', l.q + ' kg') : l.q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></span>
       <span class="sub">${l.z.kg ? tr(`${l.q} × ${l.u} = `, `${l.q} × ${l.u} = `) : ''}${cur(l.sum)}</span></li>`).join('') || `<li>${tr('السلة فارغة.', 'Your basket is empty.')}</li>`;
     const K = kilos(); $('nudge').hidden = !(K === 1 || K === 2);
     if (K === 1) $('nudge').textContent = tr('أضف كيلو عجوة ثاني، ويصير سعر الكيلو 169 بدل 179.', 'Add a second kilo of Ajwa and each kilo drops to 169 instead of 179.');
@@ -719,13 +719,13 @@ body.has-bar{padding-bottom:76px}
       const card = tb.closest('.item'), i = +card.dataset.i, k = items[i].sizes.findIndex(z => z.kg), want = +tb.dataset.kg, kk = key(i, k);
       sel[i] = k; const r = card.querySelector(`input[type=radio][value="${k}"]`); if (r) r.checked = true;
       cart[kk] = want === 3 ? Math.max(3, cart[kk] || 0) : want; save(); drawAll();
-      toast(tr(`في السلة ✓ ${cart[kk]} كيلو تمر عجوة`, `In your basket ✓ ${cart[kk]} kg Ajwa dates`)); const bar = $('bar'); bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump');
+      toast(tr(`في السلة: ${cart[kk]} كيلو تمر عجوة`, `In your basket: ${cart[kk]} kg Ajwa dates`)); const bar = $('bar'); bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump');
       return;
     }
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const i = +b.closest('.item').dataset.i, k = sel[i] || 0, inc = b.dataset.a === 'inc';
     change(key(i, k), inc ? 1 : -1);
-    if (inc) { toast(tr('أُضيف للسلة ✓ ', 'Added to basket ✓ ') + lineName(items[i], items[i].sizes[k])); const bar = $('bar'); bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump'); }
+    if (inc) { toast(tr('أُضيف للسلة: ', 'Added to basket: ') + lineName(items[i], items[i].sizes[k])); const bar = $('bar'); bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump'); }
   });
   grid.addEventListener('change', e => {
     const card = e.target.closest('.item'); if (!card || e.target.type !== 'radio') return;
