@@ -424,6 +424,7 @@ body.has-bar{padding-bottom:76px}
 .prev{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(35,22,17,.82)}
 .prev[hidden]{display:none}
 .pv{width:min(320px,100%,calc((100svh - 210px) * 397 / 559));display:grid;gap:12px;justify-items:center}
+.msgoff[hidden]{display:none!important}
 .gcard{container-type:inline-size;width:100%;aspect-ratio:397/559;border-radius:6px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.4)}
 .gcard .face{height:100%;padding:5.5cqw;box-sizing:border-box}
 .gcard .face[hidden]{display:none}
@@ -522,12 +523,12 @@ body.has-bar{padding-bottom:76px}
     <p class="where" id="trayNote" hidden data-en="Tray filling is priced by tray size; we’ll agree on it with you on WhatsApp.">سعر التعبئة يختلف حسب حجم الصينية، ونتفق عليه معك في الواتساب.</p>
     <label class="chk"><input type="checkbox" id="giftOpt"> <span data-en="Gift wrap with a gift card (15 SAR)">تغليف هدية مع بطاقة إهداء (15 ر.س)</span></label>
     <div class="giftbox" id="giftBox" hidden>
-      <div class="fld">
+      <div class="fld msgoff" hidden>
         <label for="giftMsg" data-en="Gift card message">عبارة الإهداء</label>
         <textarea id="giftMsg" rows="3" maxlength="160" dir="auto" placeholder="مثال: إلى أمي الغالية، كل عام وأنتِ بخير" data-en-ph="e.g. To my dear mother, with love"></textarea>
         <div class="cnt"><span class="en" id="giftCnt">0</span> / <span class="en">160</span></div>
       </div>
-      <div class="occ" role="group" aria-label="عبارات جاهزة حسب المناسبة" data-en-label="Ready phrases by occasion">
+      <div class="occ msgoff" hidden role="group" aria-label="عبارات جاهزة حسب المناسبة" data-en-label="Ready phrases by occasion">
         <p class="occh" data-en="Ready phrases: pick an occasion, then tap the words you like">عبارات جاهزة: اختر المناسبة، واضغط على العبارات اللي تعجبك</p>
         <div class="occs" id="occs"></div>
         <div class="phrs" id="phrs" hidden></div>
@@ -573,7 +574,7 @@ body.has-bar{padding-bottom:76px}
         <div class="frame">
           <svg class="mt" viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg>
           <svg class="lgb" viewBox="0 0 271.12 259.14" aria-hidden="true"><use href="#vlogo"/></svg>
-          <p class="sl">ڤوفا يواجـــه</p>
+          <svg class="mt" viewBox="0 0 182.26 204.89" style="visibility:hidden" aria-hidden="true"><use href="#m"/></svg>
         </div>
       </div>
     </div>
@@ -585,6 +586,7 @@ body.has-bar{padding-bottom:76px}
 
 <script>
 {
+  const MSG_ON = false; // gift card message writing is switched off for now (Khalid, 5 Dec 2026); set true to bring it back
   const PHONE = '966535724622';
   const WA = 'https://wa.me/' + PHONE + '?text=';
   const items = [
@@ -785,7 +787,7 @@ body.has-bar{padding-bottom:76px}
     if (date.value) out.push((A ? 'اليوم: ' : 'Day: ') + fmtDate(date.value));
     if (tod()) out.push((A ? 'الوقت: ' : 'Time: ') + tod());
     if ($('trayOpt').checked) out.push(A ? 'خدمة تعبئة الصواني: نعم' : 'Tray filling service: yes');
-    if (giftOn()) { const gm = $('giftMsg').value.trim(); out.push((A ? 'عبارة البطاقة: ' : 'Card message: ') + (gm || (A ? 'بدون عبارة' : 'no message'))); }
+    if (giftOn() && MSG_ON) { const gm = $('giftMsg').value.trim(); out.push((A ? 'عبارة البطاقة: ' : 'Card message: ') + (gm || (A ? 'بدون عبارة' : 'no message'))); }
     if (sendFor()) out.push(A ? 'توصيل الهدية للمستلم: نعم' : 'Deliver the gift to the recipient: yes');
     const rc = recipient(); if (rc) out.push((A ? 'المستلم: ' : 'Recipient: ') + rc);
     const note = $('note').value.trim(); if (note) out.push((A ? 'ملاحظات: ' : 'Notes: ') + note);
@@ -810,7 +812,7 @@ body.has-bar{padding-bottom:76px}
   document.querySelectorAll('input[name=tod]').forEach(r => r.addEventListener('change', buildLink));
   ['custName', 'addr'].forEach(id => $(id).addEventListener('input', () => { $('err').textContent = ''; buildLink(); }));
   $('sendFor').addEventListener('change', () => { if ($('sendFor').checked && ful() !== 'delivery') { const d = document.querySelector('input[name=ful][value=delivery]'); d.checked = true; d.dispatchEvent(new Event('change')); } fulLabels(); drawAll(); if ($('sendFor').checked) $('rcpName').focus(); });
-  $('giftOpt').addEventListener('change', () => { $('giftBox').hidden = !giftOn(); fulLabels(); drawAll(); if (giftOn()) $('giftMsg').focus(); });
+  $('giftOpt').addEventListener('change', () => { $('giftBox').hidden = !giftOn(); fulLabels(); drawAll(); if (giftOn() && MSG_ON) $('giftMsg').focus(); });
   ['rcpName', 'rcpPhone'].forEach(id => $(id).addEventListener('input', () => { $('err').textContent = ''; buildLink(); }));
   $('rcpPhone').addEventListener('blur', () => { const v = $('rcpPhone').value.trim(); if (v && /^05\d{8}$/.test(normPhone(v))) { $('rcpPhone').value = normPhone(v); buildLink(); } });
   $('giftMsg').addEventListener('input', () => { $('giftCnt').textContent = $('giftMsg').value.length; buildLink(); });
@@ -843,10 +845,10 @@ body.has-bar{padding-bottom:76px}
   $('giftMsg').addEventListener('input', drawOcc);
   function openPrev() {
     const v = $('giftMsg').value.trim(), m = $('pvMsg');
-    m.textContent = v || tr('اكتب عبارة الإهداء لتظهر هنا', 'Write your gift message to see it here');
-    m.classList.toggle('empty', !v);
+    m.textContent = MSG_ON ? (v || tr('اكتب عبارة الإهداء لتظهر هنا', 'Write your gift message to see it here')) : '';
+    m.classList.toggle('empty', MSG_ON && !v);
     const n = v.length; m.style.fontSize = !v ? '5.3cqw' : n <= 12 ? '7.4cqw' : n <= 30 ? '6.2cqw' : n <= 70 ? '5.3cqw' : n <= 115 ? '4.7cqw' : '4.2cqw';
-    $('gcard').querySelector('.fback').hidden = false; $('gcard').querySelector('.ffront').hidden = true; $('flipCard').textContent = tr('اقلب البطاقة', 'Flip the card');
+    const front = !MSG_ON; $('gcard').querySelector('.fback').hidden = front; $('gcard').querySelector('.ffront').hidden = !front; $('flipCard').textContent = front ? tr('وجه الإهداء', 'Message side') : tr('اقلب البطاقة', 'Flip the card');
     $('prev').hidden = false; $('closePrev').focus();
   }
   function closePrev() { if ($('prev').hidden) return; $('prev').hidden = true; $('openPrev').focus(); }
