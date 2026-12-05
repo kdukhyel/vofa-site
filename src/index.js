@@ -3,7 +3,7 @@
 // domain. Images under /ig/ are never redirected: scheduled Instagram posts
 // fetch them from the old address.
 const CANON = 'vofasweets.com';
-const REDIRECT = true;
+const REDIRECT = false; // paused 5 Dec 2026: some networks can't find vofasweets.com yet (new domain); turn back on when it opens everywhere
 
 export default {
   async fetch(req, env) {
