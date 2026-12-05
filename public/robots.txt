@@ -1,2 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /ig/
+
+Sitemap: https://vofasweets.com/sitemap.xml
