@@ -272,6 +272,12 @@ picture{display:contents}
 .btn-cream{background:var(--cream);color:var(--brown)}
 </style>
 <style>
+.about{background:var(--cream);color:var(--brown)}
+.about .wrap{padding-block:clamp(44px,6vw,76px);text-align:center;display:grid;justify-items:center}
+.about svg{width:26px;height:30px;fill:var(--olive)}
+.about h2{margin:6px 0 12px;font-size:clamp(32px,4.2vw,44px);line-height:1.15;font-weight:400}
+.about p{margin:0 auto;max-width:36em;font-size:clamp(17px,1.9vw,19px);line-height:1.9}
+html[lang="en"] .about p{max-width:38em;line-height:1.75}
 .revs{background:var(--brown);color:var(--cream)}
 .revs .in{padding-block:clamp(44px,6vw,72px)}
 .revs .hd{text-align:center;padding-inline:max(5vw,16px)}
@@ -301,6 +307,13 @@ picture{display:contents}
     <div class="hd"><svg viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg><h2 class="ar" id="revTitle" data-en="From our customers">من رسائل عملائنا</h2><p data-en="Tap any message to see the original screenshot.">اضغط على أي رسالة لترى صورتها الأصلية.</p></div>
     <div class="rtrack" id="rtrack"></div>
     <div class="rnav"><button type="button" id="rPrev" aria-label="الرسالة السابقة" data-en-label="Previous message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><output id="rCount"></output><button type="button" id="rNext" aria-label="الرسالة التالية" data-en-label="Next message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button></div>
+  </div>
+</section>
+<section class="about" id="about" aria-labelledby="aboutTitle">
+  <div class="wrap">
+    <svg viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg>
+    <h2 class="ar" id="aboutTitle" data-en="About Vofa">عن ڤوفا</h2>
+    <p data-en="Vofa Sweets is a luxury home bakery in Riyadh. We bake our sweets out of love for our heritage and Saudi hospitality, so every piece we serve feels like home, warm and familiar.">ڤوفا، مخبز حلويات منزلية فاخرة في الرياض، نخبز حلوياتنا المتنوعة بحب لموروثنا وضيافتنا السعودية، لتترك كل قطعة نقدمها شعور البيت ودفأه وألفته.</p>
   </div>
 </section>
 <section class="order" id="order">
@@ -606,7 +619,7 @@ body.has-bar{padding-bottom:76px}
      ne:"Layali Lubnan", de:"Delicate, crispy pastry layers with pistachios.", d:'طبقات العجينة الرقيقة المقرمشة مع الفستق الحلبي.', sizes:[{l:'', p:160}]},
     {cat:'sweets', g:["img/g/cheesecake-1.jpg", "img/g/cheesecake-2.jpg", "img/g/cheesecake-3.jpg", "img/g/cheesecake-4.jpg", "img/g/cheesecake-5.jpg"], ar:'تشيز كيك التمر', en:'Date cheesecake', img:'img/chocolate.jpg',
      ne:"Date cheesecake", de:"Date cheesecake squares on a biscuit base, topped with chocolate shavings.", d:'مربعات تشيز كيك التمر على قاعدة بسكويت، مغطاة ببرش الشوكولاتة.', sizes:[{l:'', p:100}]},
-    {cat:'dates', best:true, g:["img/g/dates-1.jpg", "img/g/dates-2.jpg", "img/g/dates-3.jpg"], ar:'تمر العجوة المحشي بالبيكان', en:'Stuffed Ajwa dates', img:'img/dates-round.jpg',
+    {cat:'dates', best:true, g:["img/g/dates-1.jpg", "img/g/dates-4.jpg", "img/g/dates-5.jpg"], ar:'تمر العجوة المحشي بالبيكان', en:'Stuffed Ajwa dates', img:'img/dates-round.jpg',
      ne:"Ajwa dates stuffed with pecans", de:"Ajwa dates stuffed with caramelized pecans, finished with gold flakes. Sold by the half kilo and the kilo.", d:'تمر عجوة محشي بالبيكان المكرمل، مزيّن برقائق الذهب. يتوفر بنصف الكيلو وبالكيلو.', tiers:true,
      sizes:[{id:'h', l:'نصف كيلو', le:'½ kg', p:99},{id:'k', l:'بالكيلو', le:'By the kilo', kg:1}]}
   ];
