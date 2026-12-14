@@ -285,7 +285,7 @@ async function updateOrder(req, env, user, id) {
   if (!o) return fail('not_found', 404);
   const upd = {}, changes = {};
   if ('status' in b) { if (!STATUSES.includes(b.status)) return fail('bad_status'); if (b.status !== o.status) upd.status = b.status; }
-  for (const k of ['paid', 'confirmed', 'deleted']) if (k in b) { const v = b[k] ? 1 : 0; if (v !== o[k]) upd[k] = v; }
+  for (const k of ['paid', 'confirmed', 'deleted', 'pay_checked']) if (k in b) { const v = b[k] ? 1 : 0; if (v !== o[k]) upd[k] = v; }
   if ('pay' in b) { if (b.pay && !PAYS[b.pay]) return fail('bad_pay'); if ((b.pay || null) !== o.pay) upd.pay = b.pay || null; }
   // total set by hand (SAR, null = worked out) and the tray-filling price, single or itemised
   if ('total_adj' in b) { const v = b.total_adj == null || b.total_adj === '' ? null : int(Math.round(Number(b.total_adj)), 0, 1e6); if (v == null && b.total_adj != null && b.total_adj !== '') return fail('bad_amount'); if (v !== o.total_adj) upd.total_adj = v; }
@@ -296,6 +296,7 @@ async function updateOrder(req, env, user, id) {
     if (t.lines !== o.tray_lines) upd.tray_lines = t.lines;
   }
   if (upd.status && upd.status !== 'new' && !o.confirmed && !('confirmed' in upd)) upd.confirmed = 1; // moving it forward confirms it
+  if ('paid' in b && !o.pay_checked) upd.pay_checked = 1; // the paid question is answered
   if (!Object.keys(upd).length) return json({ ok: true });
   for (const k in upd) changes[k] = [o[k], upd[k]];
   await env.DB.prepare(`UPDATE orders SET ${Object.keys(upd).map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...Object.values(upd), Date.now(), id).run();
@@ -335,15 +336,9 @@ async function createOrder(req, env, user) {
   let adj = b.total_adj == null || b.total_adj === '' ? null : int(Math.round(Number(b.total_adj)), 0, 1e6);
   if (adj == null && b.total_adj != null && b.total_adj !== '') return fail('bad_amount');
   if (adj === total + (t.price || 0)) adj = null;
-  // V-MMDD-123 on today's Riyadh date, not used in the last days
-  const now = Date.now(), md = new Date(now + 3 * 36e5).toISOString().slice(5, 10).replace('-', '');
-  let ref;
-  for (let i = 0; i < 20; i++) {
-    ref = `V-${md}-${String(100 + Math.floor(Math.random() * 900))}`;
-    if (!await env.DB.prepare('SELECT 1 FROM orders WHERE ref = ? AND created_at > ?').bind(ref, now - 3 * DAY).first()) break;
-  }
+  const now = Date.now(), ref = await nextRef(env);
   const vals = {
-    ref, created_at: now, updated_at: now, lang: 'ar', name, phone, method, source: 'wa', confirmed: 1,
+    ref, created_at: now, updated_at: now, lang: 'ar', name, phone, method, source: 'wa', confirmed: 1, pay_checked: 1,
     address: method === 'delivery' ? (pt ? null : locRaw || null) : null, loc: method === 'delivery' && pt ? normLoc(pt[1] + ',' + pt[2]) : null,
     naddr: method === 'delivery' ? normNaddr(b.naddr) : null, day, time: str(b.time, 30) || null,
     tray, tray_price: t.price, tray_lines: t.lines, gift, note: str(b.note, 600) || null, total, total_adj: adj, adj_note: adj != null ? str(b.adj_note, 120) || null : null
@@ -403,11 +398,24 @@ const normLoc = v => { const m = String(v || '').match(/^\s*(-?\d{1,2}(?:\.\d+)?
 // Saudi short national address: 4 letters + 4 digits (e.g. RRRD2929).
 const normNaddr = v => { const x = String(v || '').toUpperCase().replace(/[\s-]/g, ''); return /^[A-Z]{4}\d{4}$/.test(x) ? x : null; };
 
+// Order numbers (Khalid, 14 Dec 2026): plain counting numbers, 101, 102, 103 …, shared by site and WhatsApp orders.
+export async function nextRef(env) {
+  const r = await env.DB.prepare("UPDATE settings SET value = CAST(value AS INTEGER) + 1 WHERE key = 'order_seq' RETURNING value").first();
+  if (r) return String(r.value);
+  await env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('order_seq', '101')").run();
+  return '101';
+}
+const OLD_REF = /^V-\d{4}-\d{3}$/; // the earlier format, still accepted from pages opened before the change
+
 // Saves an order sent from the customer site. Prices are worked out again here from the menu.
 export async function saveOrder(env, p, ipHash) {
   if (!p || typeof p !== 'object') return { error: 'bad_request' };
-  const ref = str(p.ref, 20);
-  if (!/^V-\d{4}-\d{3}$/.test(ref)) return { error: 'bad_ref' };
+  let ref = str(p.ref, 20);
+  if (ref && !OLD_REF.test(ref)) {
+    // a number the site got from /api/ref; never one that hasn't been handed out yet
+    const seq = await env.DB.prepare("SELECT value FROM settings WHERE key = 'order_seq'").first();
+    if (!/^\d{1,7}$/.test(ref) || +ref > +(seq && seq.value || 0)) ref = '';
+  }
   const name = str(p.name, 80), phone = normPhone(str(p.phone, 30)), method = p.method === 'delivery' ? 'delivery' : 'pickup';
   if (!name || !/^05\d{8}$/.test(phone)) return { error: 'bad_customer' };
   const now = Date.now();
@@ -427,6 +435,7 @@ export async function saveOrder(env, p, ipHash) {
     tray: p.tray ? 1 : 0, gift, send_for: sendFor, rcp_name: sendFor ? str(p.rcpName, 80) || null : null, rcp_phone: sendFor ? normPhone(str(p.rcpPhone, 30)) || null : null,
     gift_msg: gift ? str(p.giftMsg, 200) || null : null, note: str(p.note, 600) || null, total, client_total: int(p.total, 0, 1e7)
   };
+  if (!ref) ref = await nextRef(env);
   // The same order number from the same mobile within two days is the same order sent again (edited): update it.
   const prev = await env.DB.prepare('SELECT id, status FROM orders WHERE ref = ? AND phone = ? AND deleted = 0 AND created_at > ? ORDER BY id DESC LIMIT 1').bind(ref, phone, now - 2 * DAY).first();
   let id, isNew = false;
@@ -559,6 +568,7 @@ export default {
 export class Site extends WorkerEntrypoint {
   async menu() { const m = siteShape(await loadMenu(this.env.DB)); try { m.reviews = await P.siteReviews(this.env); } catch (e) { m.reviews = []; } return m; }
   async media(key) { return media(this.env, key); }
+  async newRef() { return nextRef(this.env); }
   async order(payload, ip) {
     const r = await saveOrder(this.env, payload, ip ? await sha256('ip:' + ip) : null);
     if (r.ok && r.isNew) this.ctx.waitUntil(notifyTeam(this.env, { title: 'طلب جديد ' + r.ref, body: `${r.name} · ${r.total} ر.س`, url: '/#o' + r.id }));

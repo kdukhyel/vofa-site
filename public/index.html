@@ -843,14 +843,17 @@ body.has-bar{padding-bottom:76px}
   }
   function normPhone(v) { v = String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[\s\-()]/g, ''); if (/^\+?9665\d{8}$/.test(v)) v = '0' + v.replace(/^\+?966/, ''); else if (/^009665\d{8}$/.test(v)) v = '0' + v.slice(5); else if (/^5\d{8}$/.test(v)) v = '0' + v; return v; }
   function recipient() { if (!sendFor()) return ''; return [$('rcpName').value.trim(), normPhone($('rcpPhone').value.trim())].filter(Boolean).join(EN() ? ', ' : '، '); }
-  // order number: V-MMDD-123, kept until a new order is started
-  let ref = '';
-  const newRef = () => { const d = new Date(); ref = 'V-' + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + (100 + Math.floor(Math.random() * 900)); return ref; };
+  // order number: a plain counting number (101, 102 …) from the team app, asked for when the order form opens and kept until a new order is started
+  let ref = '', refAsk = null;
+  function getRef() {
+    if (ref || refAsk) return;
+    refAsk = fetch('/api/ref', { method: 'POST' }).then(r => r.ok ? r.json() : null).then(j => { if (j && /^\d+$/.test(j.ref) && !ref) { ref = j.ref; buildLink(); } }).catch(() => {}).finally(() => { refAsk = null; });
+  }
   function compose(L, dl, t) {
     const A = !EN(), S = A ? ' ر.س' : ' SAR', out = [];
-    if (!ref) newRef();
     out.push(A ? 'مرحباً ڤوفا، أرغب بطلب' : "Hello Vofa, I'd like to place an order");
-    out.push((A ? '*طلب رقم* ' : '*Order no.* ') + '\u2066' + ref + '\u2069', '');
+    if (ref) out.push((A ? '*طلب رقم* ' : '*Order no.* ') + '\u2066' + ref + '\u2069');
+    out.push('');
     out.push(A ? '*الأصناف*' : '*Items*');
     L.forEach(l => out.push((l.z.kg ? `• ${nm(l.it)}: ${A ? l.q + ' كيلو × ' + l.u + ' ر.س' : l.q + ' kg × ' + l.u + ' SAR'} = ${l.sum}${S}` : `• ${l.q} × ${lineName(l.it, l.z)}: ${l.sum}${S}`) ));
     if (giftOn()) out.push((A ? 'تغليف هدية مع بطاقة: ' : 'Gift wrap with card: ') + GIFT + S);
@@ -988,7 +991,7 @@ body.has-bar{padding-bottom:76px}
   $('sendWa').addEventListener('click', e => { const p = problem(); if (!p) { saveCust(); keepOrder(); try { localStorage.setItem('vofa-last', JSON.stringify({ cart })); } catch (e) {} setTimeout(() => showDone(true), 300); return; } if (p) { e.preventDefault(); $('err').textContent = p; const f = !$('custName').value.trim() ? $('custName') : !/^05\d{8}$/.test(normPhone($('custPhone').value)) ? $('custPhone') : (ful() === 'delivery' && ((nad() && !NADDR.test(nad())) || (!pinLoc && !nad()))) ? (nad() ? $('naddr') : $('pinBtn')) : !date.value ? date : !tod() ? document.querySelector('input[name=tod]') : (sendFor() && $('rcpPhone').value.trim()) ? $('rcpPhone') : null; if (f) { f.focus(); f.scrollIntoView({ behavior: SB(), block: 'center' }); } } });
 
   let lastFocus = null;
-  function openSheet() { fixDate(); lastFocus = document.activeElement; showDone(false); $('sheet').hidden = false; $('closeSheet').focus(); }
+  function openSheet() { getRef(); fixDate(); lastFocus = document.activeElement; showDone(false); $('sheet').hidden = false; $('closeSheet').focus(); }
   function closeSheet() { if ($('sheet').hidden) return; $('sheet').hidden = true; if (lastFocus) lastFocus.focus(); }
   $('openSheet').addEventListener('click', openSheet);
   $('closeSheet').addEventListener('click', closeSheet);
@@ -1029,7 +1032,7 @@ body.has-bar{padding-bottom:76px}
   // unfinished order details come back for 24 hours (A8)
   function saveDraft() { try { localStorage.setItem('vofa-draft', JSON.stringify({ t: Date.now(), ref, ful: ful(), date: date.value, tod: (document.querySelector('input[name=tod]:checked') || {}).value || '', tray: $('trayOpt').checked, gift: giftOn(), sf: $('sendFor').checked, gm: $('giftMsg').value, rn: $('rcpName').value, rp: $('rcpPhone').value, note: $('note').value })); } catch (e) {} }
   function loadDraft() { try { const d = JSON.parse(localStorage.getItem('vofa-draft') || 'null'); if (!d || Date.now() - d.t > 864e5) return;
-    ref = d.ref || ''; const f = document.querySelector(`input[name=ful][value="${d.ful}"]`); if (f) { f.checked = true; $('addrBox').hidden = d.ful !== 'delivery'; $('pickupInfo').hidden = d.ful === 'delivery'; }
+    ref = /^\d+$/.test(d.ref || '') ? d.ref : ''; // drafts from before the simple numbers get a new one const f = document.querySelector(`input[name=ful][value="${d.ful}"]`); if (f) { f.checked = true; $('addrBox').hidden = d.ful !== 'delivery'; $('pickupInfo').hidden = d.ful === 'delivery'; }
     if (d.date && d.date >= date.min) date.value = d.date; const r = d.tod && [...document.querySelectorAll('input[name=tod]')].find(x => x.value === d.tod); if (r) r.checked = true;
     $('trayOpt').checked = !!d.tray; $('trayNote').hidden = !d.tray; $('giftOpt').checked = !!d.gift; $('giftBox').hidden = !d.gift; $('sendFor').checked = !!d.sf; $('giftMsg').value = d.gm || ''; $('giftCnt').textContent = $('giftMsg').value.length; $('rcpName').value = d.rn || ''; $('rcpPhone').value = d.rp || ''; $('note').value = d.note || ''; } catch (e) {} }
   loadDraft();

@@ -200,6 +200,7 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .hcard .tap{display:grid;gap:4px;background:none;border:0;padding:0;text-align:start;color:inherit;cursor:pointer;font:inherit}
 .next{display:flex;gap:8px;flex-wrap:wrap}.next .btn{flex:1 1 100%;min-height:48px;white-space:normal;text-align:center}
 .next .btn.ghost{min-height:42px;font-size:15px}
+.next .btn.half{flex:1 1 40%;min-height:48px;font-size:17px}.paidq{flex:1 1 100%;font-size:17px;padding-top:2px}
 /* accounting */
 .mon{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px}
 .mon button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:none;color:var(--brown);display:grid;place-items:center;cursor:pointer;padding:0}
@@ -332,7 +333,7 @@ async function api(path, opts = {}) {
   if (!r.ok) { const e = new Error(d.error || 'server'); e.status = r.status; throw e; }
   return d;
 }
-const ERR = { bad_amount: 'المبلغ غير صحيح.', bad_name: 'اكتب اسم العميل.', bad_phone: 'اكتب رقم الجوال بهذا الشكل: 05xxxxxxxx', empty: 'أضف صنفاً واحداً على الأقل، أو تعبئة صواني.', bad_tray: 'أكمل كل سطر: الوصف والعدد والسعر.', bad_day: 'التاريخ غير صحيح.', bad_ref: 'اكتب رقم الطلب بهذا الشكل: V-1214-237', bad_cat: 'اختر النوع.', offline: 'لا يوجد اتصال بالإنترنت. حاول مرة ثانية.', bad_code: 'الرمز غير صحيح أو انتهت صلاحيته.', too_many: 'محاولات كثيرة. انتظر ربع ساعة ثم حاول.', passkey_failed: 'ما نجح الدخول بـ Face ID.', unknown_passkey: 'هذا الـ Face ID غير مسجّل. ادخل بالرمز أولاً.', expired: 'انتهت المهلة. حاول مرة ثانية.', need_photo: 'لازم تبقى صورة واحدة على الأقل.', bad_price: 'اكتب السعر بالأرقام.', bad_image: 'نوع الصورة غير مدعوم.', no_storage: 'تخزين الصور غير مفعّل بعد.' };
+const ERR = { bad_amount: 'المبلغ غير صحيح.', bad_name: 'اكتب اسم العميل.', bad_phone: 'اكتب رقم الجوال بهذا الشكل: 05xxxxxxxx', empty: 'أضف صنفاً واحداً على الأقل، أو تعبئة صواني.', bad_tray: 'أكمل كل سطر: الوصف والعدد والسعر.', bad_day: 'التاريخ غير صحيح.', bad_ref: 'اكتب رقم الطلب بالأرقام، مثل 105', bad_cat: 'اختر النوع.', offline: 'لا يوجد اتصال بالإنترنت. حاول مرة ثانية.', bad_code: 'الرمز غير صحيح أو انتهت صلاحيته.', too_many: 'محاولات كثيرة. انتظر ربع ساعة ثم حاول.', passkey_failed: 'ما نجح الدخول بـ Face ID.', unknown_passkey: 'هذا الـ Face ID غير مسجّل. ادخل بالرمز أولاً.', expired: 'انتهت المهلة. حاول مرة ثانية.', need_photo: 'لازم تبقى صورة واحدة على الأقل.', bad_price: 'اكتب السعر بالأرقام.', bad_image: 'نوع الصورة غير مدعوم.', no_storage: 'تخزين الصور غير مفعّل بعد.' };
 const errText = e => ERR[e.message] || (String(e.message).startsWith('empty') ? 'لا تترك خانة فاضية.' : 'صار خطأ. حاول مرة ثانية.');
 
 // ---------- base64url + passkeys ----------
@@ -1039,7 +1040,10 @@ function renderHome() {
   if (!live.length) { $('hList').innerHTML = `<div class="empty">${ICON.fan}لا توجد طلبات حالية</div>`; return; }
   $('hList').innerHTML = live.map(o => {
     const nx = (NEXT[o.method] || {})[o.status], link = nx && nx[0] && msgLink(o, nx[0]);
-    const btn = !nx ? '' : nx[0] && !tpls.length ? `<button type="button" class="btn olive" disabled>${nx[2]}</button>` : link ? `<a class="btn olive" href="${esc(link)}" target="_blank" rel="noopener" data-hnext="${o.id}">${nx[2]}</a>` : `<button type="button" class="btn" data-hnext="${o.id}">${nx[2]}</button>`;
+    // a new site order: first «تأكيد الطلب», then «الطلب مدفوع؟», then the usual steps (Khalid, 14 Dec 2026)
+    const btn = !o.confirmed ? `<button type="button" class="btn olive" data-hconf="${o.id}">تأكيد الطلب</button>`
+      : o.source !== 'wa' && o.status === 'new' && !o.paid && !o.pay_checked ? `<span class="paidq">الطلب مدفوع؟</span><button type="button" class="btn olive half" data-hpaid="${o.id}" data-v="1">مدفوع</button><button type="button" class="btn ghost half" data-hpaid="${o.id}" data-v="0">غير مدفوع</button>`
+      : !nx ? '' : nx[0] && !tpls.length ? `<button type="button" class="btn olive" disabled>${nx[2]}</button>` : link ? `<a class="btn olive" href="${esc(link)}" target="_blank" rel="noopener" data-hnext="${o.id}">${nx[2]}</a>` : `<button type="button" class="btn" data-hnext="${o.id}">${nx[2]}</button>`;
     return `<div class="card hcard"><button type="button" class="tap" data-o="${o.id}">
       <span class="top" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:19px">${esc(o.name)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
       <span class="meta" style="font-size:15px;color:var(--soft)">${o.method === 'delivery' ? 'توصيل' : 'استلام'} · ${esc(dayName(o.day))}${o.time ? ' ' + esc(o.time) : ''} · ${N(o.ref)}</span>
@@ -1050,6 +1054,8 @@ function renderHome() {
 $('vHome').addEventListener('click', e => {
   if (e.target.closest('[data-go]')) { oFilter = 'now'; show('vOrders'); renderOrders(); return; }
   const tb = e.target.closest('[data-htray]'); if (tb) return traySheet(orders.get(+tb.dataset.htray));
+  const cb = e.target.closest('[data-hconf]'); if (cb) return setOrder(+cb.dataset.hconf, { confirmed: true }).then(renderHome);
+  const pb = e.target.closest('[data-hpaid]'); if (pb) return setOrder(+pb.dataset.hpaid, { paid: pb.dataset.v === '1', pay_checked: true }).then(renderHome);
   const nb = e.target.closest('[data-hnext]');
   if (nb) { const o = orders.get(+nb.dataset.hnext), nx = o && NEXT[o.method][o.status]; if (!nx) return;
     // the link opens WhatsApp first; the status follows a moment later
@@ -1129,7 +1135,7 @@ function entrySheet(kind, x) {
       <div class="fld"><label for="eAmt">المبلغ (ر.س)</label><input class="in ltr" id="eAmt" inputmode="decimal" dir="ltr" autocomplete="off" style="font:400 26px Regina,sans-serif"></div>
       <div><div class="lbl">النوع</div><div class="chips" style="flex-wrap:wrap" id="eCat">${Object.entries(C).map(([k, l]) => `<button type="button" class="chip" data-cat="${k}">${esc(l)}</button>`).join('')}</div></div>
       <div class="fld"><label for="eNote">${kind === 'out' ? 'وصف قصير (مثل: مكسرات بيكان)' : 'وصف قصير'}</label><input class="in" id="eNote" maxlength="120" autocomplete="off"></div>
-      ${kind === 'in' ? '<div class="fld"><label for="eRef">رقم الطلب (اختياري)</label><input class="in ltr" id="eRef" dir="ltr" placeholder="V-1214-237" autocomplete="off" autocapitalize="characters"></div>' : ''}
+      ${kind === 'in' ? '<div class="fld"><label for="eRef">رقم الطلب (اختياري)</label><input class="in ltr" id="eRef" dir="ltr" placeholder="105" inputmode="numeric" autocomplete="off"></div>' : ''}
       <div><div class="lbl">التاريخ</div><div class="chips" style="flex-wrap:wrap" id="eDay"><button type="button" class="chip" data-day="0">اليوم</button><button type="button" class="chip" data-day="1">أمس</button><label class="chip" style="display:inline-flex;align-items:center;gap:6px">تاريخ آخر<input type="date" id="eDate" lang="en" dir="ltr" style="border:0;background:none;font:15px Regina,sans-serif;color:inherit;max-width:130px"></label></div><p class="hint" id="eDayTxt" style="margin-top:4px"></p></div>
       <button type="button" class="btn olive wide" id="eGo">${ICON.ok}حفظ</button>
       ${edit ? '<button type="button" class="btn ghost wide" id="eDel">حذف</button>' : ''}

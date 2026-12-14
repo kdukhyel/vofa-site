@@ -41,6 +41,16 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
+    // a new order number for the order form (101, 102 …), handed out by the team app
+    if (url.pathname === '/api/ref') {
+      if (req.method !== 'POST') return new Response(null, { status: 405 });
+      const origin = req.headers.get('Origin');
+      if (origin && origin !== url.origin) return new Response(null, { status: 403 });
+      if (!env.APP) return new Response(null, { status: 503 });
+      try { return new Response(JSON.stringify({ ref: await env.APP.newRef() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }); }
+      catch (e) { return new Response(null, { status: 502 }); }
+    }
+
     if (url.pathname === '/api/order') {
       if (req.method !== 'POST') return new Response(null, { status: 405 });
       const origin = req.headers.get('Origin');
