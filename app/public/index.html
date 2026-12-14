@@ -774,7 +774,7 @@ function fillTpl(text, o, lang) {
   return String(text || '').split('\n').map(line => { let gone = false; const out = line.replace(/\[([^\]]+)\]/g, (m, k) => { if (!(k in V)) return m; if (!V[k]) gone = true; return V[k] || ''; }); return gone ? null : out; })
     .filter(l => l != null).join('\n');
 }
-const MSG_BTN = { pickup_new: 'تم استلام الطلب وقيد التحضير', delivery_new: 'تم استلام الطلب وقيد التحضير', pickup_ready: 'الطلب جاهز وبانتظار المندوب', pickup_picked: 'تم التسليم للمندوب', delivery_picked: 'الطلب في الطريق', delivery_done: 'تم التوصيل' };
+const MSG_BTN = { pickup_new: 'تم تأكيد الطلب وقيد التحضير', delivery_new: 'تم تأكيد الطلب وقيد التحضير', pickup_ready: 'الطلب جاهز وبانتظار المندوب', pickup_picked: 'تم التسليم للمندوب', delivery_picked: 'الطلب في الطريق', delivery_done: 'تم التوصيل' };
 // The message for the order's current status (new and «قيد التحضير» share the «received» message).
 const MSG_FOR = { pickup: { new: 'pickup_new', preparing: 'pickup_new', ready: 'pickup_ready', picked_up: 'pickup_picked', delivered: 'pickup_picked' },
   delivery: { new: 'delivery_new', preparing: 'delivery_new', picked_up: 'delivery_picked', delivered: 'delivery_done' } };
@@ -1024,8 +1024,8 @@ $('meBody').addEventListener('click', async e => {
 // One button per live order: the step the team takes next. Where that step has a customer message,
 // the button opens it in WhatsApp and moves the order on (the team member presses send).
 const NEXT = {
-  pickup: { new: ['pickup_new', 'preparing', 'أرسل رسالة الاستلام'], preparing: ['pickup_ready', 'ready', 'صار جاهز، أرسل للعميل'], ready: ['pickup_picked', 'picked_up', 'استلمه المندوب، أرسل للعميل'] },
-  delivery: { new: ['delivery_new', 'preparing', 'أرسل رسالة الاستلام'], preparing: [null, 'ready', 'صار جاهز'], ready: ['delivery_picked', 'picked_up', 'استلمه المندوب، أرسل للعميل'], picked_up: ['delivery_done', 'delivered', 'تم التوصيل، أرسل للعميل'] }
+  pickup: { new: ['pickup_new', 'preparing', 'أرسل رسالة التأكيد'], preparing: ['pickup_ready', 'ready', 'صار جاهز، أرسل للعميل'], ready: ['pickup_picked', 'picked_up', 'استلمه المندوب، أرسل للعميل'] },
+  delivery: { new: ['delivery_new', 'preparing', 'أرسل رسالة التأكيد'], preparing: [null, 'ready', 'صار جاهز'], ready: ['delivery_picked', 'picked_up', 'استلمه المندوب، أرسل للعميل'], picked_up: ['delivery_done', 'delivered', 'تم التوصيل، أرسل للعميل'] }
 };
 const msgLink = (o, key) => { const t = tplOf(key); return t && o.phone ? waLink(o.phone) + '?text=' + encodeURIComponent(fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang)) : null; };
 function renderHome() {

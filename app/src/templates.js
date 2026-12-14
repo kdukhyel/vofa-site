@@ -2,7 +2,7 @@
 // The team can edit them in the app («الإعدادات» → «رسائل العملاء»); saved copies live in settings as tpl:<key>.
 // Words in [brackets] are filled in from the order; a line whose bracket word has no value is left out.
 export const TEMPLATES = [
-  { key: 'pickup_new', method: 'pickup', status: 'new', label: 'استلام: تم استلام الطلب وهو قيد التحضير',
+  { key: 'pickup_new', method: 'pickup', status: 'new', label: 'استلام: تم تأكيد الطلب وهو قيد التحضير',
     ar: 'أهلاً [الاسم]،\nوصلنا طلبكم رقم [رقم الطلب]، وهو الآن قيد التحضير.\nموعد الاستلام: [الموعد]\nشكراً لثقتكم بـ ڤوفا.',
     en: 'Hello [name],\nWe have received your order no. [order], and it is now being prepared.\nPickup time: [time]\nThank you for trusting Vofa.' },
   { key: 'pickup_ready', method: 'pickup', status: 'ready', label: 'استلام: الطلب جاهز وبانتظار المندوب',
@@ -11,7 +11,7 @@ export const TEMPLATES = [
   { key: 'pickup_picked', method: 'pickup', status: 'picked_up', label: 'استلام: تم تسليمه للمندوب',
     ar: 'أهلاً [الاسم]،\nتم تسليم طلبكم رقم [رقم الطلب] للمندوب.\nتشرفنا بخدمتكم، ونتمنى أن ينال إعجابكم.\nشكراً لثقتكم بـ ڤوفا.',
     en: 'Hello [name],\nYour order no. [order] has been handed to your driver.\nIt was our honour to serve you, and we hope you enjoy it.\nThank you for trusting Vofa.' },
-  { key: 'delivery_new', method: 'delivery', status: 'new', label: 'توصيل: تم استلام الطلب وهو قيد التحضير',
+  { key: 'delivery_new', method: 'delivery', status: 'new', label: 'توصيل: تم تأكيد الطلب وهو قيد التحضير',
     ar: 'أهلاً [الاسم]،\nوصلنا طلبكم رقم [رقم الطلب]، وهو الآن قيد التحضير.\nموعد التوصيل: [الموعد]\nشكراً لثقتكم بـ ڤوفا.',
     en: 'Hello [name],\nWe have received your order no. [order], and it is now being prepared.\nDelivery time: [time]\nThank you for trusting Vofa.' },
   { key: 'delivery_picked', method: 'delivery', status: 'picked_up', label: 'توصيل: مع المندوب في الطريق',
