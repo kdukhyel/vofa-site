@@ -560,11 +560,12 @@ function renderOrders() {
 $('oFilter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; oFilter = b.dataset.f; renderOrders(); });
 $('oList').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) openOrder(+b.dataset.o); });
 
-const waLink = p => 'https://wa.me/966' + String(p).replace(/^0/, '');
+// Messages go through api.whatsapp.com/send, not wa.me: wa.me's redirect turns emoji into «�» (seen 14 Dec 2026).
+const waLink = p => 'https://api.whatsapp.com/send?phone=966' + String(p).replace(/^0/, '');
 // Customer messages can open WhatsApp Business only (Khalid, 14 Dec 2026): a per-device choice in «الإعدادات»,
-// through the Business app's own link, so the personal WhatsApp never opens. Off: the usual wa.me link.
+// through the Business app's own link, so the personal WhatsApp never opens. Off: the usual web link.
 const WAB = () => { try { return localStorage.getItem('vofa-wab') === '1'; } catch (e) { return false; } };
-const waMsg = (p, text) => WAB() ? 'whatsapp-business://send?phone=966' + String(p).replace(/^0/, '') + '&text=' + encodeURIComponent(text) : waLink(p) + '?text=' + encodeURIComponent(text);
+const waMsg = (p, text) => WAB() ? 'whatsapp-business://send?phone=966' + String(p).replace(/^0/, '') + '&text=' + encodeURIComponent(text) : waLink(p) + '&text=' + encodeURIComponent(text);
 const waTarget = () => WAB() ? '' : ' target="_blank" rel="noopener"';
 function openOrder(id) {
   const o = orders.get(id); if (!o) return;
