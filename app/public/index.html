@@ -186,6 +186,11 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 
 /* home */
 .hdate{font-size:17px!important;color:var(--soft)}
+.stepper{display:flex;align-items:center;gap:6px}.stepper button{width:40px;height:40px;border-radius:99px;border:1.5px solid var(--line);background:var(--cream);color:var(--brown);font-size:22px;line-height:1;cursor:pointer;font-family:Regina,sans-serif}.stepper b{min-width:26px;text-align:center;font-weight:400;font-family:Regina,sans-serif;font-size:18px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.srow:last-child{border-bottom:0}.srow small{display:block;color:var(--soft);font-size:13px}
+.trow{display:grid;grid-template-columns:1fr 62px 84px auto;gap:6px;align-items:center;margin-bottom:8px}.trow .in{min-height:46px;padding:8px 10px}.trow .x{background:none;border:0;color:var(--soft);font:inherit;font-size:14px;cursor:pointer;padding:6px}
+.lines .need .sub{color:var(--olive)}.sumrow.soft{font-size:15px;color:var(--soft);border-top:0;margin-top:4px;padding-top:0}
+.row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .gear{display:grid;place-items:center;width:44px;height:44px;margin-inline-end:-8px;background:none;border:0;border-radius:99px;color:var(--brown);cursor:pointer}.gear svg{width:24px;height:24px}
 .today{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 6px}
 .today button{border:1.5px solid var(--line);border-radius:14px;padding:8px 6px;text-align:center;font-size:14px;color:var(--soft);background:transparent;cursor:pointer}
@@ -210,8 +215,9 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .bar.inc .t i{background:var(--brown)}
 .row3{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}.row3:last-child{border-bottom:0}
 .row3 small{display:block;color:var(--soft);font-size:13px}.row3 .a{font-family:Regina,sans-serif;white-space:nowrap}.row3 .a.k-in{color:var(--olive)}
+.warn>span:last-child{white-space:nowrap;flex:none}
 .warn{display:flex;width:100%;justify-content:space-between;gap:10px;background:var(--gold);color:var(--brown);border:0;border-radius:16px;padding:10px 14px;margin-top:12px;font:inherit;font-size:15px;cursor:pointer;text-align:start}
-.lbl{margin-bottom:6px;font-size:15px}
+.lbl{margin-bottom:6px;font-size:15px}label.lbl{display:block;margin-top:14px}
 .steps-t{margin:0 0 10px;padding-inline-start:22px;display:grid;gap:6px}
 </style>
 </head>
@@ -245,12 +251,13 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
     <header class="head"><div class="row"><svg class="mini" viewBox="0 0 271.12 259.14" aria-label="ڤوفا"><use href="#vlogo"/></svg><h2 class="hdate" id="hDate"></h2><button type="button" class="gear" id="hGear" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
     <div class="wrap">
       <div class="today" id="hToday"></div>
+      <div id="hAlert"></div>
       <h3 class="sec">الخطوة التالية</h3>
       <div id="hList" class="list"></div>
     </div>
   </section>
   <section id="vOrders" hidden>
-    <header class="head"><div class="row"><h2>الطلبات</h2><svg class="mini" viewBox="0 0 271.12 259.14" aria-hidden="true"><use href="#vlogo"/></svg></div></header>
+    <header class="head"><div class="row"><h2>الطلبات</h2><button type="button" class="btn ghost small" id="oAdd">طلب واتساب</button></div></header>
     <div class="wrap">
       <div class="chips" role="group" aria-label="عرض الطلبات" id="oFilter"></div>
       <div id="oList" class="list"></div>
@@ -320,7 +327,7 @@ async function api(path, opts = {}) {
   if (!r.ok) { const e = new Error(d.error || 'server'); e.status = r.status; throw e; }
   return d;
 }
-const ERR = { bad_amount: 'المبلغ غير صحيح.', bad_day: 'التاريخ غير صحيح.', bad_ref: 'اكتب رقم الطلب بهذا الشكل: V-1214-237', bad_cat: 'اختر النوع.', offline: 'لا يوجد اتصال بالإنترنت. حاول مرة ثانية.', bad_code: 'الرمز غير صحيح أو انتهت صلاحيته.', too_many: 'محاولات كثيرة. انتظر ربع ساعة ثم حاول.', passkey_failed: 'ما نجح الدخول بـ Face ID.', unknown_passkey: 'هذا الـ Face ID غير مسجّل. ادخل بالرمز أولاً.', expired: 'انتهت المهلة. حاول مرة ثانية.', need_photo: 'لازم تبقى صورة واحدة على الأقل.', bad_price: 'اكتب السعر بالأرقام.', bad_image: 'نوع الصورة غير مدعوم.', no_storage: 'تخزين الصور غير مفعّل بعد.' };
+const ERR = { bad_amount: 'المبلغ غير صحيح.', bad_name: 'اكتب اسم العميل.', bad_phone: 'اكتب رقم الجوال بهذا الشكل: 05xxxxxxxx', empty: 'أضف صنفاً واحداً على الأقل، أو تعبئة صواني.', bad_tray: 'أكمل كل سطر: الوصف والعدد والسعر.', bad_day: 'التاريخ غير صحيح.', bad_ref: 'اكتب رقم الطلب بهذا الشكل: V-1214-237', bad_cat: 'اختر النوع.', offline: 'لا يوجد اتصال بالإنترنت. حاول مرة ثانية.', bad_code: 'الرمز غير صحيح أو انتهت صلاحيته.', too_many: 'محاولات كثيرة. انتظر ربع ساعة ثم حاول.', passkey_failed: 'ما نجح الدخول بـ Face ID.', unknown_passkey: 'هذا الـ Face ID غير مسجّل. ادخل بالرمز أولاً.', expired: 'انتهت المهلة. حاول مرة ثانية.', need_photo: 'لازم تبقى صورة واحدة على الأقل.', bad_price: 'اكتب السعر بالأرقام.', bad_image: 'نوع الصورة غير مدعوم.', no_storage: 'تخزين الصور غير مفعّل بعد.' };
 const errText = e => ERR[e.message] || (String(e.message).startsWith('empty') ? 'لا تترك خانة فاضية.' : 'صار خطأ. حاول مرة ثانية.');
 
 // ---------- base64url + passkeys ----------
@@ -441,6 +448,10 @@ let orders = new Map(), since = 0, oFilter = 'now', pollT = 0, firstLoad = true;
 const FILTERS = [['now', 'الحالية'], ['unc', 'بانتظار التأكيد'], ['done', 'المسلّمة'], ['all', 'الكل'], ['del', 'المحذوفة']];
 // A pickup order ends at «استلمه المندوب»; a delivery order at «تم التسليم».
 const isDone = o => o.status === 'delivered' || (o.method === 'pickup' && o.status === 'picked_up');
+// The total the customer pays: set by hand, or worked out plus the tray-filling price once recorded.
+const finalT = o => o.total_adj != null ? o.total_adj : o.total + (o.tray_price || 0);
+const trayOpen = o => !o.deleted && !!o.tray && o.tray_price == null && o.total_adj == null;
+const toNum = v => { const x = String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.').replace(/[^\d.]/g, ''); return x === '' ? null : Number(x); };
 const stepsOf = o => o.method === 'delivery' ? STAT : STAT.slice(0, 4);
 const fltr = { now: o => !o.deleted && !isDone(o), unc: o => !o.deleted && !o.confirmed, done: o => !o.deleted && isDone(o), all: o => !o.deleted, del: o => o.deleted };
 async function loadOrders() {
@@ -487,7 +498,7 @@ function renderOrders() {
     h += `<button type="button" class="card ocard${o.confirmed ? '' : ' unc'}" data-o="${o.id}">
       <span class="top"><span class="nm">${esc(o.name)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
       <span class="meta">${N(o.ref)} · ${o.method === 'delivery' ? 'توصيل' : 'استلام'}${o.time ? ' · ' + esc(o.time) : ''}${oFilter === 'now' || oFilter === 'unc' ? '' : ' · ' + esc(dayName(o.day))}</span>
-      <span class="bot"><span class="tags">${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}<span class="tag ${o.paid ? 'tg-paid' : 'tg-unpaid'}">${o.paid ? 'مدفوع' : 'غير مدفوع'}</span>${o.gift ? '<span class="tag tg-soft">هدية</span>' : ''}${o.tray ? '<span class="tag tg-soft">تعبئة صواني</span>' : ''}</span><span class="total">${SAR(o.total)}</span></span>
+      <span class="bot"><span class="tags">${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}<span class="tag ${o.paid ? 'tg-paid' : 'tg-unpaid'}">${o.paid ? 'مدفوع' : 'غير مدفوع'}</span>${o.gift ? '<span class="tag tg-soft">هدية</span>' : ''}${o.source === 'wa' ? '<span class="tag tg-soft">واتساب</span>' : ''}${trayOpen(o) ? '<span class="tag tg-unc">الصواني بلا سعر</span>' : o.tray ? '<span class="tag tg-soft">تعبئة صواني</span>' : ''}</span><span class="total">${SAR(finalT(o))}</span></span>
     </button>`;
   }
   $('oList').innerHTML = h;
@@ -508,21 +519,24 @@ function fillOrder(s, o) {
   if (dl && o.naddr) rows.push(['العنوان الوطني', `<span class="ltr">${esc(o.naddr)}</span>`]);
   if (dl && o.address) rows.push(['العنوان', esc(o.address)]);
   rows.push(['اليوم', esc(dayName(o.day))], ['الوقت', esc(o.time || '—')]);
-  if (o.tray) rows.push(['تعبئة الصواني', 'نعم (السعر يُتفق عليه)']);
+  if (o.source === 'wa') rows.splice(0, 0, ['المصدر', 'واتساب']);
+  if (o.tray) rows.push(['تعبئة الصواني', o.tray_price != null || o.total_adj != null ? 'نعم' : 'نعم، السعر لم يُسجَّل']);
   if (o.gift) rows.push(['تغليف هدية', 'نعم']);
   if (o.gift_msg) rows.push(['عبارة البطاقة', esc(o.gift_msg)]);
   if (o.send_for) rows.push(['المستلم', esc([o.rcp_name, o.rcp_phone].filter(Boolean).join('، ') || 'نعم')]);
   if (o.note) rows.push(['ملاحظات', esc(o.note)]);
   rows.push(['وصل', esc(when(o.created_at))], ['لغة الطلب', o.lang === 'en' ? 'الإنجليزية' : 'العربية']);
   s.querySelector('.ob').innerHTML = `
+    ${trayOpen(o) ? '<button type="button" class="warn" data-act="tray" style="margin:0 0 12px"><span>سعر تعبئة الصواني يحتاج تسجيل</span><span>سجّله</span></button>' : ''}
     ${o.deleted ? '<p class="err">هذا الطلب محذوف.</p>' : !o.confirmed ? '<p class="err">بانتظار التأكيد: تأكد أن العميل أرسل الطلب على واتساب، ثم اضغط «تأكيد الطلب».</p>' : ''}
     <h3 class="sec">التفاصيل</h3>
     <div class="card"><dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>
     <h3 class="sec">الأصناف</h3>
     <div class="card"><ul class="lines">${o.lines.map(l => `<li><span>${l.size_id === 'k' ? `${esc(l.name)} · ${N(l.qty)} كيلو × ${N(l.unit)}` : `${N(l.qty)} × ${esc(l.name)}`}</span><span class="sub">${SAR(l.sum)}</span></li>`).join('')}
-      ${o.gift ? `<li><span>تغليف هدية مع بطاقة</span><span class="sub">${SAR(15)}</span></li>` : ''}${dl ? `<li><span>التوصيل داخل الرياض</span><span class="sub">${SAR(40)}</span></li>` : ''}</ul>
-      <div class="sumrow"><span>المجموع</span><span>${SAR(o.total)}</span></div>
-      ${o.client_total != null && o.client_total !== o.total ? `<p class="hint" style="margin-top:8px">المبلغ في رسالة العميل ${SAR(o.client_total)}. راجعه معه.</p>` : ''}</div>
+      ${o.gift ? `<li><span>تغليف هدية مع بطاقة</span><span class="sub">${SAR(15)}</span></li>` : ''}${dl ? `<li><span>التوصيل داخل الرياض</span><span class="sub">${SAR(40)}</span></li>` : ''}${o.tray ? trayLis(o) : ''}</ul>
+      ${o.total_adj != null ? `<div class="sumrow"><span>المجموع المحسوب</span><span><s>${SAR(o.total + (o.tray_price || 0))}</s></span></div><div class="sumrow soft" style="font-size:18px;color:var(--brown)"><span>المجموع المعدّل</span><span>${SAR(o.total_adj)}</span></div>${o.adj_note ? `<p class="hint" style="margin-top:6px">${esc(o.adj_note)}</p>` : ''}` : `<div class="sumrow"><span>المجموع</span><span>${SAR(finalT(o))}</span></div>`}
+      ${o.client_total != null && o.client_total !== o.total ? `<p class="hint" style="margin-top:8px">المبلغ في رسالة العميل ${SAR(o.client_total)}. راجعه معه.</p>` : ''}
+      ${o.deleted ? '' : `<div class="row2"><button type="button" class="btn ghost small" data-act="total">تعديل المجموع</button>${o.tray ? `<button type="button" class="btn ghost small" data-act="tray">${o.tray_price == null ? 'سجّل سعر الصواني' : 'تعديل سعر الصواني'}</button>` : ''}</div>`}</div>
     ${o.deleted ? '' : `<h3 class="sec">الدفع</h3>
     <label class="card sw"><span class="t">مدفوع<small>${o.paid ? 'تم الدفع' : 'لم يُدفع بعد'}</small></span><input type="checkbox" data-act="paid" ${o.paid ? 'checked' : ''}></label>
     <h3 class="sec">الحالة</h3>
@@ -540,6 +554,8 @@ async function orderAct(s, e) {
   if (b.dataset.st) return setOrder(id, { status: b.dataset.st });
   const a = b.dataset.act;
   if (a === 'confirm') return setOrder(id, { confirmed: true });
+  if (a === 'tray') return traySheet(orders.get(id));
+  if (a === 'total') return totalSheet(orders.get(id));
   if (a === 'restore') return setOrder(id, { deleted: false });
   if (a === 'delete' && await ask('حذف هذا الطلب؟', 'يختفي من القائمة، ويمكن استرجاعه من «المحذوفة».', 'احذف الطلب', 'العودة', true)) { await setOrder(id, { deleted: true }); s.close(); }
 }
@@ -551,6 +567,162 @@ async function setOrder(id, ch) {
   try { await api('/api/orders/' + id, { method: 'PUT', body: ch }); if (ch.status) toast('الحالة: ' + stName(ch.status)); else if ('paid' in ch) toast(ch.paid ? 'سُجّل الطلب مدفوعاً' : 'سُجّل الطلب غير مدفوع'); else if (ch.confirmed) toast('تم تأكيد الطلب'); }
   catch (e) { orders.set(id, old); renderOrders(); if (sh) fillOrder(sh, old); toast(errText(e)); }
 }
+
+// ---------- tray price, total by hand, WhatsApp orders ----------
+function trayLines(o) { try { return o.tray_lines ? JSON.parse(o.tray_lines) : null; } catch (e) { return null; } }
+function trayLis(o) {
+  const L = trayLines(o);
+  if (L) return L.map(l => `<li><span>تعبئة صواني: ${N(l.q)} × ${esc(l.n)}</span><span class="sub">${SAR(l.q * l.u)}</span></li>`).join('');
+  if (o.tray_price != null) return `<li><span>تعبئة الصواني</span><span class="sub">${SAR(o.tray_price)}</span></li>`;
+  return `<li class="need"><span>تعبئة الصواني</span><span class="sub">${o.total_adj != null ? 'ضمن المجموع' : 'بحاجة لتسعير'}</span></li>`;
+}
+async function putOrder(id, body, done) {
+  await api('/api/orders/' + id, { method: 'PUT', body });
+  await loadOrders(); if (!$('vAcc').hidden) loadAcc(); toast(done);
+}
+// Two ways: one price, or lines (what, how many, price each) that add up.
+function traySheet(o) {
+  if (!o) return;
+  let mode = trayLines(o) ? 'lines' : 'one', rows = trayLines(o) || [{ n: '', q: 1, u: '' }];
+  const s = openSheet('سعر تعبئة الصواني', '<div class="tb"></div>');
+  const q = x => s.querySelector(x);
+  const sum = () => rows.reduce((a, r) => a + (toNum(r.q) || 0) * (toNum(r.u) || 0), 0);
+  const draw = () => {
+    q('.tb').innerHTML = `<p class="hint" style="margin-top:0">${esc(o.name)} · ${N(o.ref)}</p>
+      <div class="chips" style="margin:6px 0 16px"><button type="button" class="chip" data-m="one" aria-pressed="${mode === 'one'}">سعر واحد</button><button type="button" class="chip" data-m="lines" aria-pressed="${mode === 'lines'}">بالتفصيل</button></div>
+      ${mode === 'one' ? `<label class="lbl" for="tOne">سعر التعبئة (ر.س)</label><input class="in" id="tOne" inputmode="decimal" autocomplete="off" value="${o.tray_price != null && !trayLines(o) ? o.tray_price : ''}">`
+        : `<div class="trow" style="margin-bottom:4px"><small class="lbl" style="margin:0">الوصف</small><small class="lbl" style="margin:0">العدد</small><small class="lbl" style="margin:0">سعر الواحدة</small><span></span></div>
+        <div id="tRows">${rows.map((r, i) => `<div class="trow"><input class="in" data-k="n" data-i="${i}" placeholder="مثل: صينية كبيرة" value="${esc(r.n)}" aria-label="الوصف"><input class="in" data-k="q" data-i="${i}" inputmode="numeric" value="${esc(r.q)}" aria-label="العدد"><input class="in" data-k="u" data-i="${i}" inputmode="decimal" value="${esc(r.u)}" aria-label="سعر الواحدة"><button type="button" class="x" data-del="${i}">حذف</button></div>`).join('')}</div>
+        <button type="button" class="btn ghost wide" data-addrow>إضافة سطر</button>
+        <div class="sumrow"><span>المجموع</span><span id="tSum">${SAR(sum())}</span></div>`}
+      <button type="button" class="btn olive wide" id="tGo" style="margin-top:18px">حفظ</button>
+      ${o.tray_price != null ? '<button type="button" class="btn ghost wide" id="tClear" style="margin-top:10px">إزالة السعر</button>' : ''}`;
+  };
+  draw();
+  s.addEventListener('input', e => { const i = e.target.dataset.i; if (i == null) return; rows[+i][e.target.dataset.k] = e.target.value; const t = q('#tSum'); if (t) t.innerHTML = SAR(sum()); });
+  s.addEventListener('click', async e => {
+    const m = e.target.closest('[data-m]'); if (m) { mode = m.dataset.m; draw(); return; }
+    if (e.target.closest('[data-addrow]')) { rows.push({ n: '', q: 1, u: '' }); draw(); s.querySelector(`[data-i="${rows.length - 1}"]`).focus(); return; }
+    const d = e.target.closest('[data-del]'); if (d) { rows.splice(+d.dataset.del, 1); if (!rows.length) rows.push({ n: '', q: 1, u: '' }); draw(); return; }
+    const go = e.target.closest('#tGo'), clr = e.target.closest('#tClear'); if (!go && !clr) return;
+    let body;
+    if (clr) body = { tray_price: null };
+    else if (mode === 'one') { const v = toNum(q('#tOne').value); if (v == null) return toast('اكتب السعر.'); body = { tray_price: v }; }
+    else { const L = rows.filter(r => String(r.n).trim() || toNum(r.u) != null); if (!L.length) return toast('أضف سطراً واحداً على الأقل.'); body = { tray_lines: L.map(r => ({ n: String(r.n).trim(), q: toNum(r.q), u: toNum(r.u) })) }; }
+    (go || clr).disabled = true;
+    try { await putOrder(o.id, body, clr ? 'أُزيل سعر الصواني' : 'سُجّل سعر الصواني'); s.close(); }
+    catch (err) { toast(errText(err)); (go || clr).disabled = false; }
+  });
+  setTimeout(() => { const f = q('#tOne') || q('[data-k="n"]'); if (f) f.focus(); }, 50);
+}
+// The final total by hand (a discount, an agreed price). The worked-out total stays visible beside it.
+function totalSheet(o) {
+  if (!o) return;
+  const calc = o.total + (o.tray_price || 0);
+  const s = openSheet('تعديل المجموع', `<p class="hint" style="margin-top:0">${esc(o.name)} · ${N(o.ref)}</p>
+    <div class="card"><div class="sumrow" style="border:0;margin:0;padding:0"><span>المجموع المحسوب</span><span>${SAR(calc)}</span></div>${o.tray && o.tray_price == null ? '<p class="hint" style="margin-bottom:0">بدون تعبئة الصواني (سعرها لم يُسجَّل).</p>' : ''}</div>
+    <label class="lbl" for="jAmt">المجموع الجديد (ر.س)${o.method === 'delivery' ? '، شامل التوصيل' : ''}</label>
+    <input class="in" id="jAmt" inputmode="decimal" autocomplete="off" value="${o.total_adj != null ? o.total_adj : ''}">
+    <label class="lbl" for="jNote">السبب (اختياري)</label>
+    <input class="in" id="jNote" maxlength="120" placeholder="مثل: خصم، سعر متفق عليه" value="${esc(o.adj_note || '')}">
+    <button type="button" class="btn olive wide" id="jGo" style="margin-top:18px">حفظ</button>
+    ${o.total_adj != null ? '<button type="button" class="btn ghost wide" id="jBack" style="margin-top:10px">إرجاع المجموع المحسوب</button>' : ''}`);
+  const q = x => s.querySelector(x);
+  s.addEventListener('click', async e => {
+    const go = e.target.closest('#jGo'), back = e.target.closest('#jBack'); if (!go && !back) return;
+    let body;
+    if (back) body = { total_adj: null, adj_note: null };
+    else { const v = toNum(q('#jAmt').value); if (v == null) return toast('اكتب المجموع.'); body = { total_adj: v, adj_note: q('#jNote').value.trim() || null }; }
+    (go || back).disabled = true;
+    try { await putOrder(o.id, body, back ? 'رجع المجموع المحسوب' : 'عُدّل المجموع'); s.close(); }
+    catch (err) { toast(errText(err)); (go || back).disabled = false; }
+  });
+  setTimeout(() => q('#jAmt').focus(), 50);
+}
+// An order that came straight to WhatsApp: entered here, priced from the menu, confirmed at once.
+const SLOTS = ['12:00 ظهراً', '1:00 م', '2:00 م', '3:00 م', '4:00 م', '5:00 م', '6:00 م', '7:00 م', '8:00 م', '9:00 م', '10:00 م'];
+async function waSheet() {
+  if (!store) await loadStore();
+  if (!store) return toast('تعذّر تحميل القائمة. حاول مرة ثانية.');
+  const items = store.items.filter(it => !it.hidden && it.sizes.length);
+  const qty = {}, v = { method: 'pickup', day: ymd(new Date(Date.now() + 864e5)), gift: false, tray: false };
+  const rateOf = (it, kilos) => { const T = [...it.tiers].sort((a, b) => a.kg - b.kg); let p = T.length ? T[0].price : 0; T.forEach(t => { if (kilos >= t.kg) p = t.price; }); return p; };
+  const s = openSheet('طلب من الواتساب', `
+    <h3 class="sec" style="margin-top:0">العميل</h3>
+    <label class="lbl" for="wPhone">رقم الجوال</label><input class="in" id="wPhone" inputmode="tel" autocomplete="off" placeholder="05xxxxxxxx" dir="ltr" style="text-align:right">
+    <label class="lbl" for="wName">الاسم</label><input class="in" id="wName" maxlength="80" autocomplete="off">
+    <h3 class="sec">الطريقة</h3>
+    <div class="chips"><button type="button" class="chip" data-wm="pickup" aria-pressed="true">استلام</button><button type="button" class="chip" data-wm="delivery" aria-pressed="false">توصيل</button></div>
+    <div id="wDel" hidden>
+      <label class="lbl" for="wLoc">رابط الموقع (الصقه من محادثة العميل)</label><input class="in" id="wLoc" autocomplete="off" dir="ltr" style="text-align:right">
+      <label class="lbl" for="wNaddr">أو العنوان الوطني المختصر</label><input class="in" id="wNaddr" autocomplete="off" maxlength="9" placeholder="RRRD2929" dir="ltr" style="text-align:right;text-transform:uppercase">
+    </div>
+    <h3 class="sec">الموعد</h3>
+    <div class="chips" style="flex-wrap:wrap"><button type="button" class="chip" data-wd="0">اليوم</button><button type="button" class="chip" data-wd="1" aria-pressed="true">بكرة</button><input class="in chip" type="date" id="wDate" lang="en" style="min-height:44px;width:auto;padding:4px 12px" aria-label="تاريخ آخر"></div>
+    <p class="hint" id="wDayName" style="margin:6px 0 0"></p>
+    <label class="lbl" for="wTime">الوقت</label><select class="in" id="wTime"><option value="">بدون وقت محدد</option>${SLOTS.map(t => `<option>${t}</option>`).join('')}</select>
+    <h3 class="sec">الأصناف</h3>
+    <div class="card">${items.map(it => it.sizes.map(z => `<div class="srow"><span>${esc(it.name_ar)}${z.kg ? ' · بالكيلو' : z.label_ar ? ' · ' + esc(z.label_ar) : ''}<small id="wP-${it.id}-${z.id}"></small></span>
+      <span class="stepper"><button type="button" data-wq="${it.id}:${z.id}" data-d="-1" aria-label="أقل">−</button><b id="wQ-${it.id}-${z.id}">0</b><button type="button" data-wq="${it.id}:${z.id}" data-d="1" aria-label="أكثر">+</button></span></div>`).join('')).join('')}</div>
+    <h3 class="sec">إضافات</h3>
+    <label class="card sw"><span class="t">تغليف هدية مع بطاقة<small>${SAR(15)}</small></span><input type="checkbox" id="wGift"></label>
+    <label class="card sw" style="margin-top:10px"><span class="t">تعبئة صواني<small>السعر يُتفق عليه</small></span><input type="checkbox" id="wTray"></label>
+    <div id="wTrayP" hidden><label class="lbl" for="wTrayAmt">سعر التعبئة إذا اتفقتوا (اختياري)</label><input class="in" id="wTrayAmt" inputmode="decimal" autocomplete="off"><p class="hint" style="margin:6px 0 0">تقدر تسجّله لاحقاً، أو بالتفصيل، من صفحة الطلب.</p></div>
+    <label class="lbl" for="wNote">ملاحظات</label><textarea class="in" id="wNote" maxlength="600"></textarea>
+    <h3 class="sec">المجموع</h3>
+    <div class="card"><ul class="lines" id="wLines"></ul><div class="sumrow"><span>المجموع المحسوب</span><span id="wTotal"></span></div></div>
+    <label class="lbl" for="wAdj">تعديل المجموع (اختياري)</label><input class="in" id="wAdj" inputmode="decimal" autocomplete="off" placeholder="اتركه فاضياً إذا ما فيه تعديل">
+    <input class="in" id="wAdjNote" maxlength="120" placeholder="السبب، مثل: خصم" style="margin-top:8px" hidden>
+    <button type="button" class="btn olive wide" id="wGo" style="margin-top:20px">حفظ الطلب</button>`);
+  const q = x => s.querySelector(x);
+  const calc = () => {
+    const kilos = items.reduce((a, it) => a + it.sizes.reduce((b, z) => b + (z.kg ? z.kg * (qty[it.id + ':' + z.id] || 0) : 0), 0), 0);
+    const L = [];
+    items.forEach(it => it.sizes.forEach(z => {
+      const k = it.id + ':' + z.id, n = qty[k] || 0, unit = z.kg ? z.kg * rateOf(it, Math.max(kilos, z.kg)) : z.price;
+      const p = q(`#wP-${it.id}-${z.id}`); if (p) p.innerHTML = z.kg ? `${SAR(unit)} للكيلو${it.tiers.length > 1 ? '، ينزل مع الكمية' : ''}` : SAR(unit);
+      q(`#wQ-${it.id}-${z.id}`).textContent = n;
+      if (n) L.push([`${N(n)} × ${esc(it.name_ar)}${z.kg ? ' (كيلو)' : z.label_ar ? ' (' + esc(z.label_ar) + ')' : ''}`, unit * n]);
+    }));
+    if (v.gift) L.push(['تغليف هدية مع بطاقة', 15]);
+    if (v.method === 'delivery') L.push(['التوصيل داخل الرياض', 40]);
+    const tp = v.tray ? toNum(q('#wTrayAmt').value) : null;
+    if (v.tray) L.push(['تعبئة الصواني', tp]);
+    q('#wLines').innerHTML = L.length ? L.map(([a, b]) => `<li><span>${a}</span><span class="sub">${b == null ? 'بحاجة لتسعير' : SAR(b)}</span></li>`).join('') : '<li><span class="hint" style="margin:0">لا أصناف بعد.</span></li>';
+    q('#wTotal').innerHTML = SAR(L.reduce((a, x) => a + (x[1] || 0), 0));
+  };
+  const dayTxt = () => { q('#wDayName').textContent = dayName(v.day); s.querySelectorAll('[data-wd]').forEach(b => b.setAttribute('aria-pressed', ymd(new Date(Date.now() + +b.dataset.wd * 864e5)) === v.day)); q('#wDate').value = v.day; };
+  calc(); dayTxt();
+  s.addEventListener('click', async e => {
+    const b = e.target.closest('[data-wq],[data-wm],[data-wd],#wGo'); if (!b) return;
+    if (b.dataset.wq) { const k = b.dataset.wq; qty[k] = Math.max(0, Math.min(99, (qty[k] || 0) + +b.dataset.d)); return calc(); }
+    if (b.dataset.wm) { v.method = b.dataset.wm; s.querySelectorAll('[data-wm]').forEach(x => x.setAttribute('aria-pressed', x === b)); q('#wDel').hidden = v.method !== 'delivery'; return calc(); }
+    if (b.dataset.wd) { v.day = ymd(new Date(Date.now() + +b.dataset.wd * 864e5)); return dayTxt(); }
+    // save
+    const body = { name: q('#wName').value.trim(), phone: q('#wPhone').value, method: v.method, day: v.day, time: q('#wTime').value, gift: v.gift, tray: v.tray, note: q('#wNote').value.trim(),
+      lines: Object.entries(qty).filter(([, n]) => n).map(([k, n]) => { const [item, size] = k.split(':'); return { item, size, qty: n }; }) };
+    if (v.method === 'delivery') { body.loc = q('#wLoc').value.trim(); body.naddr = q('#wNaddr').value.trim(); }
+    if (v.tray) body.tray_price = toNum(q('#wTrayAmt').value);
+    const adj = toNum(q('#wAdj').value); if (adj != null) { body.total_adj = adj; body.adj_note = q('#wAdjNote').value.trim() || null; }
+    b.disabled = true;
+    try { const r = await api('/api/orders', { method: 'POST', body }); s.close(); await loadOrders(); toast('أُضيف الطلب ' + r.ref); openOrder(r.id); }
+    catch (err) { toast(errText(err)); b.disabled = false; }
+  });
+  s.addEventListener('input', e => {
+    const t = e.target;
+    if (t.id === 'wPhone') { const p = t.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); const old = /^05\d{8}$/.test(p) && [...orders.values()].find(o => o.phone === p); if (old && !q('#wName').value.trim()) { q('#wName').value = old.name; toast('عميل سابق: ' + old.name); } }
+    if (t.id === 'wTrayAmt') calc();
+    if (t.id === 'wAdj') q('#wAdjNote').hidden = toNum(t.value) == null;
+    if (t.id === 'wDate' && t.value) { v.day = t.value; dayTxt(); }
+  });
+  s.addEventListener('change', e => {
+    if (e.target.id === 'wGift') { v.gift = e.target.checked; calc(); }
+    if (e.target.id === 'wTray') { v.tray = e.target.checked; q('#wTrayP').hidden = !v.tray; calc(); }
+    if (e.target.id === 'wDate' && e.target.value) { v.day = e.target.value; dayTxt(); }
+  });
+  setTimeout(() => q('#wPhone').focus(), 50);
+}
+$('oAdd').addEventListener('click', waSheet);
 
 // ---------- customer messages ----------
 let tpls = [];
@@ -785,7 +957,8 @@ function logLine(r) {
   const it = store && store.items.find(x => x.id === r.target);
   let what = LOGT[r.action] || r.action;
   if (r.action === 'item_edit') what = 'عدّل ' + (it ? it.name_ar : r.target) + ': ' + Object.keys(d).map(k => k.startsWith('price:') ? `السعر ${d[k][0]} ← ${d[k][1]}` : k.startsWith('tier:') ? `سعر ${k.slice(5)} كيلو ${d[k][0]} ← ${d[k][1]}` : FIELD[k] || k).join('، ');
-  if (r.action === 'order') what = `الطلب ${r.target}: ` + Object.entries(d).map(([k, v]) => k === 'status' ? stName(v[1]) : k === 'paid' ? (v[1] ? 'مدفوع' : 'غير مدفوع') : k === 'confirmed' ? (v[1] ? 'تأكيد' : 'إلغاء التأكيد') : k === 'deleted' ? (v[1] ? 'حذف' : 'استرجاع') : k === 'pay' ? 'الدفع ' + (({ cash: 'نقداً', transfer: 'تحويل', card: 'بطاقة' })[v[1]] || 'بدون طريقة') : k).join('، ');
+  if (r.action === 'order') what = `الطلب ${r.target}: ` + Object.entries(d).map(([k, v]) => k === 'status' ? stName(v[1]) : k === 'paid' ? (v[1] ? 'مدفوع' : 'غير مدفوع') : k === 'confirmed' ? (v[1] ? 'تأكيد' : 'إلغاء التأكيد') : k === 'deleted' ? (v[1] ? 'حذف' : 'استرجاع') : k === 'total_adj' ? (v[1] == null ? 'أرجع المجموع المحسوب' : 'المجموع ' + v[1]) : k === 'tray_price' ? (v[1] == null ? 'أزال سعر الصواني' : 'سعر الصواني ' + v[1]) : k === 'adj_note' ? 'سبب التعديل' : k === 'tray_lines' ? 'تفصيل الصواني' : k === 'pay' ? 'الدفع' : k).join('، ');
+  if (r.action === 'order_new') what = `أضاف طلب واتساب ${r.target}: ${d.name || ''} ${d.total != null ? d.total + ' ر.س' : ''}`;
   if (r.action === 'template') { const t = tplOf(r.target); what = (d.reset ? 'استرجع النص المعتمد لرسالة: ' : 'عدّل رسالة: ') + (t ? t.label : r.target); }
   if (r.action === 'entry') what = d.add ? `أضاف ${d.kind === 'out' ? 'مصروفاً' : 'دخلاً'}: ${d.note || ''} ${(d.amount / 100).toLocaleString('en-US')} ر.س` : d.deleted ? (d.deleted[1] ? 'حذف قيداً: ' : 'استرجع قيداً: ') + (d.note || '') : 'عدّل قيداً: ' + (d.note || '');
   if (r.action === 'sheet_key') what = 'ربط Google Sheet';
@@ -838,6 +1011,8 @@ function renderHome() {
   const live = [...orders.values()].filter(fltr.now);
   const n = s => live.filter(o => o.status === s).length;
   $('hToday').innerHTML = [['new', 'جديدة'], ['preparing', 'قيد التحضير'], ['ready', 'جاهزة']].map(([k, l]) => `<button type="button" data-go="orders" class="${k === 'new' && n(k) ? 'hot' : ''}"><b>${n(k)}</b>${l}</button>`).join('');
+  const open = [...orders.values()].filter(trayOpen);
+  $('hAlert').innerHTML = open.map(o => `<button type="button" class="warn" data-htray="${o.id}"><span>تعبئة صواني بلا سعر: ${esc(o.name)} ${N(o.ref)}</span><span>سجّل السعر</span></button>`).join('');
   live.sort((a, b) => (a.day || '9').localeCompare(b.day || '9') || tHour(a.time) - tHour(b.time) || a.created_at - b.created_at);
   if (!live.length) { $('hList').innerHTML = `<div class="empty">${ICON.fan}لا توجد طلبات حالية</div>`; return; }
   $('hList').innerHTML = live.map(o => {
@@ -846,12 +1021,13 @@ function renderHome() {
     return `<div class="card hcard"><button type="button" class="tap" data-o="${o.id}">
       <span class="top" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:19px">${esc(o.name)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
       <span class="meta" style="font-size:15px;color:var(--soft)">${o.method === 'delivery' ? 'توصيل' : 'استلام'} · ${esc(dayName(o.day))}${o.time ? ' ' + esc(o.time) : ''} · ${N(o.ref)}</span>
-      ${o.confirmed ? '' : '<span class="tags"><span class="tag tg-unc">بانتظار التأكيد</span></span>'}</button>
+      ${o.confirmed && !trayOpen(o) ? '' : `<span class="tags">${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}${trayOpen(o) ? '<span class="tag tg-unc">سعر الصواني ناقص</span>' : ''}</span>`}</button>
       <div class="next">${btn}${o.method === 'delivery' && ['ready', 'picked_up'].includes(o.status) ? '<button type="button" class="btn ghost" data-hdrv="' + o.id + '">نسخ معلومات التوصيل للمندوب</button>' : ''}</div></div>`;
   }).join('');
 }
 $('vHome').addEventListener('click', e => {
   if (e.target.closest('[data-go]')) { oFilter = 'now'; show('vOrders'); renderOrders(); return; }
+  const tb = e.target.closest('[data-htray]'); if (tb) return traySheet(orders.get(+tb.dataset.htray));
   const nb = e.target.closest('[data-hnext]');
   if (nb) { const o = orders.get(+nb.dataset.hnext), nx = o && NEXT[o.method][o.status]; if (!nx) return;
     // the link opens WhatsApp first; the status follows a moment later
@@ -892,6 +1068,7 @@ function renderAcc() {
     <div class="mon"><button type="button" data-am="-1" aria-label="الشهر السابق">${ICON.right}</button><b>${monName(a.month)}</b><button type="button" data-am="1" aria-label="الشهر التالي" ${a.month >= thisMonth() ? 'disabled' : ''}>${ICON.left}</button></div>
     <div class="net"><small>الصافي</small><div class="v">${a.net < 0 ? '<bdi dir="ltr">−</bdi>' : ''}${MNY(Math.abs(a.net))} <span style="font-size:18px">ر.س</span></div>${cmp ? `<div class="cmp">${cmp}</div>` : ''}</div>
     <div class="two"><div><small>الدخل</small><div class="v">${MNY(a.income)}</div><small>${N(a.orders)} طلب${a.entries_in ? ` · ${N(a.entries_in)} دخل آخر` : ''}</small></div><div><small>المصروفات</small><div class="v">${MNY(a.expense)}</div><small>${N(a.entries_out)} مصروف</small></div></div>
+    ${(a.tray_open || []).map(o => `<button type="button" class="warn" data-atray="${o.id}"><span>طلب باسم ${esc(o.name)} فيه تعبئة صواني لم يُسجَّل سعرها</span><span>${N(o.ref)}</span></button>`).join('')}
     ${a.unpaid.length ? `<button type="button" class="warn" data-unpaid><span>طلبات مكتملة لم تُسجَّل مدفوعة: ${N(a.unpaid.length)}</span><span>${MNY(unpaid)} ر.س</span></button>` : ''}
     <div class="add"><button type="button" class="btn olive" data-add="out">إضافة مصروف</button><button type="button" class="btn line" data-add="in">إضافة دخل</button></div>
     <h3 class="sec">أين ذهبت المصروفات</h3><div class="card">${bars(a.by_out)}</div>
@@ -907,6 +1084,7 @@ $('aBody').addEventListener('click', e => {
   if (mv) { const [y, m] = accMonth.split('-').map(Number), d = new Date(y, m - 1 + +mv.dataset.am, 1); loadAcc(d.getFullYear() + '-' + pad(d.getMonth() + 1)); return; }
   const ad = e.target.closest('[data-add]'); if (ad) return entrySheet(ad.dataset.add);
   if (e.target.closest('[data-unpaid]')) return unpaidSheet();
+  const at = e.target.closest('[data-atray]'); if (at) { const o = orders.get(+at.dataset.atray); return o ? openOrder(o.id) : toast('افتح الطلب من «الطلبات».'); }
   const r = e.target.closest('[data-ai]'); if (!r) return;
   const x = acc.list[+r.dataset.ai];
   if (x.type === 'order') { if (orders.get(x.id)) openOrder(x.id); else toast('هذا الطلب قديم، تجده في Google Sheet.'); }

@@ -1,7 +1,8 @@
 // Accounting: monthly income and expenses.
-// Order income = total of a finished order (pickup at «استلمه المندوب», delivery at «تم التسليم»),
-// without the 40 SAR delivery fee (Khalid, 14 Dec 2026), dated by the order's day.
-// Other income (tray filling, orders outside the site) and expenses are entries added by hand.
+// Order income = final total of a finished order (pickup at «استلمه المندوب», delivery at «تم التسليم»),
+// without the 40 SAR delivery fee (Khalid, 14 Dec 2026), dated by the order's day. The final total is the
+// one set by hand, or the worked-out total plus the tray-filling price once it is recorded.
+// Other income and expenses are entries added by hand.
 import { DEL, GIFT } from './menu.js';
 
 export const CATS = {
@@ -15,12 +16,14 @@ const FINISHED = "deleted = 0 AND (status = 'delivered' OR (method = 'pickup' AN
 const FIN_O = "o.deleted = 0 AND (o.status = 'delivered' OR (o.method = 'pickup' AND o.status = 'picked_up'))";
 const DAY_O = "COALESCE(o.day, date((o.created_at / 1000) + 10800, 'unixepoch'))";
 const orderDay = o => o.day || riyadhDay(o.created_at);
-export const orderIncome = o => (o.total - (o.method === 'delivery' ? DEL : 0)) * 100; // halalas
+// The total the customer pays: set by hand, or worked out plus the tray-filling price.
+export const finalTotal = o => o.total_adj != null ? o.total_adj : o.total + (o.tray_price || 0);
+export const orderIncome = o => Math.max(0, finalTotal(o) - (o.method === 'delivery' ? DEL : 0)) * 100; // halalas
 const prevMonth = m => { const [y, mo] = m.split('-').map(Number); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`; };
 
 async function finishedOrders(db, from, to) {
   // the order's own day, or the day it came in when it has none
-  return (await db.prepare(`SELECT id, ref, name, method, total, gift, paid, pay, day, created_at, status FROM orders WHERE ${FINISHED}
+  return (await db.prepare(`SELECT id, ref, name, method, total, total_adj, tray, tray_price, source, gift, paid, day, created_at, status FROM orders WHERE ${FINISHED}
     AND COALESCE(day, date((created_at / 1000) + 10800, 'unixepoch')) BETWEEN ? AND ?`).bind(from, to).all()).results;
 }
 const range = m => [m + '-01', m + '-31'];
@@ -52,12 +55,13 @@ export async function monthView(env, m) {
   const add = (k, v) => src[k] = (src[k] || 0) + v;
   lines.forEach(l => add(l.nm, l.sum * 100));
   os.filter(o => o.gift).forEach(() => add('تغليف هدايا', GIFT * 100));
+  os.filter(o => o.tray_price && o.total_adj == null).forEach(o => add('تعبئة صواني', o.tray_price * 100));
   es.filter(e => e.kind === 'in').forEach(e => add(CATS.in[e.cat] || e.cat, e.amount));
   const outs = {};
   es.filter(e => e.kind === 'out').forEach(e => outs[e.cat] = (outs[e.cat] || 0) + e.amount);
 
   const list = [
-    ...os.map(o => ({ type: 'order', id: o.id, kind: 'in', day: orderDay(o), amount: orderIncome(o), title: `طلب ${o.name}`, ref: o.ref, paid: o.paid, pay: o.pay, at: o.created_at })),
+    ...os.map(o => ({ type: 'order', id: o.id, kind: 'in', day: orderDay(o), amount: orderIncome(o), title: `طلب ${o.name}`, ref: o.ref, paid: o.paid, at: o.created_at })),
     ...es.map(e => ({ type: 'entry', id: e.id, kind: e.kind, day: e.day, amount: e.amount, cat: e.cat, title: e.note || (CATS[e.kind] || {})[e.cat] || '', note: e.note, pay: e.pay, ref: e.order_ref, by: e.user_name, at: e.created_at }))
   ].sort((x, y) => y.day.localeCompare(x.day) || y.at - x.at);
 
@@ -69,6 +73,8 @@ export async function monthView(env, m) {
   return {
     month: m, today: riyadhDay(), ...cur, orders: os.length, entries_out: es.filter(e => e.kind === 'out').length, entries_in: es.filter(e => e.kind === 'in').length,
     prev: { month: pm, ...(await totals(db, pm)) },
+    // tray filling with no price yet, from any month (the price is agreed on WhatsApp)
+    tray_open: (await db.prepare(`SELECT id, ref, name FROM orders WHERE deleted = 0 AND tray = 1 AND tray_price IS NULL AND total_adj IS NULL ORDER BY created_at DESC LIMIT 30`).all()).results,
     unpaid: os.filter(o => !o.paid).map(o => ({ id: o.id, ref: o.ref, name: o.name, amount: orderIncome(o) })),
     by_out: Object.entries(outs).map(([k, v]) => ({ k, label: CATS.out[k] || k, v })).sort((x, y) => y.v - x.v),
     by_in: Object.entries(src).map(([k, v]) => ({ label: k, v })).sort((x, y) => y.v - x.v),
@@ -101,13 +107,13 @@ export function checkEntry(b, isNew) {
 // Everything the Google Sheet shows, newest first. `v` lets the sheet skip a run when nothing changed.
 export async function sheetFeed(env) {
   const db = env.DB;
-  const os = (await db.prepare(`SELECT id, ref, name, method, total, gift, paid, pay, day, created_at FROM orders WHERE ${FINISHED} ORDER BY COALESCE(day, '') DESC, created_at DESC`).all()).results;
+  const os = (await db.prepare(`SELECT id, ref, name, method, total, total_adj, tray, tray_price, source, gift, paid, day, created_at FROM orders WHERE ${FINISHED} ORDER BY COALESCE(day, '') DESC, created_at DESC`).all()).results;
   const es = (await db.prepare('SELECT * FROM entries WHERE deleted = 0 ORDER BY day DESC, id DESC').all()).results;
   const lines = (await db.prepare(`SELECT l.order_id, l.qty, l.sum, COALESCE(i.name_ar, l.name) nm FROM order_lines l JOIN orders o ON o.id = l.order_id LEFT JOIN items i ON i.id = l.item_id WHERE ${FIN_O}`).all()).results;
   const ver = await db.prepare(`SELECT (SELECT COALESCE(MAX(updated_at), 0) FROM orders) + (SELECT COALESCE(MAX(updated_at), 0) FROM entries) + (SELECT COUNT(*) FROM entries) v`).first();
   const sar = h => Math.round(h) / 100;
   const income = [
-    ...os.map(o => ({ day: orderDay(o), type: 'طلب من الموقع', what: lines.filter(l => l.order_id === o.id).map(l => `${l.nm} ×${l.qty}`).join('، ') + (o.gift ? '، تغليف هدية' : ''), ref: o.ref, name: o.name, amount: sar(orderIncome(o)), paid: o.paid ? 'نعم' : 'لا' })),
+    ...os.map(o => ({ day: orderDay(o), type: o.source === 'wa' ? 'طلب واتساب' : 'طلب من الموقع', what: [...lines.filter(l => l.order_id === o.id).map(l => `${l.nm} ×${l.qty}`), o.gift ? 'تغليف هدية' : '', o.tray ? 'تعبئة صواني' + (o.tray_price == null ? ' (بلا سعر)' : '') : '', o.total_adj != null ? 'مجموع معدّل' : ''].filter(Boolean).join('، '), ref: o.ref, name: o.name, amount: sar(orderIncome(o)), paid: o.paid ? 'نعم' : 'لا' })),
     ...es.filter(e => e.kind === 'in').map(e => ({ day: e.day, type: CATS.in[e.cat] || e.cat, what: e.note || '', ref: e.order_ref || '', name: '', amount: sar(e.amount), paid: 'نعم' }))
   ].sort((x, y) => y.day.localeCompare(x.day));
   const expenses = es.filter(e => e.kind === 'out').map(e => ({ day: e.day, type: CATS.out[e.cat] || e.cat, what: e.note || '', amount: sar(e.amount), by: e.user_name || '' }));

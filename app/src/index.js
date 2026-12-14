@@ -286,12 +286,71 @@ async function updateOrder(req, env, user, id) {
   if ('status' in b) { if (!STATUSES.includes(b.status)) return fail('bad_status'); if (b.status !== o.status) upd.status = b.status; }
   for (const k of ['paid', 'confirmed', 'deleted']) if (k in b) { const v = b[k] ? 1 : 0; if (v !== o[k]) upd[k] = v; }
   if ('pay' in b) { if (b.pay && !PAYS[b.pay]) return fail('bad_pay'); if ((b.pay || null) !== o.pay) upd.pay = b.pay || null; }
+  // total set by hand (SAR, null = worked out) and the tray-filling price, single or itemised
+  if ('total_adj' in b) { const v = b.total_adj == null || b.total_adj === '' ? null : int(Math.round(Number(b.total_adj)), 0, 1e6); if (v == null && b.total_adj != null && b.total_adj !== '') return fail('bad_amount'); if (v !== o.total_adj) upd.total_adj = v; }
+  if ('adj_note' in b) { const v = str(b.adj_note, 120) || null; if (v !== o.adj_note) upd.adj_note = v; }
+  if ('tray_price' in b || 'tray_lines' in b) {
+    const t = trayOf(b); if (t.error) return fail(t.error);
+    if (t.price !== o.tray_price) upd.tray_price = t.price;
+    if (t.lines !== o.tray_lines) upd.tray_lines = t.lines;
+  }
   if (upd.status && upd.status !== 'new' && !o.confirmed && !('confirmed' in upd)) upd.confirmed = 1; // moving it forward confirms it
   if (!Object.keys(upd).length) return json({ ok: true });
   for (const k in upd) changes[k] = [o[k], upd[k]];
   await env.DB.prepare(`UPDATE orders SET ${Object.keys(upd).map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...Object.values(upd), Date.now(), id).run();
   await log(env, user, 'order', o.ref, changes);
   return json({ ok: true });
+}
+
+// Tray filling price: a single amount, or lines (name, qty, unit price) that add up to it.
+function trayOf(b) {
+  if (Array.isArray(b.tray_lines) && b.tray_lines.length) {
+    const lines = b.tray_lines.slice(0, 20).map(l => ({ n: str(l && l.n, 60), q: int(Number(l && l.q), 1, 999), u: int(Math.round(Number(l && l.u)), 0, 1e6) }));
+    if (lines.some(l => !l.n || l.q == null || l.u == null)) return { error: 'bad_tray' };
+    return { price: lines.reduce((a, l) => a + l.q * l.u, 0), lines: JSON.stringify(lines) };
+  }
+  if (b.tray_price == null || b.tray_price === '') return { price: null, lines: null };
+  const v = int(Math.round(Number(b.tray_price)), 0, 1e6);
+  return v == null ? { error: 'bad_amount' } : { price: v, lines: null };
+}
+
+// An order the customer sent on WhatsApp, added by the team. Priced like the site, then confirmed at once.
+async function createOrder(req, env, user) {
+  const b = await req.json().catch(() => null);
+  if (!b) return fail('bad_request');
+  const name = str(b.name, 80), phone = normPhone(str(b.phone, 30)), method = b.method === 'delivery' ? 'delivery' : 'pickup';
+  if (!name) return fail('bad_name');
+  if (!/^05\d{8}$/.test(phone)) return fail('bad_phone');
+  const want = (Array.isArray(b.lines) ? b.lines.slice(0, 30) : []).map(l => ({ item: str(l && l.item, 40), size: str(l && l.size, 10), qty: int(l && l.qty, 1, 99) })).filter(l => l.item && l.size && l.qty);
+  const menu = await loadMenu(env.DB, { includeHidden: true });
+  const lines = priceLines(menu, want, 'ar');
+  const tray = b.tray ? 1 : 0, gift = b.gift ? 1 : 0;
+  if (!lines.length && !tray) return fail('empty');
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(b.day || '') ? b.day : null;
+  // a location link pasted from WhatsApp: keep the point when it has one, otherwise the link as the address
+  const locRaw = str(b.loc, 300), pt = locRaw.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+  const t = trayOf(tray ? b : {}); if (t.error) return fail(t.error);
+  const total = lines.reduce((a, l) => a + l.sum, 0) + (gift ? GIFT : 0) + (method === 'delivery' ? DEL : 0);
+  let adj = b.total_adj == null || b.total_adj === '' ? null : int(Math.round(Number(b.total_adj)), 0, 1e6);
+  if (adj == null && b.total_adj != null && b.total_adj !== '') return fail('bad_amount');
+  if (adj === total + (t.price || 0)) adj = null;
+  // V-MMDD-123 on today's Riyadh date, not used in the last days
+  const now = Date.now(), md = new Date(now + 3 * 36e5).toISOString().slice(5, 10).replace('-', '');
+  let ref;
+  for (let i = 0; i < 20; i++) {
+    ref = `V-${md}-${String(100 + Math.floor(Math.random() * 900))}`;
+    if (!await env.DB.prepare('SELECT 1 FROM orders WHERE ref = ? AND created_at > ?').bind(ref, now - 3 * DAY).first()) break;
+  }
+  const vals = {
+    ref, created_at: now, updated_at: now, lang: 'ar', name, phone, method, source: 'wa', confirmed: 1,
+    address: method === 'delivery' ? (pt ? null : locRaw || null) : null, loc: method === 'delivery' && pt ? normLoc(pt[1] + ',' + pt[2]) : null,
+    naddr: method === 'delivery' ? normNaddr(b.naddr) : null, day, time: str(b.time, 30) || null,
+    tray, tray_price: t.price, tray_lines: t.lines, gift, note: str(b.note, 600) || null, total, total_adj: adj, adj_note: adj != null ? str(b.adj_note, 120) || null : null
+  };
+  const r = await env.DB.prepare(`INSERT INTO orders (${Object.keys(vals).join(', ')}) VALUES (${Object.keys(vals).map(() => '?').join(', ')}) RETURNING id`).bind(...Object.values(vals)).first();
+  if (lines.length) await env.DB.batch(lines.map(l => env.DB.prepare('INSERT INTO order_lines (order_id, pos, item_id, size_id, name, qty, unit, sum) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(r.id, l.pos, l.item_id, l.size_id, l.name, l.qty, l.unit, l.sum)));
+  await log(env, user, 'order_new', ref, { name, total: adj != null ? adj : total + (t.price || 0) });
+  return json({ ok: true, id: r.id, ref });
 }
 
 // ---------- accounting ----------
@@ -424,6 +483,7 @@ async function api(req, env, ctx, path) {
   if ((r = path.match(/^\/api\/items\/([a-z0-9-]+)\/photos$/)) && m === 'POST') return uploadPhoto(req, env, user, r[1]);
 
   if (path === '/api/orders' && m === 'GET') return listOrders(req, env);
+  if (path === '/api/orders' && m === 'POST') return createOrder(req, env, user);
   if ((r = path.match(/^\/api\/orders\/(\d+)$/)) && m === 'PUT') return updateOrder(req, env, user, +r[1]);
 
   if (path === '/api/accounts' && m === 'GET') return json(await monthView(env, new URL(req.url).searchParams.get('month')));
