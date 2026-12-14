@@ -978,10 +978,23 @@ body.has-bar{padding-bottom:76px}
   $('pinChange').addEventListener('click', openMap);
   $('mapClose').addEventListener('click', closeMap);
   $('mapMe').addEventListener('click', () => {
-    const fail = () => mapHint(tr('ما قدرنا نعرف موقعك. حرّك الخريطة إليه.', 'We couldn\u2019t find your location. Please move the map to it.'));
-    if (!navigator.geolocation) return fail();
+    // Instagram, TikTok and Snapchat open links in their own browser, which usually can't read the location
+    const inApp = /Instagram|FBAN|FBAV|musical_ly|BytedanceWebview|TikTok|Snapchat/i.test(navigator.userAgent), ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const fail = code => mapHint(inApp
+      ? tr('متصفح التطبيق ما يسمح بتحديد الموقع. افتح الصفحة في Safari أو Chrome من زر النقاط فوق، أو حرّك الخريطة إلى موقعك، أو اكتب العنوان الوطني المختصر.', 'This app\u2019s browser can\u2019t share your location. Open the page in Safari or Chrome from the menu at the top, move the map to your place, or type your short national address.')
+      : code === 1 ? (ios ? tr('اسمح للموقع بمعرفة موقعك: الإعدادات ← الخصوصية والأمن ← خدمات الموقع ← مواقع Safari ← «أثناء الاستخدام». أو حرّك الخريطة إلى موقعك.', 'Allow location: Settings → Privacy & Security → Location Services → Safari Websites → While Using. Or move the map to your place.') : tr('اسمح للموقع بمعرفة موقعك من إعدادات المتصفح، أو حرّك الخريطة إلى موقعك.', 'Allow location in your browser settings, or move the map to your place.'))
+      : tr('ما قدرنا نعرف موقعك. تأكد أن خدمات الموقع مشغّلة، أو حرّك الخريطة إليه.', 'We couldn\u2019t find your location. Check that location services are on, or move the map to it.'));
+    if (!navigator.geolocation) return fail(0);
     mapHint(tr('جارٍ تحديد موقعك…', 'Finding your location…'));
-    navigator.geolocation.getCurrentPosition(p => { if (lmap) lmap.setView([p.coords.latitude, p.coords.longitude], 17); mapHint(tr('تأكد أن الدبوس على موقعك، ثم اعتمد.', 'Check the pin is on your place, then confirm.')); }, fail, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    let done = false;
+    const ok = p => { if (done) return; done = true; if (lmap) lmap.setView([p.coords.latitude, p.coords.longitude], 17); mapHint(tr('تأكد أن الدبوس على موقعك، ثم اعتمد.', 'Check the pin is on your place, then confirm.')); };
+    const no = e => { if (done) return; done = true; fail(e && e.code); };
+    const guard = setTimeout(() => no({ code: 3 }), 30000); // some in-app browsers never answer
+    navigator.geolocation.getCurrentPosition(p => { clearTimeout(guard); ok(p); }, e => {
+      // indoors the precise fix can time out: try once more with the quicker, rougher one
+      if (e && e.code !== 1) navigator.geolocation.getCurrentPosition(p => { clearTimeout(guard); ok(p); }, e2 => { clearTimeout(guard); no(e2); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+      else { clearTimeout(guard); no(e); }
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   });
   $('mapOk').addEventListener('click', () => {
     if (!lmap) return;

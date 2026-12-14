@@ -594,7 +594,7 @@ async function aiOrder(req, env) {
   const names = menu.items.map(it => it.name_ar).join('، ');
   let text = typed;
   if (!typed) try {
-    const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: b.audio, language: 'ar', task: 'transcribe', initial_prompt: 'طلب حلويات من ڤوفا: ' + names + '. استلام أو توصيل، رقم الجوال، اليوم والوقت.' });
+    const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: b.audio, language: 'ar', task: 'transcribe', initial_prompt: 'طلب حلويات من ڤوفا باللهجة السعودية: ' + names + '. الجوال صفر خمسة، الاسم، يبي استلام ولا توصيل، بكرة العصر الساعة خمسة، بعد بكرة المغرب، نص كيلو عجوة، صينية بسبوسة، تغليف هدية، تعبئة صواني.' });
     text = String((r && r.text) || '').trim();
   } catch (e) { console.log('whisper', e && e.message); return fail(e && /limit|quota|429|neuron/i.test(e.message) ? 'ai_limit' : 'ai_failed', 503); }
   if (!text) return fail('ai_empty', 422);
