@@ -8,7 +8,6 @@ import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthen
 import { loadMenu, siteShape, priceLines, GIFT, DEL } from './menu.js';
 import { sendPush, vapidPublic, b64u } from './push.js';
 import { TEMPLATES, loadTemplates } from './templates.js';
-import { claudeTurn, usageSummary, MODELS } from './claude.js';
 
 const DAY = 864e5;
 const SESSION_DAYS = 30;
@@ -237,7 +236,7 @@ async function moveItems(req, env, user) {
 
 async function saveSettings(req, env, user) {
   const b = await req.json().catch(() => ({}));
-  const allowed = { msg_on: v => v ? '1' : '0', ai_model: v => MODELS[v] ? v : null, ai_daily: v => { const n = int(v, 1, 1000); return n == null ? null : String(n); } };
+  const allowed = { msg_on: v => v ? '1' : '0' };
   const stmts = [], changes = {};
   const cur = Object.fromEntries((await env.DB.prepare('SELECT key, value FROM settings').all()).results.map(r => [r.key, r.value]));
   for (const [k, f] of Object.entries(allowed)) if (k in b) { const v = f(b[k]); if (v == null) return fail('bad_' + k); if (v !== cur[k]) { changes[k] = [cur[k], v]; stmts.push(env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, v)); } }
@@ -379,9 +378,6 @@ async function api(req, env, ctx, path) {
   if (path === '/api/orders' && m === 'GET') return listOrders(req, env);
   if ((r = path.match(/^\/api\/orders\/(\d+)$/)) && m === 'PUT') return updateOrder(req, env, user, +r[1]);
 
-  if (path === '/api/claude' && m === 'POST') { const r = await claudeTurn(req, env, user); return json(r.body, r.status); }
-  if (path === '/api/claude/usage' && m === 'GET') return json(await usageSummary(env));
-
   if (path === '/api/log' && m === 'GET') return json({ log: (await env.DB.prepare('SELECT * FROM log ORDER BY id DESC LIMIT 200').all()).results });
 
   if (path === '/api/push' && m === 'POST') {
@@ -404,7 +400,7 @@ async function media(env, key) {
 
 const SEC = {
   'Strict-Transport-Security': 'max-age=31536000', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin',
-  'Permissions-Policy': 'camera=(), microphone=(self), geolocation=()', 'X-Frame-Options': 'DENY'
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'X-Frame-Options': 'DENY'
 };
 
 export default {

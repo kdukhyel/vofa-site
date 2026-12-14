@@ -185,8 +185,6 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 @keyframes sp{to{transform:rotate(360deg)}}
 
 /* home */
-body.home .app{padding-bottom:calc(var(--tab) + var(--safe-b) + 96px)}
-body.home .toast{bottom:calc(var(--tab) + var(--safe-b) + 90px)}
 .hdate{font-size:17px!important;color:var(--soft)}
 .today{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 6px}
 .today button{border:1.5px solid var(--line);border-radius:14px;padding:8px 6px;text-align:center;font-size:14px;color:var(--soft);background:transparent;cursor:pointer}
@@ -196,38 +194,6 @@ body.home .toast{bottom:calc(var(--tab) + var(--safe-b) + 90px)}
 .hcard .tap{display:grid;gap:4px;background:none;border:0;padding:0;text-align:start;color:inherit;cursor:pointer;font:inherit}
 .next{display:flex;gap:8px;flex-wrap:wrap}.next .btn{flex:1 1 100%;min-height:48px;white-space:normal;text-align:center}
 .next .btn.ghost{min-height:42px;font-size:15px}
-/* Claude bar */
-.cbar{position:fixed;inset-inline:0;bottom:calc(var(--tab) + var(--safe-b));z-index:7;padding:10px 12px;background:var(--cream);border-top:1px solid var(--line)}
-.cbar .row2{display:flex;align-items:flex-end;gap:8px;max-width:900px;margin:0 auto}
-.cbar textarea{flex:1;min-height:50px;max-height:120px;resize:none;border-radius:25px;border:1.5px solid var(--olive);background:var(--cream);color:var(--brown);padding:12px 16px;font:inherit;font-size:16px;line-height:1.5}
-.cbar textarea:focus{outline:none;box-shadow:0 0 0 2px var(--olive)}
-.rb{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);background:transparent;color:var(--brown);flex:none;cursor:pointer;padding:0}
-.rb svg{width:24px;height:24px}.rb.fill{background:var(--olive);border-color:var(--olive);color:var(--cream)}
-.rb.on{background:var(--gold);border-color:var(--gold);color:var(--brown);animation:pulse 1.2s ease-in-out infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--gold) 40%,transparent)}}
-.thumbs{display:flex;gap:8px;max-width:900px;margin:0 auto 8px;overflow-x:auto}
-.thumbs div{position:relative;flex:none}
-.thumbs img{width:56px;height:56px;object-fit:cover;border-radius:12px;display:block}
-.thumbs button{position:absolute;inset-inline-end:-6px;top:-6px;min-height:22px;border-radius:99px;border:0;background:var(--brown);color:var(--cream);font-size:11px;padding:0 6px;cursor:pointer}
-.thumbs .n{position:absolute;bottom:2px;inset-inline-start:4px;background:var(--cream);border-radius:6px;font:12px/1.4 Regina,sans-serif;padding:0 4px}
-.cdim{position:fixed;inset:0;z-index:7;background:color-mix(in srgb,var(--brown) 30%,transparent)}
-.cpanel{position:fixed;inset-inline:10px;bottom:calc(var(--tab) + var(--safe-b) + var(--barh,76px));z-index:8;max-width:880px;margin:0 auto;max-height:calc(100dvh - var(--tab) - var(--barh,76px) - var(--safe-t) - 40px);overflow-y:auto;background:var(--cream);border:1.5px solid var(--brown);border-radius:20px;padding:12px 14px;box-shadow:0 10px 40px color-mix(in srgb,var(--brown) 25%,transparent);display:grid;gap:10px}
-.cpanel .ph{display:flex;justify-content:space-between;align-items:center;margin:-4px 0 -6px}
-.cpanel .ph b{font:400 15px Regina,sans-serif;color:var(--olive)}
-.bub{margin:0;border-radius:14px;padding:8px 12px;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
-.bub.you{background:color-mix(in srgb,var(--olive) 12%,var(--cream));justify-self:start;max-width:90%}
-.bub.cl{border:1.5px solid var(--line)}
-.bub.wait{color:var(--soft);display:flex;gap:8px;align-items:center}
-.prop{border:1.5px solid var(--olive);border-radius:16px;padding:12px}
-.prop p{margin:0 0 4px;font-size:14px;color:var(--olive)}
-.prop ul{margin:0 0 12px;padding-inline-start:20px;display:grid;gap:4px}
-.prop .done{color:var(--olive);margin:0}
-.models{display:grid;gap:8px}
-.models label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer}
-.models label:has(input:checked){border-color:var(--olive);box-shadow:inset 0 0 0 1px var(--olive)}
-.models input{accent-color:var(--olive);margin-top:6px}
-.models small{display:block;color:var(--soft);font-size:14px}
-.big{font:400 30px/1.2 Regina,sans-serif}
 </style>
 </head>
 <body>
@@ -284,15 +250,6 @@ body.home .toast{bottom:calc(var(--tab) + var(--safe-b) + 90px)}
     <header class="head"><div class="row"><h2>الحساب</h2></div></header>
     <div class="wrap" id="meBody"></div>
   </section>
-  <div class="cbar" id="cbar">
-    <div class="thumbs" id="cThumbs" hidden></div>
-    <div class="row2">
-      <label class="rb" aria-label="إضافة صورة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input type="file" accept="image/*" multiple hidden id="cFile"></label>
-      <textarea id="cIn" rows="1" placeholder="قل لـ Claude ماذا تريد…" aria-label="اكتب لـ Claude" enterkeyhint="send"></textarea>
-      <button type="button" class="rb fill" id="cGo" aria-label="تحدّث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-    </div>
-  </div>
-  <div id="cWrap"></div>
   <nav class="tabs" role="tablist">
     <button type="button" role="tab" data-v="vHome" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11a7 7 0 0 1 14 0v10M3 21h18"/></svg>الرئيسية</button>
     <button type="button" role="tab" data-v="vOrders" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>الطلبات<span class="dot" id="oDot" hidden></span></button>
@@ -422,7 +379,6 @@ async function start(afterCode) {
 }
 function show(v) {
   ['vHome', 'vOrders', 'vStore', 'vMe'].forEach(id => $(id).hidden = id !== v);
-  document.body.classList.toggle('home', v === 'vHome'); $('cbar').hidden = v !== 'vHome'; if (v !== 'vHome') closeClaude(true);
   if (v === 'vHome') renderHome();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
   if (v === 'vMe') renderMe();
@@ -570,7 +526,7 @@ async function setOrder(id, ch) {
 
 // ---------- customer messages ----------
 let tpls = [];
-async function loadTpls() { try { tpls = (await api('/api/templates')).templates; const op = $('sheets').querySelector('.sheet[data-order]'); if (op) fillOrder(op, orders.get(+op.dataset.order)); if (!$('vMe').hidden && !$('sheets').children.length) renderMe(); } catch (e) {} }
+async function loadTpls() { try { tpls = (await api('/api/templates')).templates; renderHome(); const op = $('sheets').querySelector('.sheet[data-order]'); if (op) fillOrder(op, orders.get(+op.dataset.order)); if (!$('vMe').hidden && !$('sheets').children.length) renderMe(); } catch (e) {} }
 const tplOf = k => tpls.find(t => t.key === k);
 const PICKUP_MAP = 'https://www.google.com/maps?q=24.8096608,46.6127744';
 const mapUrl = loc => loc ? 'https://www.google.com/maps?q=' + loc : '';
@@ -805,8 +761,6 @@ function logLine(r) {
   if (r.action === 'template') { const t = tplOf(r.target); what = (d.reset ? 'استرجع النص المعتمد لرسالة: ' : 'عدّل رسالة: ') + (t ? t.label : r.target); }
   if (r.action === 'login') what = r.target === 'faceid' ? 'دخل بـ Face ID' : 'دخل برمز البريد';
   if (r.action === 'settings' && d.msg_on) what = d.msg_on[1] === '1' ? 'شغّل عبارة بطاقة الهدية' : 'أطفأ عبارة بطاقة الهدية';
-  if (r.action === 'settings' && d.ai_model) what = 'غيّر نموذج Claude إلى ' + d.ai_model[1];
-  if (r.action === 'settings' && d.ai_daily) what = 'غيّر حد Claude اليومي إلى ' + d.ai_daily[1];
   return `<li><span>${esc(r.user_name || '')} · ${esc(what)}</span><small>${esc(when(r.at))}</small></li>`;
 }
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -822,14 +776,12 @@ function renderMe() {
       ${push ? `<button type="button" class="btn olive" id="mePush">${Notification.permission === 'granted' ? 'تجربة تنبيه' : 'تفعيل تنبيه الطلبات الجديدة'}</button>` : '<p class="hint">التنبيهات غير متاحة هنا بعد.</p>'}</div>
     <h3 class="sec">رسائل العملاء</h3>
     <div class="card list">${tpls.length ? tpls.map(t => `<button type="button" class="btn ${t.edited ? 'line' : 'ghost'} wide tplb" data-tpl="${t.key}">${esc(t.label)}</button>`).join('') + '<p class="hint">اضغط على الرسالة لتعديل نصها.</p>' : '<p class="hint">جارٍ التحميل…</p>'}</div>
-    <h3 class="sec">Claude</h3>
-    <div id="meClaude">${claudeCard()}</div>
     <h3 class="sec">الموقع</h3>
     <div class="card"><a class="btn line wide" href="${esc(SITE())}" target="_blank" rel="noopener">فتح موقع العملاء</a></div>
     <h3 class="sec">سجل التغييرات</h3>
     <div class="card"><ul class="logl" id="meLog"><li class="hint">جارٍ التحميل…</li></ul></div>
     <div style="margin-top:22px"><button type="button" class="btn ghost wide" id="meOut">تسجيل الخروج</button></div>`;
-  prepRegister(); loadClaudeUse();
+  prepRegister();
   api('/api/log').then(d => { const el = $('meLog'); if (el) el.innerHTML = d.log.map(logLine).join('') || '<li class="hint">لا يوجد شيء بعد.</li>'; }).catch(() => {});
 }
 $('meBody').addEventListener('click', async e => {
@@ -857,7 +809,7 @@ function renderHome() {
   if (!live.length) { $('hList').innerHTML = `<div class="empty">${ICON.fan}لا توجد طلبات حالية</div>`; return; }
   $('hList').innerHTML = live.map(o => {
     const nx = (NEXT[o.method] || {})[o.status], link = nx && nx[0] && msgLink(o, nx[0]);
-    const btn = !nx ? '' : link ? `<a class="btn olive" href="${esc(link)}" target="_blank" rel="noopener" data-hnext="${o.id}">${nx[2]}</a>` : `<button type="button" class="btn" data-hnext="${o.id}">${nx[2]}</button>`;
+    const btn = !nx ? '' : nx[0] && !tpls.length ? `<button type="button" class="btn olive" disabled>${nx[2]}</button>` : link ? `<a class="btn olive" href="${esc(link)}" target="_blank" rel="noopener" data-hnext="${o.id}">${nx[2]}</a>` : `<button type="button" class="btn" data-hnext="${o.id}">${nx[2]}</button>`;
     return `<div class="card hcard"><button type="button" class="tap" data-o="${o.id}">
       <span class="top" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:19px">${esc(o.name)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
       <span class="meta" style="font-size:15px;color:var(--soft)">${o.method === 'delivery' ? 'توصيل' : 'استلام'} · ${esc(dayName(o.day))}${o.time ? ' ' + esc(o.time) : ''} · ${N(o.ref)}</span>
@@ -873,179 +825,6 @@ $('vHome').addEventListener('click', e => {
     if (nb.tagName === 'A') setTimeout(() => setOrder(o.id, { status: nx[1] }), 400); else setOrder(o.id, { status: nx[1] }); return; }
   const db = e.target.closest('[data-hdrv]'); if (db) return copyText(fillTpl(tplOf('driver').ar, orders.get(+db.dataset.hdrv), 'ar'), 'نُسخت معلومات التوصيل. الصقها في محادثة المندوب.');
   const c = e.target.closest('[data-o]'); if (c) openOrder(+c.dataset.o);
-});
-
-// ---------- Claude bar ----------
-// Claude answers, or proposes actions. Nothing runs until the team member taps «نفّذ»;
-// the actions then go through the same API as the buttons in the app.
-const CL_ERR = { no_key: 'Claude غير مفعّل بعد: يحتاج مفتاح الاستخدام في Cloudflare.', daily_limit: 'وصلت حد اليوم من طلبات Claude. تقدر تغيّره من «الحساب».',
-  claude_key: 'مفتاح Claude غير صحيح أو موقوف.', claude_credit: 'انتهى رصيد Claude. اشحن الرصيد من Anthropic Console.', claude_busy: 'Claude مشغول الآن. حاول بعد دقيقة.',
-  claude: 'ما قدر Claude يرد الآن. حاول مرة ثانية.', too_long: 'المحادثة طويلة. اضغط «العودة» وابدأ من جديد.', offline: ERR.offline };
-const SEND_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
-const MIC_IC = $('cGo').innerHTML;
-let cl = { msgs: [], view: [], props: null, files: [], pending: [], busy: false, last: null };
-const clIn = $('cIn');
-function barBtn() { const has = clIn.value.trim() || cl.pending.length; $('cGo').innerHTML = has ? SEND_IC : MIC_IC; $('cGo').setAttribute('aria-label', has ? 'إرسال' : 'تحدّث'); }
-function growIn() { clIn.style.height = 'auto'; clIn.style.height = Math.min(120, clIn.scrollHeight + 3) + 'px'; document.documentElement.style.setProperty('--barh', $('cbar').offsetHeight + 'px'); }
-clIn.addEventListener('input', () => { barBtn(); growIn(); });
-clIn.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendClaude(); } });
-function drawThumbs() {
-  const T = $('cThumbs'); T.hidden = !cl.pending.length;
-  T.innerHTML = cl.pending.map((f, i) => `<div><img src="${f.url}" alt=""><span class="n">${i + 1}</span><button type="button" data-rm="${i}">إزالة</button></div>`).join('');
-  barBtn(); growIn();
-}
-$('cFile').addEventListener('change', e => {
-  const fs = [...e.target.files].filter(f => /^image\//.test(f.type)); e.target.value = '';
-  if ([...e.target.files || []].some(f => /^video\//.test(f.type))) toast('الفيديو يُضاف مع صفحة النشر لاحقاً.');
-  for (const f of fs) { if (cl.pending.length >= 4) { toast('أقصى شيء 4 صور في الرسالة.'); break; } cl.pending.push({ file: f, url: URL.createObjectURL(f) }); }
-  drawThumbs();
-});
-$('cThumbs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { URL.revokeObjectURL(cl.pending[+b.dataset.rm].url); cl.pending.splice(+b.dataset.rm, 1); drawThumbs(); } });
-
-// photo for Claude: at most 1568 px on the long side, JPEG
-function imgB64(file) {
-  return new Promise((res, rej) => {
-    const url = URL.createObjectURL(file), im = new Image();
-    im.onload = () => { URL.revokeObjectURL(url); const k = Math.min(1, 1568 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
-      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      res({ type: 'image/jpeg', data: c.toDataURL('image/jpeg', .85).split(',')[1] }); };
-    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode')); };
-    im.src = url;
-  });
-}
-
-// voice: the phone's own speech-to-text
-let rec = null;
-$('cGo').addEventListener('click', () => {
-  if (clIn.value.trim() || cl.pending.length) return sendClaude();
-  if (rec) { rec.stop(); return; }
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { clIn.focus(); toast('اضغط زر المايك في لوحة المفاتيح وتكلّم.'); return; }
-  rec = new SR(); rec.lang = 'ar-SA'; rec.interimResults = true; rec.continuous = false;
-  let final = '';
-  rec.onresult = e => { let t = ''; for (const r of e.results) t += r[0].transcript; clIn.value = t; final = t; barBtn(); growIn(); };
-  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { clIn.focus(); toast('ما سمحت بالمايك. تقدر تستخدم مايك لوحة المفاتيح.'); } };
-  rec.onend = () => { rec = null; $('cGo').classList.remove('on'); clIn.placeholder = 'قل لـ Claude ماذا تريد…'; if (final.trim()) sendClaude(); };
-  try { rec.start(); $('cGo').classList.add('on'); clIn.placeholder = 'أسمعك…'; } catch (e) { rec = null; clIn.focus(); }
-});
-
-function drawClaude() {
-  const W = $('cWrap');
-  if (!cl.view.length) { W.innerHTML = ''; return; }
-  W.innerHTML = `<div class="cdim" data-cclose></div><section class="cpanel" role="dialog" aria-label="Claude">
-    <div class="ph"><b>Claude</b><button type="button" class="back" data-cclose>العودة</button></div>
-    ${cl.view.map(v => v.k === 'you' ? `<p class="bub you">${v.imgs ? `<span style="display:flex;gap:6px;margin-bottom:${v.t ? 6 : 0}px">${v.imgs.map(u => `<img src="${u}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px">`).join('')}</span>` : ''}${esc(v.t)}</p>`
-      : v.k === 'wait' ? `<p class="bub wait"><span class="spin"></span>Claude يفكّر…</p>`
-      : v.k === 'prop' ? `<div class="prop"><p>${v.done ? 'تم:' : 'سأقوم بـ:'}</p><ul>${v.list.map(x => `<li>${esc(x.text)}</li>`).join('')}</ul>
-          ${v.done ? '' : v.running ? '<p class="done"><span class="spin"></span> جارٍ التنفيذ…</p>' : '<div class="acts"><button type="button" class="btn olive" data-crun>نفّذ</button><button type="button" class="btn ghost" data-cclose>العودة</button></div>'}</div>`
-      : `<p class="bub cl">${esc(v.t)}</p>`).join('')}
-  </section>`;
-  const P = W.querySelector('.cpanel'); P.scrollTop = P.scrollHeight;
-}
-function closeClaude(quiet) {
-  if (rec) try { rec.abort(); } catch (e) {}
-  cl.msgs = []; cl.view = []; cl.props = null; cl.files = []; cl.last = null; drawClaude();
-}
-$('cWrap').addEventListener('click', e => {
-  if (e.target.closest('[data-cclose]') && !cl.busy) return closeClaude();
-  if (e.target.closest('[data-crun]')) runProps();
-});
-
-async function sendClaude() {
-  if (cl.busy) return;
-  const text = clIn.value.trim(), pend = cl.pending.splice(0);
-  if (!text && !pend.length) return;
-  clIn.value = ''; drawThumbs(); clIn.blur();
-  // a new message while actions wait: they are left undone
-  if (cl.props && !cl.props.done) { cl.last = 'skipped'; cl.view = cl.view.filter(v => v !== cl.props); }
-  cl.props = null;
-  cl.view.push({ k: 'you', t: text, imgs: pend.map(p => p.url) }, { k: 'wait' }); cl.busy = true; drawClaude();
-  try {
-    const images = await Promise.all(pend.map(p => imgB64(p.file)));
-    const d = await api('/api/claude', { method: 'POST', body: { messages: cl.msgs, text, images, last: cl.last } });
-    cl.msgs = d.messages; cl.files = pend.map(p => p.file); cl.last = null;
-    cl.view = cl.view.filter(v => v.k !== 'wait');
-    if (d.reply) cl.view.push({ k: 'cl', t: d.reply });
-    if (d.proposals && d.proposals.length) { cl.props = { k: 'prop', list: d.proposals }; cl.view.push(cl.props); }
-    else if (!d.reply) cl.view.push({ k: 'cl', t: 'تم.' });
-    if (d.usage) claudeUse = d.usage;
-  } catch (e) {
-    cl.view = cl.view.filter(v => v.k !== 'wait');
-    cl.view.push({ k: 'cl', t: CL_ERR[e.message] || errText(e) });
-    if (!cl.msgs.length) cl.last = null;
-  }
-  cl.busy = false; drawClaude();
-}
-
-// Runs the proposals in order. WhatsApp and copying happen right away (inside the tap, as the phone requires).
-async function runProps() {
-  const P = cl.props; if (!P || P.done || P.running) return;
-  const st = new Map(), jobs = [];
-  let open = null, copy = null;
-  for (const a of P.list) {
-    const o = a.order_id && orders.get(a.order_id);
-    if (a.tool === 'set_order_status') st.set(a.order_id, a.status || null);
-    if (a.tool === 'send_customer_message' && o) {
-      const cur = { ...o, status: st.get(o.id) || statusOf(P, o) || o.status };
-      const key = (MSG_FOR[o.method] || {})[cur.status], link = key && msgLink(cur, key);
-      if (link) { open = link; if (key.endsWith('_new') && cur.status === 'new') jobs.push(() => setOrder(o.id, { status: 'preparing' })); }
-      else toast('لا توجد رسالة للعميل في هذه الحالة.');
-    }
-    if (a.tool === 'copy_driver_info' && o) copy = fillTpl(tplOf('driver').ar, { ...o, status: st.get(o.id) || o.status }, 'ar');
-  }
-  if (copy != null) copyText(copy, 'نُسخت معلومات التوصيل. الصقها في محادثة المندوب.');
-  if (open) window.open(open, '_blank', 'noopener');
-  P.running = true; drawClaude();
-  let ok = true;
-  for (const a of P.list) {
-    try {
-      if (a.tool === 'set_order_status') await setOrderStrict(a.order_id, { status: a.status });
-      if (a.tool === 'set_order_paid') await setOrderStrict(a.order_id, { paid: a.paid });
-      if (a.tool === 'update_item') { await api('/api/items/' + a.item_id, { method: 'PUT', body: a.body }); }
-      if (a.tool === 'add_item_photo') await addPhoto(a);
-    } catch (e) { ok = false; toast(errText(e)); break; }
-  }
-  for (const j of jobs) await j();
-  if (P.list.some(a => a.tool === 'update_item' || a.tool === 'add_item_photo')) loadStore();
-  P.running = false; P.done = ok; cl.last = ok ? 'done' : 'skipped';
-  if (!ok) cl.view.push({ k: 'cl', t: 'ما اكتمل التنفيذ. راجع الطلب أو الصنف.' });
-  drawClaude();
-}
-// the status a proposal list gives an order (proposals carry the status in their text only for display)
-const statusOf = (P, o) => { let s = null; for (const a of P.list) if (a.tool === 'set_order_status' && a.order_id === o.id) s = a.status; return s; };
-async function setOrderStrict(id, ch) {
-  if (!orders.get(id)) { await api('/api/orders/' + id, { method: 'PUT', body: ch }); return; }
-  await setOrder(id, ch);
-}
-async function addPhoto(a) {
-  const f = cl.files[a.photo - 1]; if (!f) throw new Error('decode');
-  const r = await api(`/api/items/${a.item_id}/photos`, { method: 'POST', body: await resize(f) });
-  const it = store && store.items.find(x => x.id === a.item_id); if (!it) throw new Error('server');
-  const cur = it.photos.map(p => ({ id: p.id, zoom: p.zoom, fx: p.fx, fy: p.fy })), np = { id: r.photo.id, zoom: 1, fx: 50, fy: 50 };
-  await api('/api/items/' + a.item_id, { method: 'PUT', body: { photos: a.first ? [np, ...cur] : [...cur, np] } });
-}
-
-// Claude's cost and settings («الحساب»)
-let claudeUse = null;
-function claudeCard() {
-  const u = claudeUse; if (!u) return '<div class="card"><p class="hint">جارٍ التحميل…</p></div>';
-  const note = { opus: 'الأقوى في فهم اللهجة والطلبات (مُوصى به)', sonnet: 'تقريباً نصف تكلفة Opus', haiku: 'الأرخص بكثير، وأضعف في الطلبات المعقدة' };
-  return `<div class="card list">
-    ${u.ready ? '' : '<p class="err">Claude غير مفعّل بعد: يحتاج مفتاح الاستخدام في Cloudflare.</p>'}
-    <div><div class="hint">تكلفة هذا الشهر (تقريبية)</div><div class="big">${N(u.month_sar.toFixed(2))} <span style="font-size:18px">ر.س</span></div>
-      <div class="hint">${N(u.month_requests)} طلب هذا الشهر · ${N(u.today)} من ${N(u.daily)} اليوم</div></div>
-    <div class="models" id="clModel">${Object.entries(u.models).map(([k, l]) => `<label><input type="radio" name="clm" value="${k}" ${u.model === k ? 'checked' : ''}><span><span class="ltr">${esc(l)}</span><small>${note[k] || ''}</small></span></label>`).join('')}</div>
-    <div class="fld"><label for="clDaily">حد الطلبات في اليوم</label><input class="in ltr" id="clDaily" inputmode="numeric" dir="ltr" value="${u.daily}" style="max-width:140px"></div>
-  </div>`;
-}
-async function loadClaudeUse() { try { claudeUse = await api('/api/claude/usage'); const el = $('meClaude'); if (el) el.innerHTML = claudeCard(); } catch (e) {} }
-async function saveClaude(body, msg) {
-  try { await api('/api/settings', { method: 'PUT', body }); toast(msg); } catch (e) { toast(errText(e)); }
-  loadClaudeUse();
-}
-$('meBody').addEventListener('change', e => {
-  if (e.target.name === 'clm') saveClaude({ ai_model: e.target.value }, 'تم تغيير النموذج');
-  if (e.target.id === 'clDaily') { const n = parseInt(String(e.target.value).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10); if (n >= 1 && n <= 1000) saveClaude({ ai_daily: n }, 'حُفظ حد اليوم'); else { toast('اكتب رقماً من 1 إلى 1000.'); e.target.value = claudeUse ? claudeUse.daily : ''; } }
 });
 
 // ---------- notifications ----------
