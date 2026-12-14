@@ -20,6 +20,7 @@ Read this whole file before any work in this repo. It holds every brand rule and
 - **Never send a message, email or WhatsApp to anyone** (customers included) without showing Khalid the exact text and getting his yes. In the app, any customer-message template's wording is approved by Khalid first.
 - **Don't push changes to the live customer site** (`public/`, deployed on every push to `main`) until Khalid has seen and approved them. Build on a branch or behind a flag and show him first.
 - Keep a running list of open items; remind him when he brings the information they need.
+- **Record decisions yourself.** Whenever Khalid states a decision, a new rule, or a change to a price, wording or brand detail, update this file (and the matching file in `docs/`) in the same branch as your work, without being asked. In your reply, say in one line what you recorded. Keep section 16 (open items) current the same way.
 - For new visual designs, ask a few sharp questions first (feel, colours, materials, references) instead of guessing many options.
 - Show visuals when the work is visual (screenshots of the result on a phone-size viewport).
 
@@ -177,4 +178,4 @@ Customer phone field in the order form (needed for order messages) · WhatsApp A
 - `docs/vofa-brand-guide.md` — the original brand guide (oldest; newer rules above win).
 - `docs/brand/` — logo SVGs (brown, cream, sand) and the fan SVG.
 
-These are copies of the claude.ai project docs as of 14 Dec 2026. When a decision changes, update this file and the doc together.
+These started as copies of the claude.ai project docs on 14 Dec 2026. From then on, this repo is the main record: decisions are written here first (see "Record decisions yourself" in section 2).
