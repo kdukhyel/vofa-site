@@ -147,17 +147,28 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
 .facts li{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .facts svg{width:18px;height:18px;flex:none}
 .sizes{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
-.pair{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px 0 14px;padding:8px 8px 8px 12px;border-radius:14px;background:color-mix(in srgb,var(--gold) 45%,#fff);font-size:14.5px;line-height:1.4}
-html[dir=rtl] .pair{padding:8px 12px 8px 8px}
-.pair b{font-weight:400;display:block}.pair small{display:block;font-size:13px;color:color-mix(in srgb,var(--brown) 75%,var(--cream))}
-.pair .padd{flex:none;font:inherit;cursor:pointer;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--olive);background:var(--olive);color:var(--cream)}
-.pair .padd:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
-.pair .step{flex:none}
-.prv{display:block;width:100%;font:inherit;color:inherit;text-align:start;cursor:pointer;margin:-4px 0 14px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:#fff}
-.prv:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
-.prv .pq{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.55}
-.prv .pm{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--olive)}
-.prv svg{width:14px;height:16px;fill:var(--olive);flex:none}
+.pair{margin:-2px 0 14px;padding:10px 12px 12px;border-radius:14px;background:color-mix(in srgb,var(--gold) 45%,#fff);font-size:14.5px;line-height:1.4}
+.pair b{font-weight:400;display:block;margin-bottom:8px}
+.pz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pz button{font:inherit;cursor:pointer;min-height:54px;padding:6px 2px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--olive) 50%,transparent);background:var(--cream);color:var(--brown);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13.5px;line-height:1.25;text-align:center}
+.pz button small{font-size:12.5px;color:var(--olive)}
+.pz button[aria-pressed=true]{background:var(--olive);border-color:var(--olive);color:var(--cream)}
+.pz button[aria-pressed=true] small{color:var(--gold)}
+.pz button:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
+.prv{margin:16px 0 0}
+.prv .prh{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:14px;color:var(--olive)}
+.prv .prh svg{width:14px;height:16px;fill:var(--olive);flex:none}
+.prow{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;overscroll-behavior-x:contain}
+.prow::-webkit-scrollbar{display:none}
+.prow button{flex:0 0 78%;scroll-snap-align:start;font:inherit;color:inherit;text-align:start;cursor:pointer;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:#fff}
+.prow button:only-child{flex-basis:100%}
+.prow button:focus-visible{outline:3px solid var(--olive);outline-offset:-3px}
+.prow .pq{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.55}
+.item{scroll-margin-top:calc(var(--toph,64px) + 76px)}
+.ttl{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.shr{flex:none;width:40px;height:40px;margin-top:-2px;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--brown);cursor:pointer;padding:0}
+.shr svg{width:19px;height:19px}
+.shr:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
 .sizes label{position:relative}
 .sizes input{position:absolute;opacity:0;inset:0;cursor:pointer}
 .sizes span{display:inline-flex;align-items:center;min-height:40px;padding:4px 14px;border-radius:999px;border:1.5px solid var(--line);font-size:15px;white-space:nowrap}
@@ -248,7 +259,7 @@ html[dir=rtl] .pair{padding:8px 12px 8px 8px}
   <div class="chips" role="group" aria-label="تصفية القائمة" data-en-label="Filter the menu">
       <button type="button" data-f="all" aria-pressed="true" data-en="All">الكل</button>
       <button type="button" data-f="sweets" aria-pressed="false" data-en="Sweets">الحلويات</button>
-      <button type="button" data-f="dates" aria-pressed="false" data-en="Stuffed Ajwa dates">تمر العجوة المحشي</button>
+      <button type="button" data-f="dates" aria-pressed="false" data-en="Stuffed dates &amp; figs">التمر والتين المحشي</button>
       <span class="sep" aria-hidden="true"></span>
       <a class="jump" href="#tray" data-en="Tray filling">تعبئة الصواني</a>
       <a class="jump" href="#reviews" data-en="Reviews">آراء العملاء</a>
@@ -743,9 +754,10 @@ body.has-bar{padding-bottom:76px}
   const kilos = id => Object.entries(cart).reduce((a, [k, q]) => { const [i, z] = pk(k); const s = items[i] && items[i].sizes[z]; return a + (s && s.kg && items[i].id === id ? s.kg * q : 0); }, 0);
   const unit = (z, it) => z.kg ? z.kg * RATE(kilos(it.id), it) : z.p;
   const alone = (z, it) => z.kg ? z.kg * RATE(z.kg, it) : z.p;
-  // «أضف معه»: the other kilo product's half kilo, from inside each one's card (Khalid, 14 Dec 2026)
-  const pairOf = it => it.tiers ? items.findIndex(x => x !== it && x.tiers && x.sizes.some(z => !z.kg)) : -1;
+  // «أضف معه»: the other kilo product, from inside each one's card, as small boxes: half kilo, 1, 2, 3 kilos (Khalid, 14 Dec 2026)
+  const pairOf = it => it.tiers ? items.findIndex(x => x !== it && x.tiers && x.sizes.some(z => z.kg)) : -1;
   const halfIdx = it => it.sizes.findIndex(z => !z.kg);
+  const kgIdx = it => it.sizes.findIndex(z => z.kg);
   const save = () => { try { localStorage.setItem('vofa-cart', JSON.stringify(cart)); } catch (e) {} };
   const sel = {}; // selected size per item
   const lastOrder = () => { try { const o = JSON.parse(localStorage.getItem('vofa-last') || 'null'); return o && o.cart && Object.keys(o.cart).some(k => { const [i, z] = pk(k); return items[i] && items[i].sizes[z]; }) ? o : null; } catch (e) { return null; } };
@@ -767,8 +779,14 @@ body.has-bar{padding-bottom:76px}
   // reviews under each product (Khalid, 14 Dec 2026): which products each review tag is about
   const RITEM = { dates: ['ajwa'], baklava: ['baklava'], basbousa: ['basbousa'], layali: ['layali'], baklava_dates: ['baklava', 'ajwa'], galash: ['galash'], cheesecake: ['cheesecake'], fig: ['fig'] };
   const revOf = it => REVS.filter(r => (RITEM[r.t] || []).includes(it.id));
-  const revBtn = it => { const R = revOf(it); return R.length ? `<button type="button" class="prv" data-rev><span class="pq ar" lang="ar" dir="rtl">«${esc(R[0].q)}»</span><span class="pm"><svg viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg>${tr('من رسائل عملائنا', 'From our customers')} · ${R.length === 1 ? tr('رسالة واحدة', '1 message') : tr(R.length + ' رسائل', R.length + ' messages')}</span></button>` : ''; };
+  const revBtn = it => { const R = revOf(it); return R.length ? `<div class="prv"><p class="prh"><svg viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg>${tr('من رسائل عملائنا', 'From our customers')}</p><div class="prow">${R.map((r, n) => `<button type="button" data-rev="${n}" aria-label="${esc(tr('رسالة عميل: ', 'Customer message: ') + r.q)}"><span class="pq ar" lang="ar" dir="rtl">«${esc(r.q)}»</span></button>`).join('')}</div></div>` : ''; };
 
+  function shareItem(it) {
+    const url = location.origin + '/?p=' + encodeURIComponent(it.id) + (EN() ? '&lang=en' : ''), title = nm(it) + ' · ' + tr('حلويات ڤوفا', 'Vofa Sweets');
+    if (navigator.share) { navigator.share({ title, url }).catch(() => {}); return; }
+    const done = () => toast(tr('نُسخ رابط المنتج', 'Product link copied'));
+    try { navigator.clipboard.writeText(url).then(done, () => prompt(tr('رابط المنتج', 'Product link'), url)); } catch (e) { prompt(tr('رابط المنتج', 'Product link'), url); }
+  }
   const grid = $('grid');
   const order = items.map((it, i) => i).sort((a, b) => (items[b].best ? 1 : 0) - (items[a].best ? 1 : 0));
   function renderGrid() {
@@ -776,16 +794,16 @@ body.has-bar{padding-bottom:76px}
     <article class="item" data-cat="${esc(it.cat)}" data-i="${i}">
       <div class="ph" role="button" tabindex="0" data-g="${i}" aria-label="${esc(tr('صور ' + it.ar, 'Photos of ' + it.ne))}"><span class="phc"><span class="ptrack">${[it.img].concat(it.g.slice(1)).map((src, k) => `<span class="pslide">${pic(esc(src), `alt="${esc(nm(it))}${k ? ' – ' + (k + 1) : ''}" ${k || pos > 1 ? 'loading="lazy"' : pos === 0 ? 'fetchpriority="high"' : ''} width="900" height="1125" draggable="false"${fst(it.f && it.f[k])}`)}</span>`).join('')}</span></span>${it.best ? `<span class="badge"><svg viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg><span>${tr('الأكثر<br>طلبًا', 'Best<br>seller')}</span></span>` : ''}${it.g.length > 1 ? `<span class="pdots" aria-hidden="true">${it.g.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>` : ''}</div>
       <div>
-        <h3 class="ar">${EN() ? `${esc(it.ne)}<span class="alt">${esc(it.ar)}</span>` : `${esc(it.ar)}<span class="en">${esc(it.en)}</span>`}</h3>
+        <div class="ttl"><h3 class="ar">${EN() ? `${esc(it.ne)}<span class="alt">${esc(it.ar)}</span>` : `${esc(it.ar)}<span class="en">${esc(it.en)}</span>`}</h3><button type="button" class="shr" data-share aria-label="${esc(tr('مشاركة ' + it.ar, 'Share ' + it.ne))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg></button></div>
         <p>${esc(tr(it.d, it.de))}</p>
         ${it.sizes.length > 1 ? `<div class="sizes" role="radiogroup" aria-label="${tr('الحجم', 'Size')}">${it.sizes.map((z, k) => `<label><input type="radio" name="sz${i}" value="${k}" ${(sel[i] || 0) === k ? 'checked' : ''}><span>${esc(tr(z.l, z.le))}</span></label>`).join('')}</div>` : ''}
         ${it.tiers ? `<div class="tiers"><span class="th">${tr('سعر الكيلو ينزل كل ما زادت الكمية', 'The more kilos, the lower the price per kilo')}</span><ul>${[[tr('1 كيلو', '1 kg'), RATE(1, it), tr('للكيلو', 'a kilo'), ''], [tr('2 كيلو', '2 kg'), RATE(2, it), tr('للكيلو', 'a kilo'), ''], [tr('3 كيلو فأكثر', '3 kg or more'), RATE(3, it), tr('للكيلو', 'a kilo'), tr('أفضل سعر', 'Best price')]].map(([a, b, c, d], t) => `<li data-t="${t}"><button type="button" class="tbtn" data-kg="${t + 1}" aria-pressed="false"><span class="ta">${a}${d ? ` <em>${d}</em>` : ''}</span><span class="tb"><b>${cur(b)}</b> ${c}</span></button></li>`).join('')}</ul><p class="calc" hidden></p></div>` : ''}
         ${pairOf(it) >= 0 ? `<div class="pair" data-pair="${pairOf(it)}"></div>` : ''}
-        ${revBtn(it)}
         <div class="meta">
           <span class="price"></span>
           <span class="ctl"></span>
         </div>
+        ${revBtn(it)}
       </div>
     </article>`; }).join('');
   }
@@ -796,10 +814,10 @@ body.has-bar{padding-bottom:76px}
     const q = cart[key(i, k)] || 0;
     card.querySelector('.price').textContent = z.kg ? cur(Math.max(q, 1) * RATE(Math.max(q, 1), it)) : cur(alone(z, it));
     const pr = card.querySelector('.pair');
-    if (pr) { const j = +pr.dataset.pair, o = items[j], h = halfIdx(o), pq = cart[key(j, h)] || 0, oz = o.sizes[h];
-      pr.innerHTML = `<span><b>${tr('أضف معه ', 'Add ') + esc(nm(o))}</b><small>${esc(tr(oz.l, oz.le))} · ${cur(oz.p)}</small></span>` + (pq
-        ? `<span class="step"><button type="button" data-pa="dec" aria-label="${tr('إنقاص', 'Decrease')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><output aria-live="polite">${pq}</output><button type="button" data-pa="inc" aria-label="${tr('زيادة', 'Increase')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></span>`
-        : `<button type="button" class="padd" data-pa="inc">${tr('أضف', 'Add')}</button>`); }
+    if (pr) { const j = +pr.dataset.pair, o = items[j], h = halfIdx(o), K = kilos(o.id), on = K >= 3 ? 3 : K;
+      const box = (v, a, b, p) => `<button type="button" data-pz="${v}" aria-pressed="${p}"><span>${a}</span><small>${b}</small></button>`;
+      pr.innerHTML = `<b>${tr('أضف معه ', 'Add ') + esc(nm(o))}</b><div class="pz">` + (h >= 0 ? box('h', esc(tr(o.sizes[h].l, o.sizes[h].le)), cur(o.sizes[h].p), !!cart[key(j, h)]) : '')
+        + [1, 2, 3].map(n => box(n, tr(n + ' كيلو', n + ' kg'), cur(n * RATE(n, o)), on === n)).join('') + '</div>'; }
     if (it.tiers) { const K = kilos(it.id), t = K >= 3 ? 2 : K === 2 ? 1 : K === 1 ? 0 : -1;
       card.querySelectorAll('.tiers li').forEach(li => { const on = +li.dataset.t === t; li.classList.toggle('on', on); li.querySelector('.tbtn').setAttribute('aria-pressed', on); });
       const c = card.querySelector('.tiers .calc'); c.hidden = K < 1;
@@ -846,12 +864,18 @@ body.has-bar{padding-bottom:76px}
 
   grid.addEventListener('click', e => {
     const tb = e.target.closest('.tbtn');
-    const pa = e.target.closest('[data-pa]');
-    if (pa) { const j = +pa.closest('.pair').dataset.pair, kk = key(j, halfIdx(items[j])), inc = pa.dataset.pa === 'inc'; change(kk, inc ? 1 : -1);
-      if (inc) { toast(tr('أُضيف للسلة: ', 'Added to basket: ') + lineName(items[j], items[j].sizes[halfIdx(items[j])])); const bar = $('bar'); bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump'); } return; }
+    const pz = e.target.closest('[data-pz]');
+    if (pz) { const j = +pz.closest('.pair').dataset.pair, o = items[j], v = pz.dataset.pz, was = pz.getAttribute('aria-pressed') === 'true';
+      const kk = key(j, v === 'h' ? halfIdx(o) : kgIdx(o));
+      if (was) delete cart[kk]; else cart[kk] = v === 'h' ? 1 : +v;
+      save(); drawAll();
+      if (!was) { toast(v === 'h' ? tr('أُضيف للسلة: ', 'Added to basket: ') + lineName(o, o.sizes[halfIdx(o)]) : tr(`في السلة: ${cart[kk]} كيلو ${shortNm(o)}`, `In your basket: ${cart[kk]} kg ${shortNm(o)}`)); const bar = $('bar'); bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump'); }
+      return; }
+    const sh = e.target.closest('[data-share]');
+    if (sh) { shareItem(items[+sh.closest('.item').dataset.i]); return; }
     const rv = e.target.closest('[data-rev]');
     if (rv) { const id = items[+rv.closest('.item').dataset.i].id, ks = REVS.map((r, k) => k).filter(k => (RITEM[REVS[k].t] || []).includes(id));
-      openGal(ks.map(k => rsrc[k]), n => tr('رسالة عميل', 'Customer message') + ' · ' + rtag(REVS[ks[n]]), n => tr('صورة رسالة عميل عن ', 'Screenshot of a customer message about ') + rtag(REVS[ks[n]]), 0); return; }
+      openGal(ks.map(k => rsrc[k]), n => tr('رسالة عميل', 'Customer message') + ' · ' + rtag(REVS[ks[n]]), n => tr('صورة رسالة عميل عن ', 'Screenshot of a customer message about ') + rtag(REVS[ks[n]]), +rv.dataset.rev || 0); return; }
     if (tb) { // tap a price row: set that many kilos of this product in the basket
       const card = tb.closest('.item'), i = +card.dataset.i, k = items[i].sizes.findIndex(z => z.kg), want = +tb.dataset.kg, kk = key(i, k);
       sel[i] = k; const r = card.querySelector(`input[type=radio][value="${k}"]`); if (r) r.checked = true;
@@ -1201,6 +1225,9 @@ body.has-bar{padding-bottom:76px}
   }
   $('langBtn').addEventListener('click', () => { applyLang(EN() ? 'ar' : 'en', true); $('langBtn').focus(); });
   applyLang(lang, false);
+  // a link to one product (Khalid, 14 Dec 2026): ?p=<item id> opens the page at that product; the site worker gives the link its photo and name
+  try { const pid = new URLSearchParams(location.search).get('p'), pi = items.findIndex(it => it.id === pid);
+    if (pi >= 0) { const go = () => { const c = grid.querySelector(`[data-i="${pi}"]`); if (c) c.scrollIntoView({ block: 'start' }); }; go(); addEventListener('load', () => setTimeout(go, 60), { once: true }); } } catch (e) {}
 }
 </script>
 </body>

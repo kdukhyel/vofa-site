@@ -127,6 +127,6 @@
 ## Second round of suggestions (Khalid, 14 Dec 2026)
 
 - Live in the app: fixed driver number in «الإعدادات» → «المندوب» and «أرسل للمندوب» above the copy button; «عميل مميز» for 2+ orders by mobile number, with the customer's earlier orders on the order page; store page most ordered first; monthly report push on the 1st and «تقرير الشهر» in «الحسابات»; every push opens its own order.
-- Site branch (waiting for Khalid's yes before main): stuffed figs (same prices as Ajwa, own kilo count), «أضف معه» between Ajwa and figs, customer messages under each product.
-- Approved, next to build: offline mode (cached app shell and last data, actions queued and sent when the connection returns).
-- Mockups shown, waiting: large-orders form (site), inventory and profit per product (switch in settings), loyalty card (5 fans, by mobile number), order search (orders page, top).
+- Live on the site (Khalid approved, 14 Dec 2026): stuffed figs «التين المجفف المحشي بالبيكان» («المكرمل» in the description only; same prices as Ajwa; the kilo discount counts each product's own kilos only); «أضف معه» between Ajwa and figs with small boxes for every size (half kilo, 1, 2, 3 kilos); all of a product's customer messages under it, no count; filter «التمر والتين المحشي»; a share link per product (`/?p=<id>`, preview with the product's photo).
+- Approved (third round), to build: offline mode (cached app shell and last data, actions queued and sent when the connection returns); outage alerts (push when the site or app stops answering); order search; large-orders form (site); inventory and profit per product (switch in settings); loyalty card (5 fans, by mobile number). No internal note on orders.
+- Publishing: through Windsor.ai for now (Instagram and TikTok connected there); the Meta app (IG_TOKEN) later.

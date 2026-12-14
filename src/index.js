@@ -21,6 +21,11 @@ async function menuJson(env) {
   return menuCache;
 }
 
+function productOf(data, id) {
+  if (!data || !id || !/^[a-z0-9_-]{1,40}$/.test(id)) return null;
+  try { const it = (JSON.parse(data).items || []).find(x => x.id === id); return it && typeof it.img === 'string' && /^(img|m)\/[\w./-]+\.(jpg|jpeg|png|webp)$/.test(it.img) ? it : null; } catch (e) { return null; }
+}
+
 function secure(res, path) {
   const h = new Headers(res.headers);
   h.set('Strict-Transport-Security', 'max-age=31536000');
@@ -80,6 +85,15 @@ export default {
       if (data) rw.on('script#menu-data', { element(el) { el.setInnerContent(data, { html: true }); } });
       // Google Maps browser key (Cloudflare secret; restricted to this site in Google Cloud). Without it the map is OpenStreetMap.
       if (env.GOOGLE_MAPS_KEY) rw.on('meta[name="gmaps-key"]', { element(el) { el.setAttribute('content', env.GOOGLE_MAPS_KEY); } });
+      // a shared product link (?p=<item id>): the link preview shows that product's name, description and photo
+      const it = productOf(data, url.searchParams.get('p'));
+      if (it) {
+        const en = url.searchParams.get('lang') === 'en', base = (CANON ? 'https://' + CANON : url.origin) + '/';
+        const m = { 'og:title': (en ? it.ne : it.ar) + (en ? ' · Vofa Sweets' : ' · حلويات ڤوفا'), 'og:description': en ? it.de : it.d,
+          'og:image': base + it.img, 'og:url': base + '?p=' + encodeURIComponent(it.id) + (en ? '&lang=en' : '') };
+        rw.on('meta[property]', { element(el) { const k = el.getAttribute('property'); if (m[k] !== undefined) el.setAttribute('content', m[k]); else if (k === 'og:image:width' || k === 'og:image:height') el.remove(); } });
+        rw.on('meta[name="description"]', { element(el) { if (m['og:description']) el.setAttribute('content', m['og:description']); } });
+      }
       if (data || env.GOOGLE_MAPS_KEY) res = rw.transform(res);
       res = new Response(res.body, res);
       res.headers.delete('ETag'); res.headers.delete('Last-Modified');
