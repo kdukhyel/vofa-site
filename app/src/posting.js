@@ -78,7 +78,7 @@ export async function lastFeedTone(env) {
 export async function postingView(env) {
   const [posts, sched] = await env.DB.batch([
     env.DB.prepare('SELECT id, ts, kind, tone, template, caption, product, thumb_key, reach, likes FROM posts ORDER BY ts DESC LIMIT 120'),
-    env.DB.prepare("SELECT id, publish_at, kind, tone, template, story_room, media, framing, video_edit, audio, cover_time, cover_key, out_keys, thumb_key, caption, product, review, status, error FROM schedule WHERE status != 'published' ORDER BY publish_at DESC LIMIT 100")
+    env.DB.prepare("SELECT id, publish_at, kind, tone, template, story_room, media, framing, video_edit, audio, cover_time, cover_key, out_keys, thumb_key, caption, product, review, status, error FROM schedule WHERE status != 'published' ORDER BY publish_at ASC LIMIT 100")
   ]);
   const last = await lastFeedTone(env);
   // best posting time: feed posts with reach, grouped by weekday + hour in Riyadh

@@ -469,6 +469,17 @@ async function notifyTeam(env, data) {
   }));
 }
 
+// 24 hours after an order finished, its thank-you message shows on the home page; tell the team once (Khalid, 14 Dec 2026).
+async function thanksDue(env) {
+  const now = Date.now();
+  const rows = (await env.DB.prepare("SELECT id, name FROM orders WHERE deleted = 0 AND thanks = 0 AND thanks_push = 0 AND phone IS NOT NULL AND phone != '' AND done_at IS NOT NULL AND done_at <= ? AND done_at > ? ORDER BY done_at LIMIT 10").bind(now - 864e5, now - 7 * 864e5).all()).results;
+  for (const o of rows) {
+    const r = await env.DB.prepare('UPDATE orders SET thanks_push = 1 WHERE id = ? AND thanks_push = 0').bind(o.id).run();
+    if (!r.meta.changes) continue;
+    await notifyTeam(env, { title: 'رسالة شكر', body: `طلب ${o.name} اكتمل من يوم. رسالة الشكر جاهزة في الرئيسية.`, url: '/', tag: 'thanks-' + o.id });
+  }
+}
+
 // ---------- router ----------
 async function api(req, env, ctx, path) {
   const m = req.method;
@@ -567,7 +578,10 @@ export default {
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
   },
   // Cron Triggers (wrangler.jsonc): scheduled posts every 5 minutes, the posting reminder at 7:34 PM Riyadh
-  async scheduled(event, env, ctx) { ctx.waitUntil(P.cron(event, env, notifyTeam).catch(e => console.log('cron', e && e.stack || e))); }
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(P.cron(event, env, notifyTeam).catch(e => console.log('cron', e && e.stack || e)));
+    if (event.cron !== '34 8 * * *') ctx.waitUntil(thanksDue(env).catch(e => console.log('thanks', e && e.stack || e)));
+  }
 };
 
 // Called by the customer site Worker over its service binding (not reachable from the internet).

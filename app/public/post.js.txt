@@ -61,7 +61,7 @@ const SEASONS = [
   { n: 'يوم التأسيس', md: '02-22', tags: ['التأسيس', 'السعودية', 'ضيافة', 'حلا', 'الرياض'], tip: 'منشور ضيافة بالعجوة يناسبه.' },
   { n: 'عيد الفطر', d: ['2027-03-10', '2028-02-27'], approx: 1, tags: ['العيد', 'عيدية', 'ضيافة', 'حلا', 'الرياض'], tip: 'صواني العيد والهدايا. ذكّر العملاء يطلبون قبلها بيوم على الأقل.' },
   { n: 'عيد الأضحى', d: ['2027-05-16', '2028-05-05'], approx: 1, tags: ['الأضحى', 'العيد', 'ضيافة', 'حلا', 'الرياض'], tip: 'صواني الضيافة.' },
-  { n: 'اليوم الوطني', md: '09-23', tags: ['اليومالوطني', 'السعودية', 'ضيافة', 'حلا', 'الرياض'], tip: '' }
+  { n: 'اليوم الوطني', md: '09-23', tags: ['اليوم_الوطني', 'السعودية', 'ضيافة', 'حلا', 'الرياض'], tip: '' }
 ];
 
 const FAN_D = 'M154.88,87.52l16.74-34.18h-31.23l9.6-34.54h-33l1.99-18.8h-56.61l2.22,18.8H31.81l9.63,34.54H10.17l17.15,34.18c-11.03-.17-27.33,0-27.33,0l90.85,117.37,91.41-117.37h-27.39ZM90.72,158.28L72.32,8.48h36.72l-18.32,149.8ZM79.77,146.62L42.44,27.94h23.82l13.51,118.67ZM103.54,140.4c1.8-39.66,7.66-74.37,11.87-112.45h23.8l-35.67,112.45ZM71.28,151.08L22.96,61.69h21.45l26.87,89.39ZM112.37,147.37l25.09-85.68h20.88l-45.97,85.68ZM59.56,150.89L10.17,93.89h16.65l32.74,57.01ZM121.92,151.11l31.79-57.22h17.6l-49.39,57.22Z';
@@ -220,8 +220,7 @@ function renderMain() {
   const exp = chainTone();
   const lastPost = data.posts[0];
   body.innerHTML = `
-    <div class="pacts"><button type="button" class="btn wide" id="pNew">انشر</button><button type="button" class="btn olive wide" id="pRevBtn">نشر رأي</button><label class="btn ghost wide" for="pMany">جدولة عدة صور</label><input type="file" id="pMany" accept="image/*" multiple hidden></div>
-    ${!data.lastTone ? `<div class="card" style="margin-top:12px"><div>آخر منشور في الحساب كان؟</div><p class="hint">مرة وحدة بس، عشان أعرف اللون اللي عليه الدور.</p><div class="tonepick"><button type="button" class="btn" data-lt="b">بني</button><button type="button" class="btn line" data-lt="c">كريمي</button></div></div>` : ''}
+    <div class="pacts"><button type="button" class="btn wide" id="pNew">إنشر</button><button type="button" class="btn olive wide" id="pRevBtn">نشر رأي</button><label class="btn ghost wide" for="pMany">جدولة عدة صور</label><input type="file" id="pMany" accept="image/*" multiple hidden></div>
     <details class="card pdd" id="pNext"><summary>وش أنزّل <small>${exp ? 'اللون التالي: ' + TS[exp] : ''}</small></summary><div class="in2" id="nxList"></div></details>
     <h3 class="sec">المجدول</h3>
     <div class="card" id="qList"></div>
@@ -231,7 +230,6 @@ function renderMain() {
   $('pNew').onclick = () => openEditor({ mode: 'post' });
   $('pMany').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) batchSchedule(fs); };
   $('pRevBtn').onclick = () => openEditor({ mode: 'review' });
-  body.querySelectorAll('[data-lt]').forEach(b => b.onclick = async () => { try { await api('/api/posting/last-tone', { method: 'POST', body: { tone: b.dataset.lt } }); toast('تم'); refresh(); } catch (e) { toast(perr(e)); } });
 }
 function renderNext() {
   const last = {};
@@ -264,14 +262,14 @@ function renderQueue() {
   // tones alternate in schedule order; flag neighbours with the same tone
   const clash = new Set(); let prev = data.lastTone;
   for (const s of asc) { if (!['post', 'carousel', 'reel'].includes(s.kind) || !s.tone) continue; if (prev && s.tone === prev) clash.add(s.id); prev = s.tone || prev; }
-  const list = [...data.schedule].sort((a, b) => b.publish_at - a.publish_at);
+  const list = asc; // nearest first (Khalid, 14 Dec 2026)
   el.innerHTML = (list.length ? list.map(s => `<div class="qi">
       ${s.thumb_key ? `<button type="button" class="thb" data-view="${s.id}" aria-label="عرض"><img class="th" alt="" src="${pubUrl(s.thumb_key)}"></button>` : '<span class="th"></span>'}
       <button type="button" class="t" data-open="${s.id}"><span>${esc(fmtAt(s.publish_at))}</span>
         <small>${KN[s.kind] || ''}${s.tone ? ' · ' + TS[s.tone] : ['post', 'carousel', 'reel'].includes(s.kind) ? ' · مميز' : ''}</small>
         ${s.caption ? `<span class="c">${esc(String(s.caption).split('\n')[0])}</span>` : ''}
         <span class="tags">${s.status === 'due' || (s.status === 'scheduled' && s.publish_at <= Date.now()) ? '<span class="ptg gold">حان وقته</span>' : ''}${s.status === 'failed' ? '<span class="ptg gold">ما انشر</span>' : ''}${clash.has(s.id) ? '<span class="ptg line">نفس لون اللي قبله</span>' : ''}</span></button>
-      <span class="b"><button type="button" class="btn small" data-pub="${s.id}">انشر الآن</button><button type="button" class="btn ghost small" data-del="${s.id}">حذف</button></span></div>`).join('')
+      <span class="b"><button type="button" class="btn small" data-pub="${s.id}">إنشر الآن</button><button type="button" class="btn ghost small" data-del="${s.id}">حذف</button></span></div>`).join('')
     : '<p class="hint" style="padding:6px 0">ما فيه منشورات مجدولة. ڤوفا ينزّل منشور كل يومين إلى ثلاثة.</p>') +
     (!data.ig ? '<p class="hint" style="margin-top:8px">النشر التلقائي يحتاج ربط إنستغرام بالتطبيق. لين ذاك يوصلك تنبيه وقت المنشور، وتنشره من هنا بضغطة.</p>' : data.igName === null ? '<p class="hint" style="margin-top:8px">مفتاح إنستغرام موجود بس ما قدرت أوصل للحساب. تأكد من المفتاح.</p>' : `<p class="hint" style="margin-top:8px">مربوط بإنستغرام${data.igName ? ' <span class="ltr">@' + esc(data.igName) + '</span>' : ''}: المجدول ينزل في وقته تلقائيًا.</p>`);
   el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const it = data.schedule.find(s => s.id === +b.dataset.open); if (it && !(it.media || []).length && it.kind !== 'review') readyItem(it); else openEditor({ item: it }); });
@@ -304,7 +302,7 @@ function renderSeasons() {
 
 // ---------- editor DOM ----------
 function buildEditor() {
-  const s = document.createElement('section'); s.className = 'sheet pe'; s.id = 'pEd'; s.hidden = true; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', 'انشر');
+  const s = document.createElement('section'); s.className = 'sheet pe'; s.id = 'pEd'; s.hidden = true; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', 'إنشر');
   s.innerHTML = `<header class="head"><div class="row"><button type="button" class="back" id="edBack">العودة</button><h2 style="font-size:19px" id="edTitle">إنشر</h2><span style="width:70px"></span></div></header>
   <div class="wrap">
     <div class="seg3" id="mTabs"><button type="button" data-m="post">صورة</button><button type="button" data-m="reel">فيديو</button><button type="button" data-m="story">ستوري</button></div>
@@ -315,6 +313,7 @@ function buildEditor() {
       <div class="stage" id="stage" data-undo><canvas id="cv" width="1080" height="1350"></canvas><div class="phint" id="hint">اختر صورة</div><div class="porig" id="orig" hidden>الأصل</div></div>
       <div class="pbar" id="bar" hidden><i id="barI"></i></div>
       <div class="prow"><label class="btn olive" for="file" id="pickLbl">اختر صورة</label><input type="file" id="file" accept="image/*"><button type="button" class="btn ghost" id="reset" data-undo>توسيط</button><button type="button" class="btn ghost" id="undo">تراجع</button></div>
+      <button type="button" class="btn ghost wide" id="muteBtn" aria-pressed="true" style="margin-top:8px" hidden>تشغيل صوت المقطع</button>
     </div>
     <p class="hint pcenter" id="frameNote">اضغط مطوّلًا على الصورة عشان تشوف الأصل بدون تعديل.</p>
     <p class="hint pcenter" id="vidPickNote" hidden>لما تختار الفيديو من الصور، اضغط «الخيارات» واختر «الحالي» عشان ما ينضغط.</p>
@@ -362,15 +361,15 @@ function buildEditor() {
         <div class="covrow"><canvas id="covPrev" width="120" height="160"></canvas><input type="range" dir="ltr" id="coverT" min="0" max="1000" step="1" value="0" aria-label="اختيار الغلاف"></div>
       </details>
     </div>
-    <details class="grp" id="dCap" open><summary>الكابشن</summary>
-      <p class="hint" id="aiNote">أتعرف على المنتج من الصورة وأكتب الكابشن هنا، وتقدر تعدّله.</p>
-      <textarea class="in" id="capTxt" rows="6" aria-label="الكابشن" style="margin-top:8px"></textarea>
+    <details class="grp" id="dCap" open><summary>التعليق</summary>
+      <p class="hint" id="aiNote">أتعرف على المنتج من الصورة وأكتب التعليق هنا، وتقدر تعدّله.</p>
+      <textarea class="in" id="capTxt" rows="6" aria-label="التعليق" style="margin-top:8px"></textarea>
     </details>
     <div class="pfoot">
       <button type="button" class="btn ghost" id="gridBtn">معاينة الشبكة</button>
       <button type="button" class="btn ghost" id="save">حفظ الصورة</button>
       <button type="button" class="btn olive" id="schedBtn">جدولة</button>
-      <button type="button" class="btn" id="pubBtn">انشر الآن</button>
+      <button type="button" class="btn" id="pubBtn">إنشر الآن</button>
     </div>
     <p class="pnote" id="note"></p>
   </div>`;
@@ -500,7 +499,7 @@ function setMode(m) {
   $('file').accept = m === 'reel' ? 'video/*' : m === 'story' ? 'image/*,video/*' : 'image/*';
   $('pickLbl').textContent = R ? 'اختر الصورة' : m === 'reel' ? 'اختر فيديو' : m === 'story' ? 'اختر صورة أو فيديو' : 'اختر صورة';
   $('hint').textContent = hasMedia ? (isV() ? 'اسحب لتحريك الفيديو' : 'اسحب لتحريك الصورة') : $('pickLbl').textContent;
-  $('vidRow').hidden = !isV(); $('dCov').hidden = m !== 'reel'; $('dCar').hidden = m !== 'post'; $('dCap').hidden = m === 'story' || R;
+  $('vidRow').hidden = !isV(); $('muteBtn').hidden = !isV(); $('dCov').hidden = m !== 'reel'; $('dCar').hidden = m !== 'post'; $('dCap').hidden = m === 'story' || R;
   $('dStory').hidden = !(m === 'story' && stpl === 'basic'); $('tones').hidden = R; $('specRow').hidden = R || m === 'story'; renderTpl();
   $('vidPickNote').hidden = !(m === 'reel' || m === 'story');
   $('dRev').hidden = !R; setBlurMode(false); $('blurBtn').hidden = true; $('reset').hidden = R; $('undo').hidden = R;
@@ -508,7 +507,7 @@ function setMode(m) {
   $('gridLbl').textContent = m === 'story' ? 'معاينة الأجزاء اللي يغطيها إنستغرام' : 'معاينة قصّ الشبكة في الحساب';
   bgL = null;
   $('save').textContent = isV() ? 'احفظ المقطع' : 'حفظ الصورة';
-  $('pubBtn').textContent = R ? 'انشر' : 'انشر الآن'; $('pubBtn').classList.toggle('full', R || m === 'story');
+  $('pubBtn').textContent = R ? 'إنشر' : 'إنشر الآن'; $('pubBtn').classList.toggle('full', R || m === 'story');
   $('schedBtn').textContent = editing ? 'حفظ التعديل' : 'جدولة';
   $('edTitle').textContent = R ? 'نشر رأي' : editing ? 'منشور مجدول' : 'إنشر';
   if (isV()) { if (vid.src) vid.play().catch(() => {}); } else vid.pause();
@@ -627,7 +626,13 @@ function graph() {
     vid.muted = false; setVol();
   } catch (e) { AC = null; }
 }
-function setVol() { if (gV) gV.gain.value = +$('volV').value / 100; if (gA) gA.gain.value = +$('volA').value / 100; }
+function setVol() {
+  if (gV) gV.gain.value = +$('volV').value / 100; if (gA) gA.gain.value = +$('volA').value / 100;
+  const m = +$('volV').value === 0, b = $('muteBtn'); b.textContent = m ? 'تشغيل صوت المقطع' : 'كتم صوت المقطع'; b.setAttribute('aria-pressed', m);
+}
+// one tap mutes the clip's own sound (muted by default, Khalid 14 Dec 2026); the added sound is not touched
+let volBack = 100;
+function toggleMute() { const v = +$('volV').value; if (v) { volBack = v; $('volV').value = 0; } else $('volV').value = volBack || 100; graph(); setVol(); }
 function clearAudio() { aud.pause(); aud.removeAttribute('src'); aud.load(); audName = ''; audFile = null; audKey = null; $('audBox').hidden = true; $('audDel').hidden = true; $('aLbl').textContent = 'إضافة صوت'; }
 
 // ---------- caption ----------
@@ -638,7 +643,7 @@ function setProduct(k) {
   const phrase = p && p.first ? p.first : list[Math.floor(Math.random() * list.length)];
   const tags = (p ? p.tags : ['حلا', 'حلويات', 'مناسبات', 'ضيافة', 'الرياض']).map(t => '#' + t).join(' ');
   $('capTxt').value = [phrase, (p ? p.name : '[اسم المنتج]') + ' — للطلب عبر الواتساب أو الموقع الإلكتروني في البايو', '', tags].join('\n');
-  $('aiNote').textContent = prod ? 'تعرفت على المنتج: ' + p.name + '. عدّل الكابشن إذا تبي.' : 'ما عرفت المنتج من الصورة، اكتب اسمه مكان [اسم المنتج].';
+  $('aiNote').textContent = prod ? 'تعرفت على المنتج: ' + p.name + '. عدّل التعليق إذا تبي.' : 'ما عرفت المنتج من الصورة، اكتب اسمه مكان [اسم المنتج].';
 }
 
 // ---------- AI: product + auto-centre (§11.1), review screenshots (§11.2) ----------
@@ -1042,8 +1047,8 @@ function readyItem(it) {
 function shareFlow(r) {
   const cap = caption(), story = r.kind === 'story' || r.kind === 'review';
   const d = overlay(`${previewHtml(r.files)}
-    <p>${story ? 'اضغط «شارك إلى إنستغرام» واختر «Stories».' + (r.kind === 'review' ? ' بعدها أضفه لهايلايت «آراءكم».' : '') : 'انسخ الكابشن، بعدها اضغط «شارك إلى إنستغرام» والصقه هناك.'}</p>
-    ${cap ? '<button type="button" class="btn ln" data-c>نسخ الكابشن</button>' : ''}
+    <p>${story ? 'اضغط «شارك إلى إنستغرام» واختر «Stories».' + (r.kind === 'review' ? ' بعدها أضفه لهايلايت «آراءكم».' : '') : 'انسخ التعليق، بعدها اضغط «شارك إلى إنستغرام» والصقه هناك.'}</p>
+    ${cap ? '<button type="button" class="btn ln" data-c>نسخ التعليق</button>' : ''}
     <button type="button" class="btn cr" data-sh>شارك إلى إنستغرام</button>
     <button type="button" class="btn ln" data-sh>شارك إلى تيك توك</button>
     <button type="button" class="btn ln" data-done>نزل، سجّله</button>
@@ -1120,7 +1125,7 @@ function afterPublish() { closeEditor(); refresh(); }
 async function publishScheduled(s) {
   if (!s) return;
   if (data.ig && (s.out_keys || []).length) {
-    if (!await ask('انشر الحين؟', `${KN[s.kind]}${s.tone ? ' · ' + TS[s.tone] : ''}`, 'انشر')) return;
+    if (!await ask('إنشر الحين؟', `${KN[s.kind]}${s.tone ? ' · ' + TS[s.tone] : ''}`, 'إنشر')) return;
     try { await api('/api/schedule/' + s.id + '/publish', { method: 'POST' }); toast('انشر في إنستغرام'); refresh(); } catch (e) { toast(perr(e)); }
     return;
   }
@@ -1130,7 +1135,7 @@ async function publishScheduled(s) {
   if (!files.length) { openEditor({ item: s }); return; }
   const story = s.kind === 'story' || s.kind === 'review';
   const d = overlay(`${previewHtml(files)}
-    <p>${story ? 'اضغط «شارك إلى إنستغرام» واختر «Stories».' : 'الكابشن ينسخ لحاله لما تضغط «شارك إلى إنستغرام»، الصقه هناك.'}</p>
+    <p>${story ? 'اضغط «شارك إلى إنستغرام» واختر «Stories».' : 'التعليق ينسخ لحاله لما تضغط «شارك إلى إنستغرام»، الصقه هناك.'}</p>
     <button type="button" class="btn cr" data-sh>شارك إلى إنستغرام</button><button type="button" class="btn ln" data-sh>شارك إلى تيك توك</button><button type="button" class="btn ln" data-done>نزل، سجّله</button><button type="button" class="btn ln" data-x>العودة</button>`);
   d.querySelector('[data-x]').onclick = () => d.remove();
   d.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => quickShare(files, s.caption));
@@ -1158,11 +1163,11 @@ function resetEditor() {
   vid.pause(); vid.removeAttribute('src'); vid.load(); photo.removeAttribute('src');
   hasMedia = false; curFile = null; origKey = null; userFramed = false; slides = []; cur = 0; pending = null; restoring = false; levels = [];
   st = { z: 1, r: 0, x: 0, y: 0 }; adj = { b: 0, w: 0 }; $('zoom').value = 1; $('bright').value = 0; $('warm').value = 0;
-  prod = ''; capEdited = false; $('capTxt').value = ''; $('aiNote').textContent = 'أتعرف على المنتج من الصورة وأكتب الكابشن هنا، وتقدر تعدّله.';
+  prod = ''; capEdited = false; $('capTxt').value = ''; $('aiNote').textContent = 'أتعرف على المنتج من الصورة وأكتب التعليق هنا، وتقدر تعدّله.';
   special = false; $('special').checked = false; sticker = false; $('sticker').checked = false; stpl = 'basic'; rtpl = 'basic'; sVid = false; toneOk = false; editing = null;
   revOrig = null; revOrigImg = null; blurBoxes = []; revBlob = null; revText = ''; revSaved = null; revProd = ''; $('revLog').innerHTML = ''; $('revText').value = ''; $('revSel').value = '';
   $('revNote').textContent = 'اختر صورة المحادثة، وأنا أغبّش الأسماء والأرقام وأحطها في القالب. واسحب بإصبعك على أي شي ثاني تبي تغبّشه.';
-  ed = { s: 0, e: 0, segs: [] }; sel = null; coverT = 0; $('coverT').value = 0; clearAudio(); $('volV').value = 100; $('volA').value = 80; setVol();
+  ed = { s: 0, e: 0, segs: [] }; sel = null; coverT = 0; $('coverT').value = 0; clearAudio(); $('volV').value = 0; volBack = 100; $('volA').value = 80; setVol();
   undoStack = []; drawSlides(); $('note').textContent = ''; $('strip').style.backgroundImage = '';
 }
 function openEditor(o) {
@@ -1181,7 +1186,7 @@ function openEditor(o) {
     pending = { st: { z: f.z || 1, r: 0, x: f.x || 0, y: f.y || 0 }, adj: { b: f.light || 0, w: f.warmth || 0 }, after: () => { $('capTxt').value = String(it.caption || ''); } };
     if (it.video_edit) { const v = it.video_edit; pending.ed = { s: v.start, e: v.end, segs: (v.segments || []).map(g => ({ a: g.from, b: g.to, sp: g.speed, cut: !!g.cut })) }; }
     if (it.audio && it.audio.key) { audKey = it.audio.key; aud.src = pubUrl(it.audio.key); audName = it.audio.name || ''; $('audBox').hidden = false; $('audDel').hidden = false; $('aLbl').textContent = 'تغيير الصوت'; $('audName').textContent = 'الصوت: ' + audName; }
-    if (it.audio) { $('volV').value = it.audio.clip_vol ?? 100; $('volA').value = it.audio.added_vol ?? 80; }
+    if (it.audio) { $('volV').value = it.audio.clip_vol ?? 100; $('volA').value = it.audio.added_vol ?? 80; setVol(); }
     coverT = it.cover_time || 0;
     $('capTxt').value = String(it.caption || '');
     if (m === 'review') {
@@ -1315,7 +1320,7 @@ function wire() {
   };
 
   // sound
-  $('volV').oninput = setVol; $('volA').oninput = setVol;
+  $('volV').oninput = setVol; $('volA').oninput = setVol; $('muteBtn').onclick = toggleMute;
   $('afile').onchange = e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (!typeOk(f.type)) { toast('نوع الصوت غير مدعوم. استخدم m4a أو mp3.'); return; }

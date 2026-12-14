@@ -479,7 +479,7 @@ async function offerFaceId() {
 
 // ---------- orders ----------
 let orders = new Map(), since = 0, oFilter = 'now', pollT = 0, firstLoad = true;
-const FILTERS = [['now', 'الحالية'], ['unc', 'بانتظار التأكيد'], ['done', 'المسلّمة'], ['all', 'الكل'], ['del', 'المحذوفة']];
+const FILTERS = [['now', 'الحالية'], ['unc', 'بانتظار التأكيد'], ['done', 'المكتملة'], ['all', 'الكل'], ['del', 'المحذوفة']];
 // A pickup order ends at «استلمه المندوب»; a delivery order at «تم التسليم».
 const isDone = o => o.status === 'delivered' || (o.method === 'pickup' && o.status === 'picked_up');
 // The total the customer pays: set by hand, or worked out plus the tray-filling price once recorded.
@@ -1023,7 +1023,7 @@ function editItem(id) {
     if (t.dataset.zl != null) it.sizes[+t.dataset.zl][t.dataset.k] = t.value; });
 
   const drawPh = () => {
-    q('#ePh').innerHTML = it.photos.map((p, i) => `<div class="ph" data-p="${i}"><div class="arch" data-zoom role="button" tabindex="0" aria-label="تكبير الصورة ${i + 1}"><img src="${esc(i === 0 ? cardSrc(p) : src(p.full))}" alt="" style="${imgStyle(p)}">${i === 0 ? '<span class="first"><span>الأولى</span></span>' : ''}</div>
+    q('#ePh').innerHTML = it.photos.map((p, i) => `<div class="ph" data-p="${i}"><div class="arch" data-zoom role="button" tabindex="0" aria-label="ضبط الصورة ${i + 1}"><img src="${esc(i === 0 ? cardSrc(p) : src(p.full))}" alt="" style="${imgStyle(p)}">${i === 0 ? '<span class="first"><span>الأولى</span></span>' : ''}</div>
       <div class="ctl"><button type="button" data-pm="-1" aria-label="قبل" ${i ? '' : 'disabled'}>${ICON.right}</button><button type="button" data-pd aria-label="حذف">${ICON.trash}</button><button type="button" data-pm="1" aria-label="بعد" ${i < it.photos.length - 1 ? '' : 'disabled'}>${ICON.left}</button></div></div>`).join('')
       + `<label class="addph">${uploads ? '<span class="spin"></span>جارٍ الرفع…' : ICON.plus + 'إضافة صور'}<input type="file" accept="image/*" multiple hidden id="eFile"></label>`;
   };
@@ -1043,6 +1043,9 @@ function editItem(id) {
       catch (er) { toast(er.message === 'decode' ? 'ما قدرنا نقرأ الصورة.' : errText(er)); }
       uploads--; drawPh();
     }
+    // one new photo: open it straight away to place it with the fingers
+    const np = it.photos[it.photos.length - 1];
+    if (files.length === 1 && np && !uploads) zoomPhoto(np, it.photos.length === 1, drawPh);
   });
   q('#eSave').addEventListener('click', async () => {
     if (uploads) return toast('انتظر حتى ينتهي رفع الصور.');
@@ -1062,19 +1065,26 @@ function editItem(id) {
 // photo zoom and position (as it shows in the product card)
 function zoomPhoto(p, first, done) {
   const w = { zoom: p.zoom, fx: p.fx, fy: p.fy };
-  const s = openSheet('تكبير الصورة', `<div class="zoomer"><div class="arch" id="zA"><img src="${esc(first ? cardSrc(p) : src(p.full))}" alt="" draggable="false"></div>
-    <p class="hint" style="text-align:center">اسحب الصورة لتحريكها داخل الإطار</p>
+  const s = openSheet('ضبط الصورة', `<div class="zoomer"><div class="arch" id="zA"><img src="${esc(first ? cardSrc(p) : src(p.full))}" alt="" draggable="false"></div>
+    <p class="hint" style="text-align:center">حرّك الصورة بإصبعك، وكبّرها أو صغّرها بإصبعين</p>
     <div class="fld"><label for="zR">التكبير</label><input type="range" id="zR" min="1" max="3" step="0.01"></div>
     <button type="button" class="btn olive wide" id="zOk">${ICON.ok}تم</button><button type="button" class="btn ghost wide" id="zReset">رجّعها كما كانت أول</button></div>`);
   const img = s.querySelector('img'), A = s.querySelector('#zA'), R = s.querySelector('#zR');
   const draw = () => { img.setAttribute('style', imgStyle(w)); R.value = w.zoom; };
   draw();
   R.addEventListener('input', () => { w.zoom = +R.value; draw(); });
-  let drag = null;
-  A.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, fx: w.fx, fy: w.fy }; A.setPointerCapture(e.pointerId); });
-  A.addEventListener('pointermove', e => { if (!drag) return; const r = A.getBoundingClientRect(), k = 100 / w.zoom;
+  // one finger moves the photo inside the frame, two fingers pinch to zoom (Khalid, 14 Dec 2026)
+  const pts = new Map(); let drag = null, pinch = null;
+  const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  const start = () => { const v = [...pts.values()]; drag = v.length === 1 ? { x: v[0].x, y: v[0].y, fx: w.fx, fy: w.fy } : null; pinch = v.length === 2 ? { d: gap(), z: w.zoom } : null; };
+  A.addEventListener('pointerdown', e => { e.preventDefault(); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { A.setPointerCapture(e.pointerId); } catch (er) {} start(); });
+  A.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size === 2) { w.zoom = Math.min(3, Math.max(1, pinch.z * gap() / pinch.d)); draw(); return; }
+    if (!drag) return; const r = A.getBoundingClientRect(), k = 100 / w.zoom;
     w.fx = Math.min(100, Math.max(0, drag.fx - (e.clientX - drag.x) / r.width * k)); w.fy = Math.min(100, Math.max(0, drag.fy - (e.clientY - drag.y) / r.height * k)); draw(); });
-  ['pointerup', 'pointercancel'].forEach(ev => A.addEventListener(ev, () => drag = null));
+  ['pointerup', 'pointercancel'].forEach(ev => A.addEventListener(ev, e => { pts.delete(e.pointerId); start(); }));
+  ['gesturestart', 'gesturechange'].forEach(ev => A.addEventListener(ev, e => e.preventDefault())); // iOS: no page zoom while pinching
   s.querySelector('#zReset').addEventListener('click', () => { w.zoom = 1; w.fx = 50; w.fy = 50; draw(); });
   s.querySelector('#zOk').addEventListener('click', () => { Object.assign(p, w); s.remove(); done(); });
 }
