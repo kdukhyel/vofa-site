@@ -872,17 +872,29 @@ function msgSection(o) {
       ${t ? `<p class="hint">تفتح محادثة العميل والرسالة مكتوبة${o.lang === 'en' ? ' بالإنجليزي' : ''}، وأنت تضغط إرسال.${o.status === 'new' && t.key.endsWith('_new') ? ' ويتحوّل الطلب إلى «قيد التحضير».' : ''}</p>` : ''}</div>`;
 }
 // «أرسل معلومات البنك» opens the customer's chat with the bank message; «نسخ معلومات البنك» is the spare (Khalid, 14 Dec 2026).
-function bankText(o) { const t = tplOf('bank'); return t ? fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang) : ''; }
+function bankText(o, amt) { const t = tplOf('bank'); if (amt != null) o = { ...o, total_adj: amt }; return t ? fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang) : ''; }
 function bankBtns(o, where) {
   if (!tplOf('bank')) return '';
-  const cls = where === 'h' ? 'btn olive" style="flex-basis:100%' : 'btn olive wide';
-  return (o.phone ? `<a class="${cls}" href="${esc(waMsg(o.phone, bankText(o)))}"${waTarget()} data-bank="send" data-id="${o.id}">أرسل معلومات البنك</a>` : '')
-    + `<button type="button" class="${where === 'h' ? 'btn ghost" style="flex-basis:100%' : 'btn ghost wide'}" data-bank="copy" data-id="${o.id}">نسخ معلومات البنك</button>`;
+  const h = where === 'h', full = h ? '" style="flex-basis:100%' : ' wide';
+  // a tray order with no price yet: an optional box for the final amount (Khalid, 14 Dec 2026); left empty, the message goes without an amount
+  return `<div class="bankw" style="display:contents">`
+    + (o.phone ? `<a class="btn olive${full}" href="${esc(waMsg(o.phone, bankText(o)))}"${waTarget()} data-bank="send" data-id="${o.id}">أرسل معلومات البنك</a>` : '')
+    + (trayOpen(o) ? `<input class="in" style="flex-basis:100%;text-align:center" inputmode="decimal" autocomplete="off" data-bankamt="${o.id}" placeholder="القيمة النهائية مع الصواني (اختياري)" aria-label="القيمة النهائية مع الصواني (اختياري)">` : '')
+    + `<button type="button" class="btn ghost${full}" data-bank="copy" data-id="${o.id}">نسخ معلومات البنك</button></div>`;
 }
+const bankAmt = b => { const i = b.closest('.bankw') && b.closest('.bankw').querySelector('[data-bankamt]'); const v = i ? toNum(i.value) : null; return v != null && v > 0 ? Math.round(v) : null; };
+document.addEventListener('input', e => {
+  const i = e.target.closest('[data-bankamt]'); if (!i) return;
+  const o = orders.get(+i.dataset.bankamt), a = i.closest('.bankw').querySelector('[data-bank="send"]'); if (!o || !a) return;
+  a.href = waMsg(o.phone, bankText(o, bankAmt(i)));
+});
 function bankAct(b) {
   const id = +b.dataset.id, o = orders.get(id); if (!o) return;
-  if (b.dataset.bank === 'copy') return copyText(bankText(o), 'نُسخت معلومات البنك.');
-  if (!o.bank_sent) setTimeout(() => setOrder(id, { bank_sent: true }).then(renderHome), 400); // WhatsApp opens first
+  const amt = bankAmt(b);
+  if (b.dataset.bank === 'copy') return copyText(bankText(o, amt), 'نُسخت معلومات البنك.');
+  const ch = o.bank_sent ? {} : { bank_sent: true };
+  if (amt != null) Object.assign(ch, { total_adj: amt, adj_note: 'القيمة النهائية في رسالة البنك' }); // the agreed total, kept on the order for the accounts
+  if (Object.keys(ch).length) setTimeout(() => setOrder(id, ch).then(renderHome), 400); // WhatsApp opens first
 }
 async function copyText(t, done) {
   try { await navigator.clipboard.writeText(t); }
