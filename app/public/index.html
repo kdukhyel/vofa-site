@@ -530,6 +530,11 @@ $('oFilter').addEventListener('click', e => { const b = e.target.closest('[data-
 $('oList').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) openOrder(+b.dataset.o); });
 
 const waLink = p => 'https://wa.me/966' + String(p).replace(/^0/, '');
+// Customer messages can open WhatsApp Business only (Khalid, 14 Dec 2026): a per-device choice in «الإعدادات»,
+// through the Business app's own link, so the personal WhatsApp never opens. Off: the usual wa.me link.
+const WAB = () => { try { return localStorage.getItem('vofa-wab') === '1'; } catch (e) { return false; } };
+const waMsg = (p, text) => WAB() ? 'whatsapp-business://send?phone=966' + String(p).replace(/^0/, '') + '&text=' + encodeURIComponent(text) : waLink(p) + '?text=' + encodeURIComponent(text);
+const waTarget = () => WAB() ? '' : ' target="_blank" rel="noopener"';
 function openOrder(id) {
   const o = orders.get(id); if (!o) return;
   const s = openSheet('طلب ' + o.ref, '<div class="ob"></div>'); s.dataset.order = id; fillOrder(s, o);
@@ -781,9 +786,9 @@ const MSG_FOR = { pickup: { new: 'pickup_new', preparing: 'pickup_new', ready: '
 function msgSection(o) {
   const t = tplOf((MSG_FOR[o.method] || {})[o.status]), drv = o.method === 'delivery' && tplOf('driver');
   if (!t && !drv) return '';
-  const wa = waLink(o.phone) + '?text=' + encodeURIComponent(t ? fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang) : '');
+  const wa = waMsg(o.phone, t ? fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang) : '');
   return `<h3 class="sec">رسالة للعميل</h3>
-    <div class="card list">${t ? `<a class="btn olive wide" href="${esc(wa)}" target="_blank" rel="noopener" data-msg="${t.key}">${MSG_BTN[t.key] || esc(t.label)}</a>` : '<p class="hint">لا توجد رسالة للعميل في هذه الحالة.</p>'}
+    <div class="card list">${t ? `<a class="btn olive wide" href="${esc(wa)}"${waTarget()} data-msg="${t.key}">${MSG_BTN[t.key] || esc(t.label)}</a>` : '<p class="hint">لا توجد رسالة للعميل في هذه الحالة.</p>'}
       ${drv ? '<button type="button" class="btn ghost wide" data-act="driver">نسخ معلومات التوصيل للمندوب</button>' : ''}
       ${t ? `<p class="hint">تفتح محادثة العميل والرسالة مكتوبة${o.lang === 'en' ? ' بالإنجليزي' : ''}، وأنت تضغط إرسال.${o.status === 'new' && t.key.endsWith('_new') ? ' ويتحوّل الطلب إلى «قيد التحضير».' : ''}</p>` : ''}</div>`;
 }
@@ -1002,6 +1007,10 @@ function renderMe() {
       ${push ? `<button type="button" class="btn olive" id="mePush">${Notification.permission === 'granted' ? 'تجربة تنبيه' : 'تفعيل تنبيه الطلبات الجديدة'}</button>` : '<p class="hint">التنبيهات غير متاحة هنا بعد.</p>'}</div>
     <h3 class="sec">رسائل العملاء</h3>
     <div class="card list">${tpls.length ? tpls.map(t => `<button type="button" class="btn ${t.edited ? 'line' : 'ghost'} wide tplb" data-tpl="${t.key}">${esc(t.label)}</button>`).join('') + '<p class="hint">اضغط على الرسالة لتعديل نصها.</p>' : '<p class="hint">جارٍ التحميل…</p>'}</div>
+    <h3 class="sec">واتساب للأعمال</h3>
+    <div class="card list"><label class="sw"><span class="t">رسائل العملاء في واتساب للأعمال فقط<small>لهذا الجهاز فقط</small></span><input type="checkbox" id="meWab"${WAB() ? ' checked' : ''}></label>
+      <a class="btn ghost wide" href="whatsapp-business://send?text=${encodeURIComponent('تجربة من تطبيق ڤوفا')}">تجربة</a>
+      <p class="hint">اضغط «تجربة» أولاً: إذا فتح واتساب للأعمال والرسالة مكتوبة، شغّل الخيار. إذا ما فتح، خلّه مطفّأ.</p></div>
     <h3 class="sec">Google Sheet للحسابات</h3>
     <div class="card list" id="meSheet">${sheetCard()}</div>
     <h3 class="sec">الموقع</h3>
@@ -1016,6 +1025,7 @@ $('meBody').addEventListener('click', async e => {
   if (e.target.closest('#meFid')) { if (await addFaceId()) { me.passkeys++; renderMe(); } }
   if (e.target.closest('#mePush')) enablePush();
   if (e.target.closest('#meSheetKey')) linkSheet();
+  if (e.target.id === 'meWab') { try { localStorage.setItem('vofa-wab', e.target.checked ? '1' : '0'); } catch (er) {} toast(e.target.checked ? 'الرسائل تفتح في واتساب للأعمال' : 'الرسائل تفتح في واتساب'); renderHome(); }
   const tb = e.target.closest('[data-tpl]'); if (tb) editTpl(tb.dataset.tpl);
   if (e.target.closest('#meOut') && await ask('تسجيل الخروج؟', '', 'خروج')) { try { await api('/api/auth/logout', { method: 'POST' }); } catch (er) {} me = null; showLogin(); }
 });
@@ -1027,7 +1037,7 @@ const NEXT = {
   pickup: { new: ['pickup_new', 'preparing', 'أرسل رسالة التأكيد'], preparing: ['pickup_ready', 'ready', 'صار جاهز، أرسل للعميل'], ready: ['pickup_picked', 'picked_up', 'استلمه المندوب، أرسل للعميل'] },
   delivery: { new: ['delivery_new', 'preparing', 'أرسل رسالة التأكيد'], preparing: [null, 'ready', 'صار جاهز'], ready: ['delivery_picked', 'picked_up', 'استلمه المندوب، أرسل للعميل'], picked_up: ['delivery_done', 'delivered', 'تم التوصيل، أرسل للعميل'] }
 };
-const msgLink = (o, key) => { const t = tplOf(key); return t && o.phone ? waLink(o.phone) + '?text=' + encodeURIComponent(fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang)) : null; };
+const msgLink = (o, key) => { const t = tplOf(key); return t && o.phone ? waMsg(o.phone, fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang)) : null; };
 function renderHome() {
   if (!$('hList')) return;
   const t = new Date(); $('hDate').textContent = `${AR_D[t.getDay()]} ${t.getDate()} ${AR_M[t.getMonth()]}`;
@@ -1043,7 +1053,7 @@ function renderHome() {
     // a new site order: first «تأكيد الطلب», then «الطلب مدفوع؟», then the usual steps (Khalid, 14 Dec 2026)
     const btn = !o.confirmed ? `<button type="button" class="btn olive" data-hconf="${o.id}">تأكيد الطلب</button>`
       : o.source !== 'wa' && o.status === 'new' && !o.paid && !o.pay_checked ? `<span class="paidq">الطلب مدفوع؟</span><button type="button" class="btn olive half" data-hpaid="${o.id}" data-v="1">مدفوع</button><button type="button" class="btn ghost half" data-hpaid="${o.id}" data-v="0">غير مدفوع</button>`
-      : !nx ? '' : nx[0] && !tpls.length ? `<button type="button" class="btn olive" disabled>${nx[2]}</button>` : link ? `<a class="btn olive" href="${esc(link)}" target="_blank" rel="noopener" data-hnext="${o.id}">${nx[2]}</a>` : `<button type="button" class="btn" data-hnext="${o.id}">${nx[2]}</button>`;
+      : !nx ? '' : nx[0] && !tpls.length ? `<button type="button" class="btn olive" disabled>${nx[2]}</button>` : link ? `<a class="btn olive" href="${esc(link)}"${waTarget()} data-hnext="${o.id}">${nx[2]}</a>` : `<button type="button" class="btn" data-hnext="${o.id}">${nx[2]}</button>`;
     return `<div class="card hcard"><button type="button" class="tap" data-o="${o.id}">
       <span class="top" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:19px">${esc(o.name)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
       <span class="meta" style="font-size:15px;color:var(--soft)">${o.method === 'delivery' ? 'توصيل' : 'استلام'} · ${esc(dayName(o.day))}${o.time ? ' ' + esc(o.time) : ''} · ${N(o.ref)}</span>
