@@ -8,6 +8,7 @@ import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthen
 import { loadMenu, siteShape, priceLines, GIFT, DEL } from './menu.js';
 import { sendPush, vapidPublic, b64u } from './push.js';
 import { TEMPLATES, loadTemplates } from './templates.js';
+import { monthView, checkEntry, sheetFeed, CATS, PAYS } from './accounts.js';
 
 const DAY = 864e5;
 const SESSION_DAYS = 30;
@@ -236,7 +237,7 @@ async function moveItems(req, env, user) {
 
 async function saveSettings(req, env, user) {
   const b = await req.json().catch(() => ({}));
-  const allowed = { msg_on: v => v ? '1' : '0' };
+  const allowed = { msg_on: v => v ? '1' : '0', sheet_url: v => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(String(v)) ? String(v).slice(0, 300) : null };
   const stmts = [], changes = {};
   const cur = Object.fromEntries((await env.DB.prepare('SELECT key, value FROM settings').all()).results.map(r => [r.key, r.value]));
   for (const [k, f] of Object.entries(allowed)) if (k in b) { const v = f(b[k]); if (v == null) return fail('bad_' + k); if (v !== cur[k]) { changes[k] = [cur[k], v]; stmts.push(env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, v)); } }
@@ -268,8 +269,10 @@ async function listOrders(req, env) {
     : await env.DB.prepare("SELECT * FROM orders WHERE (deleted = 0 AND status != 'delivered' AND NOT (method = 'pickup' AND status = 'picked_up')) OR created_at > ? ORDER BY created_at DESC LIMIT 500").bind(Date.now() - 120 * DAY).all();
   const orders = rows.results;
   if (orders.length) {
-    const ids = orders.map(o => o.id);
-    const lines = (await env.DB.prepare(`SELECT * FROM order_lines WHERE order_id IN (${ids.map(() => '?').join(',')}) ORDER BY order_id, pos`).bind(...ids).all()).results;
+    // lines for the same orders by a join (D1 takes at most 100 values per query, so no list of ids)
+    const lines = (since
+      ? await env.DB.prepare('SELECT l.* FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE o.updated_at > ? ORDER BY l.order_id, l.pos').bind(since).all()
+      : await env.DB.prepare("SELECT l.* FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE (o.deleted = 0 AND o.status != 'delivered' AND NOT (o.method = 'pickup' AND o.status = 'picked_up')) OR o.created_at > ? ORDER BY l.order_id, l.pos").bind(Date.now() - 120 * DAY).all()).results;
     orders.forEach(o => { o.lines = lines.filter(l => l.order_id === o.id); delete o.ip_hash; });
   }
   return json({ orders, now: Date.now() });
@@ -282,12 +285,57 @@ async function updateOrder(req, env, user, id) {
   const upd = {}, changes = {};
   if ('status' in b) { if (!STATUSES.includes(b.status)) return fail('bad_status'); if (b.status !== o.status) upd.status = b.status; }
   for (const k of ['paid', 'confirmed', 'deleted']) if (k in b) { const v = b[k] ? 1 : 0; if (v !== o[k]) upd[k] = v; }
+  if ('pay' in b) { if (b.pay && !PAYS[b.pay]) return fail('bad_pay'); if ((b.pay || null) !== o.pay) upd.pay = b.pay || null; }
   if (upd.status && upd.status !== 'new' && !o.confirmed && !('confirmed' in upd)) upd.confirmed = 1; // moving it forward confirms it
   if (!Object.keys(upd).length) return json({ ok: true });
   for (const k in upd) changes[k] = [o[k], upd[k]];
   await env.DB.prepare(`UPDATE orders SET ${Object.keys(upd).map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...Object.values(upd), Date.now(), id).run();
   await log(env, user, 'order', o.ref, changes);
   return json({ ok: true });
+}
+
+// ---------- accounting ----------
+async function saveEntry(req, env, user, id) {
+  const b = await req.json().catch(() => null);
+  if (!b) return fail('bad_request');
+  const old = id ? await env.DB.prepare('SELECT * FROM entries WHERE id = ?').bind(id).first() : null;
+  if (id && !old) return fail('not_found', 404);
+  if (id && 'deleted' in b) {
+    const v = b.deleted ? 1 : 0;
+    if (v !== old.deleted) { await env.DB.prepare('UPDATE entries SET deleted = ?, updated_at = ? WHERE id = ?').bind(v, Date.now(), id).run(); await log(env, user, 'entry', String(id), { deleted: [old.deleted, v], kind: old.kind, amount: old.amount, note: old.note }); }
+    return json({ ok: true });
+  }
+  const c = checkEntry(b, !id); if (c.error) return fail(c.error);
+  const v = c.vals, kind = v.kind || old.kind;
+  if ('cat' in v && !CATS[kind][v.cat]) return fail('bad_cat');
+  if (!id) {
+    const now = Date.now();
+    const r = await env.DB.prepare('INSERT INTO entries (kind, day, amount, cat, note, pay, order_ref, user_id, user_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
+      .bind(v.kind, v.day, v.amount, v.cat, v.note || null, v.pay || null, v.order_ref || null, user.id, user.name, now, now).first();
+    await log(env, user, 'entry', String(r.id), { add: 1, kind: v.kind, amount: v.amount, note: v.note || null, cat: v.cat });
+    return json({ ok: true, id: r.id });
+  }
+  delete v.kind; // an entry keeps its kind
+  const ch = {}; for (const k in v) if (v[k] !== old[k]) ch[k] = [old[k], v[k]];
+  if (!Object.keys(ch).length) return json({ ok: true, changed: false });
+  await env.DB.prepare(`UPDATE entries SET ${Object.keys(ch).map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...Object.keys(ch).map(k => v[k]), Date.now(), id).run();
+  await log(env, user, 'entry', String(id), { ...ch, kind: old.kind, note: old.note });
+  return json({ ok: true, changed: true });
+}
+
+// The Google Sheet's script reads /feed/accounts?key=… every minute. The key is shown once in the app; only its hash is kept.
+async function newSheetKey(env, user) {
+  const k = 'vs_' + token(24);
+  await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('sheet_key', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(await sha256(k)).run();
+  await log(env, user, 'sheet_key');
+  return json({ ok: true, key: k });
+}
+async function feed(req, env) {
+  const u = new URL(req.url), k = u.searchParams.get('key') || '';
+  const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'sheet_key'").first();
+  if (!row || !k || await sha256(k) !== row.value) return fail('bad_key', 403);
+  const f = await sheetFeed(env);
+  return json(u.searchParams.get('v') === f.v ? { same: true, v: f.v } : f);
 }
 
 // Map pin from the site ("lat,lng"), kept only if it is a real point.
@@ -378,6 +426,12 @@ async function api(req, env, ctx, path) {
   if (path === '/api/orders' && m === 'GET') return listOrders(req, env);
   if ((r = path.match(/^\/api\/orders\/(\d+)$/)) && m === 'PUT') return updateOrder(req, env, user, +r[1]);
 
+  if (path === '/api/accounts' && m === 'GET') return json(await monthView(env, new URL(req.url).searchParams.get('month')));
+  if (path === '/api/entries' && m === 'POST') return saveEntry(req, env, user, 0);
+  if ((r = path.match(/^\/api\/entries\/(\d+)$/)) && m === 'PUT') return saveEntry(req, env, user, +r[1]);
+  if (path === '/api/sheet' && m === 'GET') { const x = Object.fromEntries((await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('sheet_key', 'sheet_url')").all()).results.map(r => [r.key, r.value])); return json({ linked: !!x.sheet_key, url: x.sheet_url || null }); }
+  if (path === '/api/sheet/key' && m === 'POST') return newSheetKey(env, user);
+
   if (path === '/api/log' && m === 'GET') return json({ log: (await env.DB.prepare('SELECT * FROM log ORDER BY id DESC LIMIT 200').all()).results });
 
   if (path === '/api/push' && m === 'POST') {
@@ -411,7 +465,8 @@ export default {
       // Mutating calls must come from the app's own pages.
       if (req.method !== 'GET' && req.headers.get('Origin') !== url.origin) res = fail('bad_origin', 403);
       else { try { res = await api(req, env, ctx, path); } catch (e) { console.log(e && e.stack || e); res = fail('server', 500); } }
-    } else if (path.startsWith('/m/')) res = await media(env, path.slice(3));
+    } else if (path === '/feed/accounts' && req.method === 'GET') { try { res = await feed(req, env); } catch (e) { console.log(e && e.stack || e); res = fail('server', 500); } }
+    else if (path.startsWith('/m/')) res = await media(env, path.slice(3));
     else res = serveStatic(req);
     const h = new Headers(res.headers);
     for (const [k, v] of Object.entries(SEC)) h.set(k, v);

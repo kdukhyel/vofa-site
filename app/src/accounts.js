@@ -1,0 +1,124 @@
+// Accounting: monthly income and expenses.
+// Order income = total of a finished order (pickup at «استلمه المندوب», delivery at «تم التسليم»),
+// without the 40 SAR delivery fee (Khalid, 14 Dec 2026), dated by the order's day.
+// Other income (tray filling, orders outside the site) and expenses are entries added by hand.
+import { DEL, GIFT } from './menu.js';
+
+export const CATS = {
+  out: { raw: 'مواد خام', pack: 'تغليف وعلب', delivery: 'توصيل', marketing: 'تسويق', tools: 'أدوات ومعدات', fees: 'رسوم واشتراكات', other: 'أخرى' },
+  in: { tray: 'تعبئة صواني', offsite: 'طلب خارج الموقع', other: 'أخرى' }
+};
+export const PAYS = { cash: 'نقداً', transfer: 'تحويل', card: 'بطاقة' };
+
+const riyadhDay = (t = Date.now()) => new Date(t + 3 * 36e5).toISOString().slice(0, 10);
+const FINISHED = "deleted = 0 AND (status = 'delivered' OR (method = 'pickup' AND status = 'picked_up'))";
+const FIN_O = "o.deleted = 0 AND (o.status = 'delivered' OR (o.method = 'pickup' AND o.status = 'picked_up'))";
+const DAY_O = "COALESCE(o.day, date((o.created_at / 1000) + 10800, 'unixepoch'))";
+const orderDay = o => o.day || riyadhDay(o.created_at);
+export const orderIncome = o => (o.total - (o.method === 'delivery' ? DEL : 0)) * 100; // halalas
+const prevMonth = m => { const [y, mo] = m.split('-').map(Number); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`; };
+
+async function finishedOrders(db, from, to) {
+  // the order's own day, or the day it came in when it has none
+  return (await db.prepare(`SELECT id, ref, name, method, total, gift, paid, pay, day, created_at, status FROM orders WHERE ${FINISHED}
+    AND COALESCE(day, date((created_at / 1000) + 10800, 'unixepoch')) BETWEEN ? AND ?`).bind(from, to).all()).results;
+}
+const range = m => [m + '-01', m + '-31'];
+
+async function totals(db, m) {
+  const [a, b] = range(m);
+  const os = await finishedOrders(db, a, b);
+  const es = (await db.prepare('SELECT kind, amount FROM entries WHERE deleted = 0 AND day BETWEEN ? AND ?').bind(a, b).all()).results;
+  const inc = os.reduce((s, o) => s + orderIncome(o), 0) + es.filter(e => e.kind === 'in').reduce((s, e) => s + e.amount, 0);
+  const out = es.filter(e => e.kind === 'out').reduce((s, e) => s + e.amount, 0);
+  return { income: inc, expense: out, net: inc - out };
+}
+
+export async function monthView(env, m) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m || '')) m = riyadhDay().slice(0, 7);
+  const db = env.DB, [a, b] = range(m);
+  const os = await finishedOrders(db, a, b);
+  const es = (await db.prepare('SELECT * FROM entries WHERE deleted = 0 AND day BETWEEN ? AND ? ORDER BY day DESC, id DESC').bind(a, b).all()).results;
+  // a join, not a list of ids: D1 takes at most 100 values per query
+  const lines = (await db.prepare(`SELECT l.order_id, l.item_id, l.qty, l.sum, COALESCE(i.name_ar, l.name) nm FROM order_lines l JOIN orders o ON o.id = l.order_id
+    LEFT JOIN items i ON i.id = l.item_id WHERE ${FIN_O} AND ${DAY_O} BETWEEN ? AND ?`).bind(a, b).all()).results;
+  const cur = { income: 0, expense: 0 };
+  os.forEach(o => cur.income += orderIncome(o));
+  es.forEach(e => e.kind === 'in' ? cur.income += e.amount : cur.expense += e.amount);
+  cur.net = cur.income - cur.expense;
+
+  // where the income came from: products, gift wrap, and income added by hand
+  const src = {};
+  const add = (k, v) => src[k] = (src[k] || 0) + v;
+  lines.forEach(l => add(l.nm, l.sum * 100));
+  os.filter(o => o.gift).forEach(() => add('تغليف هدايا', GIFT * 100));
+  es.filter(e => e.kind === 'in').forEach(e => add(CATS.in[e.cat] || e.cat, e.amount));
+  const outs = {};
+  es.filter(e => e.kind === 'out').forEach(e => outs[e.cat] = (outs[e.cat] || 0) + e.amount);
+
+  const list = [
+    ...os.map(o => ({ type: 'order', id: o.id, kind: 'in', day: orderDay(o), amount: orderIncome(o), title: `طلب ${o.name}`, ref: o.ref, paid: o.paid, pay: o.pay, at: o.created_at })),
+    ...es.map(e => ({ type: 'entry', id: e.id, kind: e.kind, day: e.day, amount: e.amount, cat: e.cat, title: e.note || (CATS[e.kind] || {})[e.cat] || '', note: e.note, pay: e.pay, ref: e.order_ref, by: e.user_name, at: e.created_at }))
+  ].sort((x, y) => y.day.localeCompare(x.day) || y.at - x.at);
+
+  // quick repeat: recent expenses and income added by hand, most used first
+  const rec = (await db.prepare(`SELECT kind, cat, note, amount, pay, COUNT(*) n, MAX(id) last FROM entries WHERE deleted = 0 AND note IS NOT NULL AND created_at > ?
+    GROUP BY kind, cat, note, amount ORDER BY n DESC, last DESC LIMIT 12`).bind(Date.now() - 120 * 864e5).all()).results;
+
+  const pm = prevMonth(m);
+  return {
+    month: m, today: riyadhDay(), ...cur, orders: os.length, entries_out: es.filter(e => e.kind === 'out').length, entries_in: es.filter(e => e.kind === 'in').length,
+    prev: { month: pm, ...(await totals(db, pm)) },
+    unpaid: os.filter(o => !o.paid).map(o => ({ id: o.id, ref: o.ref, name: o.name, amount: orderIncome(o) })),
+    by_out: Object.entries(outs).map(([k, v]) => ({ k, label: CATS.out[k] || k, v })).sort((x, y) => y.v - x.v),
+    by_in: Object.entries(src).map(([k, v]) => ({ label: k, v })).sort((x, y) => y.v - x.v),
+    list, recent: rec.map(r => ({ kind: r.kind, cat: r.cat, note: r.note, amount: r.amount, pay: r.pay })),
+    cats: CATS, pays: PAYS
+  };
+}
+
+// Checks a new or edited entry. Returns { ok, vals } or { error }.
+export function checkEntry(b, isNew) {
+  const v = {};
+  if (isNew || 'kind' in b) { if (!CATS[b.kind]) return { error: 'bad_kind' }; v.kind = b.kind; }
+  if (isNew || 'amount' in b) {
+    const n = Math.round(Number(b.amount) * 100);
+    if (!Number.isFinite(n) || n <= 0 || n > 1e9) return { error: 'bad_amount' };
+    v.amount = n;
+  }
+  if (isNew || 'day' in b) {
+    const d = String(b.day || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < '2024-01-01' || d > riyadhDay(Date.now() + 864e5)) return { error: 'bad_day' };
+    v.day = d;
+  }
+  if ('cat' in b || isNew) v.cat = String(b.cat || '');
+  if ('note' in b) v.note = String(b.note || '').trim().slice(0, 120) || null;
+  if ('pay' in b) { if (b.pay && !PAYS[b.pay]) return { error: 'bad_pay' }; v.pay = b.pay || null; }
+  if ('order_ref' in b) { const r = String(b.order_ref || '').trim().toUpperCase(); if (r && !/^V-\d{4}-\d{3}$/.test(r)) return { error: 'bad_ref' }; v.order_ref = r || null; }
+  return { ok: true, vals: v };
+}
+
+// Everything the Google Sheet shows, newest first. `v` lets the sheet skip a run when nothing changed.
+export async function sheetFeed(env) {
+  const db = env.DB;
+  const os = (await db.prepare(`SELECT id, ref, name, method, total, gift, paid, pay, day, created_at FROM orders WHERE ${FINISHED} ORDER BY COALESCE(day, '') DESC, created_at DESC`).all()).results;
+  const es = (await db.prepare('SELECT * FROM entries WHERE deleted = 0 ORDER BY day DESC, id DESC').all()).results;
+  const lines = (await db.prepare(`SELECT l.order_id, l.qty, l.sum, COALESCE(i.name_ar, l.name) nm FROM order_lines l JOIN orders o ON o.id = l.order_id LEFT JOIN items i ON i.id = l.item_id WHERE ${FIN_O}`).all()).results;
+  const ver = await db.prepare(`SELECT (SELECT COALESCE(MAX(updated_at), 0) FROM orders) + (SELECT COALESCE(MAX(updated_at), 0) FROM entries) + (SELECT COUNT(*) FROM entries) v`).first();
+  const sar = h => Math.round(h) / 100;
+  const income = [
+    ...os.map(o => ({ day: orderDay(o), type: 'طلب من الموقع', what: lines.filter(l => l.order_id === o.id).map(l => `${l.nm} ×${l.qty}`).join('، ') + (o.gift ? '، تغليف هدية' : ''), ref: o.ref, name: o.name, amount: sar(orderIncome(o)), pay: PAYS[o.pay] || '', paid: o.paid ? 'نعم' : 'لا' })),
+    ...es.filter(e => e.kind === 'in').map(e => ({ day: e.day, type: CATS.in[e.cat] || e.cat, what: e.note || '', ref: e.order_ref || '', name: '', amount: sar(e.amount), pay: PAYS[e.pay] || '', paid: 'نعم' }))
+  ].sort((x, y) => y.day.localeCompare(x.day));
+  const expenses = es.filter(e => e.kind === 'out').map(e => ({ day: e.day, type: CATS.out[e.cat] || e.cat, what: e.note || '', amount: sar(e.amount), pay: PAYS[e.pay] || '', by: e.user_name || '' }));
+  const months = {};
+  const M = d => (months[d.slice(0, 7)] = months[d.slice(0, 7)] || { income: 0, expense: 0, orders: 0, items: {} });
+  os.forEach(o => { const x = M(orderDay(o)); x.income += orderIncome(o); x.orders++; });
+  lines.forEach(l => { const o = os.find(z => z.id === l.order_id); if (!o) return; const it = M(orderDay(o)).items; it[l.nm] = it[l.nm] || { qty: 0, amount: 0 }; it[l.nm].qty += l.qty; it[l.nm].amount += l.sum; });
+  es.forEach(e => { const x = M(e.day); e.kind === 'in' ? x.income += e.amount : x.expense += e.amount; });
+  return {
+    v: String(ver.v), updated: new Date().toISOString(), income, expenses,
+    months: Object.entries(months).sort((a, b) => b[0].localeCompare(a[0])).map(([m, x]) => ({ month: m, income: sar(x.income), expense: sar(x.expense), net: sar(x.income - x.expense), orders: x.orders,
+      items: Object.entries(x.items).map(([n, y]) => ({ name: n, qty: y.qty, amount: y.amount })).sort((a, b) => b.amount - a.amount) }))
+  };
+}
