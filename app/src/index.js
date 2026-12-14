@@ -518,7 +518,7 @@ async function api(req, env, ctx, path) {
   if (path === '/api/sheet' && m === 'GET') { const x = Object.fromEntries((await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('sheet_key', 'sheet_url')").all()).results.map(r => [r.key, r.value])); return json({ linked: !!x.sheet_key, url: x.sheet_url || null }); }
   if (path === '/api/sheet/key' && m === 'POST') return newSheetKey(env, user);
 
-  // posting page «إنشر»
+  // posting page «أنشر»
   if (path === '/api/posting' && m === 'GET') return json(await P.postingView(env));
   if (path === '/api/media' && m === 'PUT') return P.putMedia(req, env);
   if (path === '/api/media/start' && m === 'POST') return P.startUpload(req, env);

@@ -304,7 +304,7 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
     <div class="wrap" id="aBody"><div class="empty"><span class="spin"></span></div></div>
   </section>
   <section id="vPost" hidden>
-    <header class="head"><div class="row"><h2>إنشر</h2><svg class="mini" viewBox="0 0 271.12 259.14" aria-hidden="true"><use href="#vlogo"/></svg></div></header>
+    <header class="head"><div class="row"><h2>أنشر</h2><svg class="mini" viewBox="0 0 271.12 259.14" aria-hidden="true"><use href="#vlogo"/></svg></div></header>
     <div class="wrap" id="pBody"><div class="empty"><span class="spin"></span></div></div>
   </section>
   <section id="vMe" hidden>
@@ -314,7 +314,7 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
   <nav class="tabs" role="tablist">
     <button type="button" role="tab" data-v="vHome" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11a7 7 0 0 1 14 0v10M3 21h18"/></svg>الرئيسية</button>
     <button type="button" role="tab" data-v="vOrders" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>الطلبات<span class="dot" id="oDot" hidden></span></button>
-    <button type="button" role="tab" data-v="vPost" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 21V11a6 6 0 0 1 12 0v10zM12 12v5M9.5 14.5h5"/></svg>إنشر</button>
+    <button type="button" role="tab" data-v="vPost" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 21V11a6 6 0 0 1 12 0v10zM12 12v5M9.5 14.5h5"/></svg>أنشر</button>
     <button type="button" role="tab" data-v="vAcc" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-6M21 20H3"/></svg>الحسابات</button>
     <button type="button" role="tab" data-v="vStore" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2"/></svg>المتجر</button>
   </nav>
@@ -514,7 +514,7 @@ async function openPostItem(id) {
   if (window.VofaPost && window.VofaPost.open) window.VofaPost.open(id);
 }
 
-// ---------- posting page «إنشر» (its code is in /post.js, loaded the first time the tab opens) ----------
+// ---------- posting page «أنشر» (its code is in /post.js, loaded the first time the tab opens) ----------
 let postLoading = null;
 function loadPost() {
   if (window.VofaPost) return window.VofaPost.refresh();

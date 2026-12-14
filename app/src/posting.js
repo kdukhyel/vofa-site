@@ -1,4 +1,4 @@
-// Posting page «إنشر»: media storage (R2), the schedule, published posts, reviews,
+// Posting page «أنشر»: media storage (R2), the schedule, published posts, reviews,
 // AI help (Cloudflare Workers AI, free daily allowance) and the scheduled publisher.
 import { b64u } from './push.js';
 

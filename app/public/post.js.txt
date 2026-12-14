@@ -1,4 +1,4 @@
-// Vofa team app: the posting page «إنشر» (blueprint: Vofa posting page, 14 Dec 2026).
+// Vofa team app: the posting page «أنشر» (blueprint: Vofa posting page, 14 Dec 2026).
 // Loaded by index.html the first time the tab opens. Drawing and editing follow the approved prototype.
 (() => {
 'use strict';
@@ -82,7 +82,7 @@ const css = `
 .nx{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.nx:last-child{border-bottom:0}
 .nx .n{flex:1}.nx .n small{display:block;color:var(--soft);font-size:13px}.pfan{width:26px;height:30px;color:var(--olive);flex:none}
 .ptg{background:var(--olive);color:var(--cream);border-radius:99px;padding:1px 10px;font-size:13px;flex:none}
-.ptg.gold{background:var(--gold);color:var(--brown)}.ptg.line{background:none;border:1.5px solid var(--line);color:var(--soft)}
+.ptg.gold{background:var(--gold);color:var(--brown)}.ptg.tb{background:var(--brown);color:var(--cream)}.ptg.tc{background:var(--cream);color:var(--brown);border:1.5px solid var(--line)}.ptg.line{background:none;border:1.5px solid var(--line);color:var(--soft)}
 .qi{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.qi:last-child{border-bottom:0}
 .qi .thb{background:none;border:0;padding:0;flex:none;cursor:zoom-in;border-radius:8px}
 .pov.view .box{max-width:560px}.pov .vw{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;-webkit-overflow-scrolling:touch}.pov .vw>div{flex:0 0 100%;scroll-snap-align:center}.pov.view img,.pov.view video{max-height:78vh}
@@ -220,8 +220,8 @@ function renderMain() {
   const exp = chainTone();
   const lastPost = data.posts[0];
   body.innerHTML = `
-    <div class="pacts"><button type="button" class="btn wide" id="pNew">إنشر</button><button type="button" class="btn olive wide" id="pRevBtn">نشر رأي</button><label class="btn ghost wide" for="pMany">جدولة عدة صور</label><input type="file" id="pMany" accept="image/*" multiple hidden></div>
-    <details class="card pdd" id="pNext"><summary>وش أنزّل <small>${exp ? 'اللون التالي: ' + TS[exp] : ''}</small></summary><div class="in2" id="nxList"></div></details>
+    <div class="pacts"><button type="button" class="btn wide" id="pNew">أنشر</button><button type="button" class="btn olive wide" id="pRevBtn">نشر رأي</button><label class="btn ghost wide" for="pMany">جدولة عدة صور</label><input type="file" id="pMany" accept="image/*" multiple hidden></div>
+    <details class="card pdd" id="pNext"><summary>وش أنزّل <small>${exp ? `اللون التالي <span class="ptg t${exp}">${TS[exp]}</span>` : ''}</small></summary><div class="in2" id="nxList"></div></details>
     <h3 class="sec">المجدول</h3>
     <div class="card" id="qList"></div>
     <h3 class="sec">المواسم</h3>
@@ -238,7 +238,7 @@ function renderNext() {
   const list = Object.keys(MENUN).map(k => { const d = days(k); return { k, d, score: (d == null ? 60 : d) + (k === 'dates' ? 7 : 0) }; }).sort((a, b) => b.score - a.score);
   const exp = chainTone();
   const lp = data.posts[0];
-  $('nxList').innerHTML = `<div class="nx"><span class="n">اللون اللي عليه الدور</span><span class="ptg">${exp ? TS[exp] : 'أي لون'}</span></div>` +
+  $('nxList').innerHTML = `<div class="nx"><span class="n">اللون اللي عليه الدور</span><span class="ptg${exp ? ' t' + exp : ''}">${exp ? TS[exp] : 'أي لون'}</span></div>` +
     list.map((x, i) => `<div class="nx">${fanSvg}<div class="n">${esc(MENUN[x.k])}<small>${x.k === 'dates' ? 'الأكثر طلبًا · ' : ''}${x.d == null || x.d > 30 ? 'ما نزل في آخر 30 يوم' : x.d === 0 ? 'نزل اليوم' : 'آخر مرة قبل ' + `<span class="num">${x.d}</span>` + (x.d === 1 ? ' يوم' : x.d === 2 ? ' يوم' : ' أيام')}</small></div>${i === 0 ? '<span class="ptg gold">التالي</span>' : ''}<button type="button" class="btn ghost small" data-go="${x.k}">ابدأ</button></div>`).join('') +
     (lp ? `<div class="nx"><div class="n"><small>آخر منشور مسجّل: ${KN[lp.kind]}${lp.tone ? ' · ' + TS[lp.tone] : ''}، ${esc(fmtAt(lp.ts))}</small></div><button type="button" class="btn ghost small" data-delpost="${lp.id}">حذف</button></div>` : '');
   $('nxList').querySelectorAll('[data-go]').forEach(b => b.onclick = () => openEditor({ mode: 'post', note: 'اختر صورة ' + MENUN[b.dataset.go] + '.' }));
@@ -269,7 +269,7 @@ function renderQueue() {
         <small>${KN[s.kind] || ''}${s.tone ? ' · ' + TS[s.tone] : ['post', 'carousel', 'reel'].includes(s.kind) ? ' · مميز' : ''}</small>
         ${s.caption ? `<span class="c">${esc(String(s.caption).split('\n')[0])}</span>` : ''}
         <span class="tags">${s.status === 'due' || (s.status === 'scheduled' && s.publish_at <= Date.now()) ? '<span class="ptg gold">حان وقته</span>' : ''}${s.status === 'failed' ? '<span class="ptg gold">ما انشر</span>' : ''}${clash.has(s.id) ? '<span class="ptg line">نفس لون اللي قبله</span>' : ''}</span></button>
-      <span class="b"><button type="button" class="btn small" data-pub="${s.id}">إنشر الآن</button><button type="button" class="btn olive small" data-edit="${s.id}">تعديل</button><button type="button" class="btn ghost small" data-del="${s.id}">حذف</button></span></div>`).join('')
+      <span class="b"><button type="button" class="btn small" data-pub="${s.id}">أنشر الآن</button><button type="button" class="btn olive small" data-edit="${s.id}">تعديل</button><button type="button" class="btn ghost small" data-del="${s.id}">حذف</button></span></div>`).join('')
     : '<p class="hint" style="padding:6px 0">ما فيه منشورات مجدولة. ڤوفا ينزّل منشور كل يومين إلى ثلاثة.</p>') +
     (!data.ig ? '<p class="hint" style="margin-top:8px">النشر التلقائي يحتاج ربط إنستغرام بالتطبيق. لين ذاك يوصلك تنبيه وقت المنشور، وتنشره من هنا بضغطة.</p>' : data.igName === null ? '<p class="hint" style="margin-top:8px">مفتاح إنستغرام موجود بس ما قدرت أوصل للحساب. تأكد من المفتاح.</p>' : `<p class="hint" style="margin-top:8px">مربوط بإنستغرام${data.igName ? ' <span class="ltr">@' + esc(data.igName) + '</span>' : ''}: المجدول ينزل في وقته تلقائيًا.</p>`);
   // «تعديل» (Khalid, 14 Dec 2026) and a tap on the post: the full editor (photo, framing, caption, date); ready-made posts without originals (Ramadan rows) change their time
@@ -305,8 +305,8 @@ function renderSeasons() {
 
 // ---------- editor DOM ----------
 function buildEditor() {
-  const s = document.createElement('section'); s.className = 'sheet pe'; s.id = 'pEd'; s.hidden = true; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', 'إنشر');
-  s.innerHTML = `<header class="head"><div class="row"><button type="button" class="back" id="edBack">العودة</button><h2 style="font-size:19px" id="edTitle">إنشر</h2><span style="width:70px"></span></div></header>
+  const s = document.createElement('section'); s.className = 'sheet pe'; s.id = 'pEd'; s.hidden = true; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', 'أنشر');
+  s.innerHTML = `<header class="head"><div class="row"><button type="button" class="back" id="edBack">العودة</button><h2 style="font-size:19px" id="edTitle">أنشر</h2><span style="width:70px"></span></div></header>
   <div class="wrap">
     <div class="seg3" id="mTabs"><button type="button" data-m="post">صورة</button><button type="button" data-m="reel">فيديو</button><button type="button" data-m="story">ستوري</button></div>
     <div class="seg3" id="tplRow" hidden></div>
@@ -365,7 +365,7 @@ function buildEditor() {
       <button type="button" class="btn ghost" id="gridBtn">معاينة الشبكة</button>
       <button type="button" class="btn ghost" id="save">حفظ الصورة</button>
       <button type="button" class="btn olive" id="schedBtn">جدولة</button>
-      <button type="button" class="btn" id="pubBtn">إنشر الآن</button>
+      <button type="button" class="btn" id="pubBtn">أنشر الآن</button>
     </div>
     <p class="pnote" id="note"></p>
   </div>`;
@@ -503,9 +503,9 @@ function setMode(m) {
   $('gridLbl').textContent = m === 'story' ? 'معاينة الأجزاء اللي يغطيها إنستغرام' : 'معاينة قصّ الشبكة في الحساب';
   bgL = null;
   $('save').textContent = isV() ? 'احفظ المقطع' : 'حفظ الصورة';
-  $('pubBtn').textContent = R ? 'إنشر' : 'إنشر الآن'; $('pubBtn').classList.toggle('full', R || m === 'story');
+  $('pubBtn').textContent = R ? 'أنشر' : 'أنشر الآن'; $('pubBtn').classList.toggle('full', R || m === 'story');
   $('schedBtn').textContent = editing ? 'حفظ التعديل' : 'جدولة';
-  $('edTitle').textContent = R ? 'نشر رأي' : editing ? 'منشور مجدول' : 'إنشر';
+  $('edTitle').textContent = R ? 'نشر رأي' : editing ? 'منشور مجدول' : 'أنشر';
   if (isV()) { if (vid.src) vid.play().catch(() => {}); } else vid.pause();
   markExpected();
   if (!restoring) reset(); else draw();
@@ -1125,7 +1125,7 @@ function afterPublish() { closeEditor(); refresh(); }
 async function publishScheduled(s) {
   if (!s) return;
   if (data.ig && (s.out_keys || []).length) {
-    if (!await ask('إنشر الحين؟', `${KN[s.kind]}${s.tone ? ' · ' + TS[s.tone] : ''}`, 'إنشر')) return;
+    if (!await ask('أنشر الحين؟', `${KN[s.kind]}${s.tone ? ' · ' + TS[s.tone] : ''}`, 'أنشر')) return;
     try { await api('/api/schedule/' + s.id + '/publish', { method: 'POST' }); toast('انشر في إنستغرام'); refresh(); } catch (e) { toast(perr(e)); }
     return;
   }
