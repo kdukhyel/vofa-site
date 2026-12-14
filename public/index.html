@@ -863,7 +863,7 @@ body.has-bar{padding-bottom:76px}
   let ref = '', refAsk = null;
   function getRef() {
     if (ref || refAsk) return;
-    refAsk = fetch('/api/ref', { method: 'POST' }).then(r => r.ok ? r.json() : null).then(j => { if (j && /^\d+$/.test(j.ref) && !ref) { ref = j.ref; buildLink(); } }).catch(() => {}).finally(() => { refAsk = null; });
+    refAsk = fetch('/api/ref', { method: 'POST' }).then(r => r.ok ? r.json() : null).then(j => { if (j && /^V-\d+$/.test(j.ref) && !ref) { ref = j.ref; buildLink(); } }).catch(() => {}).finally(() => { refAsk = null; });
   }
   function compose(L, dl, t) {
     const A = !EN(), S = A ? ' ر.س' : ' SAR', out = [];
@@ -1087,7 +1087,7 @@ body.has-bar{padding-bottom:76px}
   // unfinished order details come back for 24 hours (A8)
   function saveDraft() { try { localStorage.setItem('vofa-draft', JSON.stringify({ t: Date.now(), ref, ful: ful(), date: date.value, tod: (document.querySelector('input[name=tod]:checked') || {}).value || '', tray: $('trayOpt').checked, gift: giftOn(), sf: $('sendFor').checked, gm: $('giftMsg').value, rn: $('rcpName').value, rp: $('rcpPhone').value, note: $('note').value })); } catch (e) {} }
   function loadDraft() { try { const d = JSON.parse(localStorage.getItem('vofa-draft') || 'null'); if (!d || Date.now() - d.t > 864e5) return;
-    ref = /^\d+$/.test(d.ref || '') ? d.ref : ''; // drafts from before the simple numbers get a new one const f = document.querySelector(`input[name=ful][value="${d.ful}"]`); if (f) { f.checked = true; $('addrBox').hidden = d.ful !== 'delivery'; $('pickupInfo').hidden = d.ful === 'delivery'; }
+    ref = /^(V-)?\d+$/.test(d.ref || '') ? (d.ref[0] === 'V' ? d.ref : 'V-' + d.ref) : ''; // drafts from before the simple numbers get a new one; bare 101 becomes V-101 const f = document.querySelector(`input[name=ful][value="${d.ful}"]`); if (f) { f.checked = true; $('addrBox').hidden = d.ful !== 'delivery'; $('pickupInfo').hidden = d.ful === 'delivery'; }
     if (d.date && d.date >= date.min) date.value = d.date; const r = d.tod && [...document.querySelectorAll('input[name=tod]')].find(x => x.value === d.tod); if (r) r.checked = true;
     $('trayOpt').checked = !!d.tray; $('trayNote').hidden = !d.tray; $('giftOpt').checked = !!d.gift; $('giftBox').hidden = !d.gift; $('sendFor').checked = !!d.sf; $('giftMsg').value = d.gm || ''; $('giftCnt').textContent = $('giftMsg').value.length; $('rcpName').value = d.rn || ''; $('rcpPhone').value = d.rp || ''; $('note').value = d.note || ''; } catch (e) {} }
   loadDraft();

@@ -401,12 +401,12 @@ const normLoc = v => { const m = String(v || '').match(/^\s*(-?\d{1,2}(?:\.\d+)?
 // Saudi short national address: 4 letters + 4 digits (e.g. RRRD2929).
 const normNaddr = v => { const x = String(v || '').toUpperCase().replace(/[\s-]/g, ''); return /^[A-Z]{4}\d{4}$/.test(x) ? x : null; };
 
-// Order numbers (Khalid, 14 Dec 2026): plain counting numbers, 101, 102, 103 …, shared by site and WhatsApp orders.
+// Order numbers (Khalid, 14 Dec 2026): V-101, V-102, V-103 …, one count shared by site and WhatsApp orders.
 export async function nextRef(env) {
   const r = await env.DB.prepare("UPDATE settings SET value = CAST(value AS INTEGER) + 1 WHERE key = 'order_seq' RETURNING value").first();
-  if (r) return String(r.value);
+  if (r) return 'V-' + r.value;
   await env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('order_seq', '101')").run();
-  return '101';
+  return 'V-101';
 }
 const OLD_REF = /^V-\d{4}-\d{3}$/; // the earlier format, still accepted from pages opened before the change
 
@@ -417,7 +417,9 @@ export async function saveOrder(env, p, ipHash) {
   if (ref && !OLD_REF.test(ref)) {
     // a number the site got from /api/ref; never one that hasn't been handed out yet
     const seq = await env.DB.prepare("SELECT value FROM settings WHERE key = 'order_seq'").first();
-    if (!/^\d{1,7}$/.test(ref) || +ref > +(seq && seq.value || 0)) ref = '';
+    // pages opened before the V- prefix still send the bare number (101): it becomes V-101
+    const m = ref.match(/^(?:V-)?(\d{1,7})$/i);
+    ref = m && +m[1] <= +(seq && seq.value || 0) ? 'V-' + +m[1] : '';
   }
   const name = str(p.name, 80), phone = normPhone(str(p.phone, 30)), method = p.method === 'delivery' ? 'delivery' : 'pickup';
   if (!name || !/^05\d{8}$/.test(phone)) return { error: 'bad_customer' };
