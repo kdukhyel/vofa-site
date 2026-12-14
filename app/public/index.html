@@ -462,20 +462,19 @@ function fillOrder(s, o) {
   rows.push(['وصل', esc(when(o.created_at))], ['لغة الطلب', o.lang === 'en' ? 'الإنجليزية' : 'العربية']);
   s.querySelector('.ob').innerHTML = `
     ${o.deleted ? '<p class="err">هذا الطلب محذوف.</p>' : !o.confirmed ? '<p class="err">بانتظار التأكيد: تأكد أن العميل أرسل الطلب على واتساب، ثم اضغط «تأكيد الطلب».</p>' : ''}
+    ${o.deleted ? '' : `<h3 class="sec">الحالة</h3>
+    <div class="steps">${STAT.map(([k, l], i) => `<button type="button" data-st="${k}" class="${i < si ? 'done' : i === si ? 'cur' : ''}" aria-pressed="${i === si}"><span class="b">${i < si ? '✓' : i + 1}</span>${l}</button>`).join('')}</div>
+    ${o.phone ? msgSection(o) : ''}
+    <h3 class="sec">الدفع</h3>
+    <label class="card sw"><span class="t">مدفوع<small>${o.paid ? 'تم الدفع' : 'لم يُدفع بعد'}</small></span><input type="checkbox" data-act="paid" ${o.paid ? 'checked' : ''}></label>`}
     <h3 class="sec">الأصناف</h3>
     <div class="card"><ul class="lines">${o.lines.map(l => `<li><span>${l.size_id === 'k' ? `${esc(l.name)} · ${N(l.qty)} كيلو × ${N(l.unit)}` : `${N(l.qty)} × ${esc(l.name)}`}</span><span class="sub">${SAR(l.sum)}</span></li>`).join('')}
       ${o.gift ? `<li><span>تغليف هدية مع بطاقة</span><span class="sub">${SAR(15)}</span></li>` : ''}${dl ? `<li><span>التوصيل داخل الرياض</span><span class="sub">${SAR(40)}</span></li>` : ''}</ul>
       <div class="sumrow"><span>المجموع</span><span>${SAR(o.total)}</span></div>
       ${o.client_total != null && o.client_total !== o.total ? `<p class="hint" style="margin-top:8px">المبلغ في رسالة العميل ${SAR(o.client_total)}. راجعه معه.</p>` : ''}</div>
     <h3 class="sec">التفاصيل</h3>
-    <div class="card"><dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
-      ${o.phone ? `<div class="acts" style="margin-top:14px"><a class="btn olive small" href="${waLink(o.phone)}" target="_blank" rel="noopener">واتساب العميل</a><a class="btn line small" href="tel:${esc(o.phone)}">اتصال</a></div>` : ''}</div>
-    ${!o.deleted && o.phone ? msgSection(o) : ''}
+    <div class="card"><dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>
     ${o.deleted ? `<div class="acts" style="margin-top:22px"><button type="button" class="btn olive" data-act="restore">استرجاع الطلب</button></div>` : `
-    <h3 class="sec">الحالة</h3>
-    <div class="steps">${STAT.map(([k, l], i) => `<button type="button" data-st="${k}" class="${i < si ? 'done' : i === si ? 'cur' : ''}" aria-pressed="${i === si}"><span class="b">${i < si ? '✓' : i + 1}</span>${l}</button>`).join('')}</div>
-    <h3 class="sec">الدفع</h3>
-    <label class="card sw"><span class="t">مدفوع<small>${o.paid ? 'تم الدفع' : 'لم يُدفع بعد'}</small></span><input type="checkbox" data-act="paid" ${o.paid ? 'checked' : ''}></label>
     <div class="acts" style="margin-top:22px">${o.confirmed ? '' : '<button type="button" class="btn olive" data-act="confirm">تأكيد الطلب</button>'}<button type="button" class="btn ghost" data-act="delete">حذف الطلب</button></div>`}`;
   if (!s.wired) { s.wired = true; s.addEventListener('click', e => orderAct(s, e)); s.addEventListener('change', e => { if (e.target.dataset.act === 'paid') setOrder(+s.dataset.order, { paid: e.target.checked }); }); }
 }
@@ -527,13 +526,17 @@ function fillTpl(text, o, lang) {
     .filter(l => l != null).join('\n');
 }
 const MSG_BTN = { pickup_new: 'تم استلام الطلب وقيد التحضير', delivery_new: 'تم استلام الطلب وقيد التحضير', pickup_ready: 'الطلب جاهز وبانتظار المندوب', pickup_picked: 'تم التسليم للمندوب', delivery_picked: 'الطلب في الطريق', delivery_done: 'تم التوصيل' };
+// The message for the order's current status (new and «قيد التحضير» share the «received» message).
+const MSG_FOR = { pickup: { new: 'pickup_new', preparing: 'pickup_new', ready: 'pickup_ready', picked_up: 'pickup_picked', delivered: 'pickup_picked' },
+  delivery: { new: 'delivery_new', preparing: 'delivery_new', picked_up: 'delivery_picked', delivered: 'delivery_done' } };
 function msgSection(o) {
-  const L = tpls.filter(t => t.method === o.method && t.status); if (!L.length) return '';
-  const wa = t => waLink(o.phone) + '?text=' + encodeURIComponent(fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang));
-  return `<h3 class="sec">رسائل العميل</h3>
-    <div class="card list">${L.map(t => `<a class="btn ${t.status === o.status ? 'olive' : 'line'} wide" href="${esc(wa(t))}" target="_blank" rel="noopener" data-msg="${t.key}">${MSG_BTN[t.key] || esc(t.label)}</a>`).join('')}
-      ${o.method === 'delivery' && tplOf('driver') ? '<button type="button" class="btn ghost wide" data-act="driver">نسخ معلومات التوصيل للمندوب</button>' : ''}
-      <p class="hint">تفتح محادثة العميل والرسالة مكتوبة${o.lang === 'en' ? ' بالإنجليزي' : ''}، وأنت تضغط إرسال. رسالة «تم استلام الطلب» تحوّل الطلب إلى «قيد التحضير».</p></div>`;
+  const t = tplOf((MSG_FOR[o.method] || {})[o.status]), drv = o.method === 'delivery' && tplOf('driver');
+  if (!t && !drv) return '';
+  const wa = waLink(o.phone) + '?text=' + encodeURIComponent(t ? fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang) : '');
+  return `<h3 class="sec">رسالة للعميل</h3>
+    <div class="card list">${t ? `<a class="btn olive wide" href="${esc(wa)}" target="_blank" rel="noopener" data-msg="${t.key}">${MSG_BTN[t.key] || esc(t.label)}</a>` : '<p class="hint">لا توجد رسالة للعميل في هذه الحالة.</p>'}
+      ${drv ? '<button type="button" class="btn ghost wide" data-act="driver">نسخ معلومات التوصيل للمندوب</button>' : ''}
+      ${t ? `<p class="hint">تفتح محادثة العميل والرسالة مكتوبة${o.lang === 'en' ? ' بالإنجليزي' : ''}، وأنت تضغط إرسال.${o.status === 'new' && t.key.endsWith('_new') ? ' ويتحوّل الطلب إلى «قيد التحضير».' : ''}</p>` : ''}</div>`;
 }
 async function copyText(t, done) {
   try { await navigator.clipboard.writeText(t); }
