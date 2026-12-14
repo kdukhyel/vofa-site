@@ -107,10 +107,10 @@ export async function sheetFeed(env) {
   const ver = await db.prepare(`SELECT (SELECT COALESCE(MAX(updated_at), 0) FROM orders) + (SELECT COALESCE(MAX(updated_at), 0) FROM entries) + (SELECT COUNT(*) FROM entries) v`).first();
   const sar = h => Math.round(h) / 100;
   const income = [
-    ...os.map(o => ({ day: orderDay(o), type: 'طلب من الموقع', what: lines.filter(l => l.order_id === o.id).map(l => `${l.nm} ×${l.qty}`).join('، ') + (o.gift ? '، تغليف هدية' : ''), ref: o.ref, name: o.name, amount: sar(orderIncome(o)), pay: PAYS[o.pay] || '', paid: o.paid ? 'نعم' : 'لا' })),
-    ...es.filter(e => e.kind === 'in').map(e => ({ day: e.day, type: CATS.in[e.cat] || e.cat, what: e.note || '', ref: e.order_ref || '', name: '', amount: sar(e.amount), pay: PAYS[e.pay] || '', paid: 'نعم' }))
+    ...os.map(o => ({ day: orderDay(o), type: 'طلب من الموقع', what: lines.filter(l => l.order_id === o.id).map(l => `${l.nm} ×${l.qty}`).join('، ') + (o.gift ? '، تغليف هدية' : ''), ref: o.ref, name: o.name, amount: sar(orderIncome(o)), paid: o.paid ? 'نعم' : 'لا' })),
+    ...es.filter(e => e.kind === 'in').map(e => ({ day: e.day, type: CATS.in[e.cat] || e.cat, what: e.note || '', ref: e.order_ref || '', name: '', amount: sar(e.amount), paid: 'نعم' }))
   ].sort((x, y) => y.day.localeCompare(x.day));
-  const expenses = es.filter(e => e.kind === 'out').map(e => ({ day: e.day, type: CATS.out[e.cat] || e.cat, what: e.note || '', amount: sar(e.amount), pay: PAYS[e.pay] || '', by: e.user_name || '' }));
+  const expenses = es.filter(e => e.kind === 'out').map(e => ({ day: e.day, type: CATS.out[e.cat] || e.cat, what: e.note || '', amount: sar(e.amount), by: e.user_name || '' }));
   const months = {};
   const M = d => (months[d.slice(0, 7)] = months[d.slice(0, 7)] || { income: 0, expense: 0, orders: 0, items: {} });
   os.forEach(o => { const x = M(orderDay(o)); x.income += orderIncome(o); x.orders++; });

@@ -1,5 +1,5 @@
 // Ready-made WhatsApp messages the team opens from an order (wording approved by Khalid, 14 Dec 2026).
-// The team can edit them in the app («الحساب» → «رسائل العملاء»); saved copies live in settings as tpl:<key>.
+// The team can edit them in the app («الإعدادات» → «رسائل العملاء»); saved copies live in settings as tpl:<key>.
 // Words in [brackets] are filled in from the order; a line whose bracket word has no value is left out.
 export const TEMPLATES = [
   { key: 'pickup_new', method: 'pickup', status: 'new', label: 'استلام: تم استلام الطلب وهو قيد التحضير',

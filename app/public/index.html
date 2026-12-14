@@ -67,7 +67,7 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .head h2{margin:0;font-size:22px;font-weight:400}
 .head .mini{width:auto;height:40px;color:var(--brown);overflow:visible}
 .wrap{max-width:900px;margin:0 auto;padding:14px 16px}
-.tabs{position:fixed;inset-inline:0;bottom:0;z-index:6;background:var(--brown);color:var(--cream);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:var(--safe-b)}
+.tabs{position:fixed;inset-inline:0;bottom:0;z-index:6;background:var(--brown);color:var(--cream);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:var(--safe-b)}
 .tabs button{background:none;border:0;color:inherit;min-height:var(--tab);display:grid;place-items:center;gap:0;padding:6px 0;cursor:pointer;font-size:14px;opacity:.75}
 .tabs button svg{width:24px;height:24px}
 .tabs button[aria-selected=true]{color:var(--gold);opacity:1}
@@ -186,6 +186,7 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 
 /* home */
 .hdate{font-size:17px!important;color:var(--soft)}
+.gear{display:grid;place-items:center;width:44px;height:44px;margin-inline-end:-8px;background:none;border:0;border-radius:99px;color:var(--brown);cursor:pointer}.gear svg{width:24px;height:24px}
 .today{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 6px}
 .today button{border:1.5px solid var(--line);border-radius:14px;padding:8px 6px;text-align:center;font-size:14px;color:var(--soft);background:transparent;cursor:pointer}
 .today b{display:block;font:400 26px/1.2 Regina,sans-serif;color:var(--brown)}
@@ -195,7 +196,6 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .next{display:flex;gap:8px;flex-wrap:wrap}.next .btn{flex:1 1 100%;min-height:48px;white-space:normal;text-align:center}
 .next .btn.ghost{min-height:42px;font-size:15px}
 /* accounting */
-.tabs button{font-size:13px}
 .mon{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px}
 .mon button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:none;color:var(--brown);display:grid;place-items:center;cursor:pointer;padding:0}
 .mon button svg{width:20px;height:20px}.mon button:disabled{opacity:.3}
@@ -242,7 +242,7 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 <!-- app -->
 <div class="app" id="app" hidden>
   <section id="vHome">
-    <header class="head"><div class="row"><svg class="mini" viewBox="0 0 271.12 259.14" aria-label="ڤوفا"><use href="#vlogo"/></svg><h2 class="hdate" id="hDate"></h2></div></header>
+    <header class="head"><div class="row"><svg class="mini" viewBox="0 0 271.12 259.14" aria-label="ڤوفا"><use href="#vlogo"/></svg><h2 class="hdate" id="hDate"></h2><button type="button" class="gear" id="hGear" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
     <div class="wrap">
       <div class="today" id="hToday"></div>
       <h3 class="sec">الخطوة التالية</h3>
@@ -270,7 +270,7 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
     <div class="wrap" id="aBody"><div class="empty"><span class="spin"></span></div></div>
   </section>
   <section id="vMe" hidden>
-    <header class="head"><div class="row"><h2>الحساب</h2></div></header>
+    <header class="head"><div class="row"><button type="button" class="back" id="meBack">العودة</button><h2 style="font-size:19px">الإعدادات</h2><span style="width:70px"></span></div></header>
     <div class="wrap" id="meBody"></div>
   </section>
   <nav class="tabs" role="tablist">
@@ -278,7 +278,6 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
     <button type="button" role="tab" data-v="vOrders" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>الطلبات<span class="dot" id="oDot" hidden></span></button>
     <button type="button" role="tab" data-v="vStore" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2"/></svg>المتجر</button>
     <button type="button" role="tab" data-v="vAcc" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-6M21 20H3"/></svg>الحسابات</button>
-    <button type="button" role="tab" data-v="vMe" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>الحساب</button>
   </nav>
 </div>
 
@@ -401,7 +400,9 @@ async function start(afterCode) {
   loadOrders(); loadStore(); loadTpls(); startPoll(); registerSW();
   if (afterCode && !me.passkeys && hasPK()) offerFaceId();
 }
+let lastTab = 'vHome';
 function show(v) {
+  if (v !== 'vMe') lastTab = v;
   ['vHome', 'vOrders', 'vStore', 'vAcc', 'vMe'].forEach(id => $(id).hidden = id !== v);
   if (v === 'vAcc') loadAcc();
   if (v === 'vHome') renderHome();
@@ -410,6 +411,8 @@ function show(v) {
   window.scrollTo(0, 0);
 }
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) show(b.dataset.v); });
+$('hGear').addEventListener('click', () => show('vMe'));
+$('meBack').addEventListener('click', () => show(lastTab));
 
 // sheets: full-screen panels with «العودة»
 function openSheet(title, body, opts = {}) {
@@ -522,7 +525,6 @@ function fillOrder(s, o) {
       ${o.client_total != null && o.client_total !== o.total ? `<p class="hint" style="margin-top:8px">المبلغ في رسالة العميل ${SAR(o.client_total)}. راجعه معه.</p>` : ''}</div>
     ${o.deleted ? '' : `<h3 class="sec">الدفع</h3>
     <label class="card sw"><span class="t">مدفوع<small>${o.paid ? 'تم الدفع' : 'لم يُدفع بعد'}</small></span><input type="checkbox" data-act="paid" ${o.paid ? 'checked' : ''}></label>
-    <div class="chips" style="flex-wrap:wrap;margin-top:8px" aria-label="طريقة الدفع">${[['cash', 'نقداً'], ['transfer', 'تحويل'], ['card', 'بطاقة']].map(([k, l]) => `<button type="button" class="chip" data-pay="${k}" aria-pressed="${o.pay === k}">${l}</button>`).join('')}</div>
     <h3 class="sec">الحالة</h3>
     <div class="steps">${ST.map(([k, l], i) => `<button type="button" data-st="${k}" class="${i < si ? 'done' : i === si ? 'cur' : ''}" aria-pressed="${i === si}"><span class="b">${i < si ? '✓' : i + 1}</span>${l}</button>`).join('')}</div>
     ${o.phone ? msgSection(o) : ''}`}
@@ -533,7 +535,6 @@ function fillOrder(s, o) {
 async function orderAct(s, e) {
   const id = +s.dataset.order, mb = e.target.closest('[data-msg]');
   if (mb) { const o = orders.get(id); if (mb.dataset.msg.endsWith('_new') && o && o.status === 'new') setTimeout(() => setOrder(id, { status: 'preparing' }), 400); return; }
-  const pb = e.target.closest('[data-pay]'); if (pb) { const o = orders.get(id); return setOrder(id, { pay: o.pay === pb.dataset.pay ? null : pb.dataset.pay }); }
   const b = e.target.closest('[data-st],[data-act]'); if (!b || b.type === 'checkbox') return;
   if (b.dataset.act === 'driver') return copyText(fillTpl(tplOf('driver').ar, orders.get(id), 'ar'), 'نُسخت معلومات التوصيل. الصقها في محادثة المندوب.');
   if (b.dataset.st) return setOrder(id, { status: b.dataset.st });
@@ -547,7 +548,7 @@ async function setOrder(id, ch) {
   Object.assign(o, Object.fromEntries(Object.entries(ch).map(([k, v]) => [k, typeof v === 'boolean' ? (v ? 1 : 0) : v])));
   if (ch.status && ch.status !== 'new') o.confirmed = 1;
   renderOrders(); const sh = $('sheets').querySelector(`.sheet[data-order="${id}"]`); if (sh) fillOrder(sh, o);
-  try { await api('/api/orders/' + id, { method: 'PUT', body: ch }); if (ch.status) toast('الحالة: ' + stName(ch.status)); else if ('paid' in ch) toast(ch.paid ? 'سُجّل الطلب مدفوعاً' : 'سُجّل الطلب غير مدفوع'); else if ('pay' in ch) toast(ch.pay ? 'طريقة الدفع: ' + ({ cash: 'نقداً', transfer: 'تحويل', card: 'بطاقة' })[ch.pay] : 'أُزيلت طريقة الدفع'); else if (ch.confirmed) toast('تم تأكيد الطلب'); }
+  try { await api('/api/orders/' + id, { method: 'PUT', body: ch }); if (ch.status) toast('الحالة: ' + stName(ch.status)); else if ('paid' in ch) toast(ch.paid ? 'سُجّل الطلب مدفوعاً' : 'سُجّل الطلب غير مدفوع'); else if (ch.confirmed) toast('تم تأكيد الطلب'); }
   catch (e) { orders.set(id, old); renderOrders(); if (sh) fillOrder(sh, old); toast(errText(e)); }
 }
 
@@ -897,7 +898,7 @@ function renderAcc() {
     <h3 class="sec">من أين جاء الدخل</h3><div class="card">${bars(a.by_in, 'inc')}</div>
     <h3 class="sec">حركات الشهر</h3>
     <div class="card">${a.list.length ? a.list.map((x, i) => `<button type="button" class="row3" data-ai="${i}">
-      <span>${esc(x.title)}${x.type === 'order' ? ' ' + N(x.ref) : ''}<small>${x.type === 'order' ? 'طلب' : esc(a.cats[x.kind][x.cat] || '')} · ${shortDay(x.day)}${x.pay ? ' · ' + esc(a.pays[x.pay]) : ''}${x.type === 'order' && !x.paid ? ' · لم يُسجَّل مدفوعاً' : ''}${x.ref && x.type !== 'order' ? ' · ' + N(x.ref) : ''}</small></span>
+      <span>${esc(x.title)}${x.type === 'order' ? ' ' + N(x.ref) : ''}<small>${x.type === 'order' ? 'طلب' : esc(a.cats[x.kind][x.cat] || '')} · ${shortDay(x.day)}${x.type === 'order' && !x.paid ? ' · لم يُسجَّل مدفوعاً' : ''}${x.ref && x.type !== 'order' ? ' · ' + N(x.ref) : ''}</small></span>
       <span class="a k-${x.kind}"><bdi dir="ltr">${x.kind === 'in' ? '+' : '−'}${money(x.amount)}</bdi></span></button>`).join('') : '<p class="hint">لا توجد حركات في هذا الشهر.</p>'}</div>
     <p class="hint" style="margin-top:12px">دخل الطلب يُسجَّل تلقائياً عند اكتماله («استلمه المندوب» للاستلام، «تم التسليم» للتوصيل)، بدون رسوم التوصيل.</p>`;
 }
@@ -920,7 +921,7 @@ function unpaidSheet() {
 // add or edit an expense / an income
 function entrySheet(kind, x) {
   const C = acc.cats[kind], edit = !!x;
-  const v = { cat: x ? x.cat : Object.keys(C)[0], amount: x ? String(x.amount / 100) : '', note: x ? x.note || '' : '', day: x ? x.day : ymd(new Date()), pay: x ? x.pay || '' : '', ref: x ? x.ref || '' : '' };
+  const v = { cat: x ? x.cat : Object.keys(C)[0], amount: x ? String(x.amount / 100) : '', note: x ? x.note || '' : '', day: x ? x.day : ymd(new Date()), ref: x ? x.ref || '' : '' };
   const rec = edit ? [] : acc.recent.filter(r => r.kind === kind).slice(0, 6);
   const s = openSheet(edit ? (kind === 'out' ? 'تعديل مصروف' : 'تعديل دخل') : (kind === 'out' ? 'مصروف جديد' : 'دخل جديد'), `
     ${rec.length ? `<h3 class="sec" style="margin-top:4px">تكرار سريع</h3><div class="chips" style="flex-wrap:wrap">${rec.map((r, i) => `<button type="button" class="chip" data-rec="${i}">${esc(r.note)} <bdi class="num" dir="ltr">${money(r.amount)}</bdi></button>`).join('')}</div>` : ''}
@@ -930,14 +931,12 @@ function entrySheet(kind, x) {
       <div class="fld"><label for="eNote">${kind === 'out' ? 'وصف قصير (مثل: مكسرات بيكان)' : 'وصف قصير'}</label><input class="in" id="eNote" maxlength="120" autocomplete="off"></div>
       ${kind === 'in' ? '<div class="fld"><label for="eRef">رقم الطلب (اختياري)</label><input class="in ltr" id="eRef" dir="ltr" placeholder="V-1214-237" autocomplete="off" autocapitalize="characters"></div>' : ''}
       <div><div class="lbl">التاريخ</div><div class="chips" style="flex-wrap:wrap" id="eDay"><button type="button" class="chip" data-day="0">اليوم</button><button type="button" class="chip" data-day="1">أمس</button><label class="chip" style="display:inline-flex;align-items:center;gap:6px">تاريخ آخر<input type="date" id="eDate" lang="en" dir="ltr" style="border:0;background:none;font:15px Regina,sans-serif;color:inherit;max-width:130px"></label></div><p class="hint" id="eDayTxt" style="margin-top:4px"></p></div>
-      <div><div class="lbl">طريقة الدفع (اختياري)</div><div class="chips" style="flex-wrap:wrap" id="ePay">${Object.entries(acc.pays).map(([k, l]) => `<button type="button" class="chip" data-pay="${k}">${esc(l)}</button>`).join('')}</div></div>
       <button type="button" class="btn olive wide" id="eGo">${ICON.ok}حفظ</button>
       ${edit ? '<button type="button" class="btn ghost wide" id="eDel">حذف</button>' : ''}
     </div>`);
   const q = sel => s.querySelector(sel);
   const draw = () => {
     s.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === v.cat));
-    s.querySelectorAll('[data-pay]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pay === v.pay));
     const t = ymd(new Date()), y = ymd(new Date(Date.now() - 864e5));
     s.querySelectorAll('[data-day]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.day === '0' && v.day === t) || (b.dataset.day === '1' && v.day === y)));
     q('#eDate').closest('label').setAttribute('aria-pressed', v.day !== t && v.day !== y);
@@ -946,12 +945,11 @@ function entrySheet(kind, x) {
   q('#eAmt').value = v.amount; q('#eNote').value = v.note; if (q('#eRef')) q('#eRef').value = v.ref;
   draw();
   s.addEventListener('click', async e => {
-    const b = e.target.closest('[data-cat],[data-pay],[data-day],[data-rec]');
+    const b = e.target.closest('[data-cat],[data-day],[data-rec]');
     if (b) {
       if (b.dataset.cat) v.cat = b.dataset.cat;
-      if (b.dataset.pay) v.pay = v.pay === b.dataset.pay ? '' : b.dataset.pay;
       if (b.dataset.day) v.day = ymd(new Date(Date.now() - +b.dataset.day * 864e5));
-      if (b.dataset.rec) { const r = rec[+b.dataset.rec]; v.cat = r.cat; v.pay = r.pay || ''; q('#eNote').value = r.note; q('#eAmt').value = String(r.amount / 100); q('#eAmt').focus(); }
+      if (b.dataset.rec) { const r = rec[+b.dataset.rec]; v.cat = r.cat; q('#eNote').value = r.note; q('#eAmt').value = String(r.amount / 100); q('#eAmt').focus(); }
       draw(); return;
     }
     if (e.target.closest('#eDel')) {
@@ -962,7 +960,7 @@ function entrySheet(kind, x) {
     if (!e.target.closest('#eGo')) return;
     const amt = Number(String(q('#eAmt').value).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.').replace(/[^\d.]/g, ''));
     if (!(amt > 0)) return toast('اكتب المبلغ.');
-    const body = { kind, cat: v.cat, amount: amt, note: q('#eNote').value.trim(), day: v.day, pay: v.pay || null };
+    const body = { kind, cat: v.cat, amount: amt, note: q('#eNote').value.trim(), day: v.day };
     if (kind === 'in') body.order_ref = q('#eRef').value.trim().toUpperCase();
     const go = q('#eGo'); go.disabled = true;
     try {
@@ -974,7 +972,7 @@ function entrySheet(kind, x) {
   if (!edit) setTimeout(() => q('#eAmt').focus(), 300);
 }
 
-// Google Sheet link («الحساب»)
+// Google Sheet link («الإعدادات»)
 let sheetInfo = null;
 async function loadSheetInfo() { try { sheetInfo = await api('/api/sheet'); const el = $('meSheet'); if (el) el.innerHTML = sheetCard(); } catch (e) {} }
 const sheetCard = () => !sheetInfo ? '<p class="hint">جارٍ التحميل…</p>' : `
@@ -1002,8 +1000,8 @@ function sync() {
   if (d.same) return;
   const t = s => s ? "'" + s : ''; // plain text: keeps dates and order numbers as typed, and never runs as a formula
   put('الملخص', ['الشهر', 'الدخل', 'المصروفات', 'الصافي', 'عدد الطلبات'], d.months.map(m => [t(m.month), m.income, m.expense, m.net, m.orders]), [2, 3, 4]);
-  put('الدخل', ['التاريخ', 'النوع', 'البيان', 'رقم الطلب', 'العميل', 'المبلغ', 'طريقة الدفع', 'مدفوع'], d.income.map(x => [t(x.day), t(x.type), t(x.what), t(x.ref), t(x.name), x.amount, t(x.pay), t(x.paid)]), [6]);
-  put('المصروفات', ['التاريخ', 'النوع', 'البيان', 'المبلغ', 'طريقة الدفع', 'أضافه'], d.expenses.map(x => [t(x.day), t(x.type), t(x.what), x.amount, t(x.pay), t(x.by)]), [4]);
+  put('الدخل', ['التاريخ', 'النوع', 'البيان', 'رقم الطلب', 'العميل', 'المبلغ', 'مدفوع'], d.income.map(x => [t(x.day), t(x.type), t(x.what), t(x.ref), t(x.name), x.amount, t(x.paid)]), [6]);
+  put('المصروفات', ['التاريخ', 'النوع', 'البيان', 'المبلغ', 'أضافه'], d.expenses.map(x => [t(x.day), t(x.type), t(x.what), x.amount, t(x.by)]), [4]);
   const items = []; d.months.forEach(m => m.items.forEach(i => items.push([t(m.month), t(i.name), i.qty, i.amount])));
   put('المنتجات', ['الشهر', 'الصنف', 'الكمية', 'المبلغ'], items, [4]);
   SpreadsheetApp.getActive().getSheetByName('الملخص').getRange('G1').setValue('آخر تحديث: ' + Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm'));
