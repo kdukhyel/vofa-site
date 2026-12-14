@@ -76,7 +76,11 @@ export default {
     if (page && (res.headers.get('Content-Type') || '').includes('text/html')) {
       let data = null;
       try { data = await menuJson(env); } catch (e) { data = null; }
-      if (data) res = new HTMLRewriter().on('script#menu-data', { element(el) { el.setInnerContent(data, { html: true }); } }).transform(res);
+      const rw = new HTMLRewriter();
+      if (data) rw.on('script#menu-data', { element(el) { el.setInnerContent(data, { html: true }); } });
+      // Google Maps browser key (Cloudflare secret; restricted to this site in Google Cloud). Without it the map is OpenStreetMap.
+      if (env.GOOGLE_MAPS_KEY) rw.on('meta[name="gmaps-key"]', { element(el) { el.setAttribute('content', env.GOOGLE_MAPS_KEY); } });
+      if (data || env.GOOGLE_MAPS_KEY) res = rw.transform(res);
       res = new Response(res.body, res);
       res.headers.delete('ETag'); res.headers.delete('Last-Modified');
       res.headers.set('Cache-Control', 'no-cache');

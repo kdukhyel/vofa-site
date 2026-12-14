@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="gmaps-key" content="">
 <title>حلويات ڤوفا — Vofa Sweets</title>
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -686,7 +687,9 @@ body.has-bar{padding-bottom:76px}
   const EN = () => lang === 'en';
   const tr = (a, e) => EN() ? e : a;
   // delivery location (see the map code further down)
-  let pinLoc = '', lmap = null, leafletP = null;
+  let pinLoc = '', lmap = null, leafletP = null, gmap = null, gmapsP = null, gOff = false;
+  // Google Maps when the worker puts a key in <meta name="gmaps-key"> (Cloudflare secret GOOGLE_MAPS_KEY); otherwise, or if Google fails, the free OpenStreetMap map
+  const GKEY = ((document.querySelector('meta[name="gmaps-key"]') || {}).content || '').trim();
   const NADDR = /^[A-Z]{4}\d{4}$/;
   const nad = () => $('naddr').value.toUpperCase().replace(/[\s-]/g, '');
   const mapLink = l => 'https://www.google.com/maps?q=' + l;
@@ -961,11 +964,37 @@ body.has-bar{padding-bottom:76px}
     });
     return leafletP;
   }
-  async function openMap() {
+  function loadGoogle() {
+    if (!gmapsP) gmapsP = new Promise((res, rej) => {
+      const t = setTimeout(() => { gmapsP = null; rej(); }, 12000);
+      window.vofaGmaps = () => google.maps.importLibrary('maps').then(m => { clearTimeout(t); res(m); }, e => { clearTimeout(t); gmapsP = null; rej(e); });
+      const sc = document.createElement('script'); sc.async = true;
+      sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(GKEY) + '&language=' + (lang === 'en' ? 'en' : 'ar') + '&region=SA&loading=async&callback=vofaGmaps';
+      sc.onerror = () => { clearTimeout(t); gmapsP = null; rej(); }; document.head.appendChild(sc);
+    });
+    return gmapsP;
+  }
+  // a wrong key, or billing not set up: Google calls this; switch to the free map
+  window.gm_authFailure = () => { if (gOff) return; gOff = true; let at = null; try { if (gmap) at = mapAt(); } catch (e) { at = null; } gmap = null; $('map').innerHTML = ''; if (!$('mapv').hidden) openMap(at); };
+  const mapAt = () => { if (gmap) { const c = gmap.getCenter(); return c ? [c.lat(), c.lng()] : [24.7136, 46.6753]; } const c = lmap.getCenter(); return [c.lat, c.lng]; };
+  const mapZoom = () => gmap ? gmap.getZoom() : lmap.getZoom();
+  const mapSet = (at, z) => { if (gmap) { gmap.setCenter({ lat: at[0], lng: at[1] }); gmap.setZoom(z); } else if (lmap) lmap.setView(at, z); };
+  async function openMap(keep) {
     $('mapv').hidden = false; $('mapClose').focus();
     mapHint(tr('حرّك الخريطة حتى يكون الدبوس على موقعك', 'Move the map until the pin is on your place'));
+    const at = Array.isArray(keep) ? keep : pinLoc ? pinLoc.split(',').map(Number) : null;
+    if (GKEY && !gOff) {
+      if (gmap) { if (at) mapSet(at, 17); return; }
+      try {
+        const { Map } = await loadGoogle();
+        if (gOff) return;
+        const box = document.createElement('div'); box.style.cssText = 'width:100%;height:100%'; $('map').appendChild(box); // Google sets its own position on its box
+        gmap = new Map(box, { center: at ? { lat: at[0], lng: at[1] } : { lat: 24.7136, lng: 46.6753 }, zoom: at ? 17 : 11,
+          disableDefaultUI: true, gestureHandling: 'greedy', clickableIcons: false, keyboardShortcuts: false });
+        return;
+      } catch (e) { gOff = true; $('map').innerHTML = ''; }
+    }
     try { await loadLeaflet(); } catch (e) { mapHint(tr('تعذّر تحميل الخريطة. اكتب العنوان الوطني المختصر بدلاً منها.', 'The map could not load. Please type your short national address instead.')); return; }
-    const at = pinLoc ? pinLoc.split(',').map(Number) : null;
     if (!lmap) {
       lmap = L.map('map', { zoomControl: false }).setView(at || [24.7136, 46.6753], at ? 17 : 11);
       lmap.attributionControl.setPrefix(false);
@@ -974,8 +1003,8 @@ body.has-bar{padding-bottom:76px}
     setTimeout(() => lmap.invalidateSize(), 60);
   }
   function closeMap() { $('mapv').hidden = true; (pinLoc ? $('pinChange') : $('pinBtn')).focus(); }
-  $('pinBtn').addEventListener('click', openMap);
-  $('pinChange').addEventListener('click', openMap);
+  $('pinBtn').addEventListener('click', () => openMap());
+  $('pinChange').addEventListener('click', () => openMap());
   $('mapClose').addEventListener('click', closeMap);
   $('mapMe').addEventListener('click', () => {
     // Instagram, TikTok and Snapchat open links in their own browser, which usually can't read the location
@@ -987,7 +1016,7 @@ body.has-bar{padding-bottom:76px}
     if (!navigator.geolocation) return fail(0);
     mapHint(tr('جارٍ تحديد موقعك…', 'Finding your location…'));
     let done = false;
-    const ok = p => { if (done) return; done = true; if (lmap) lmap.setView([p.coords.latitude, p.coords.longitude], 17); mapHint(tr('تأكد أن الدبوس على موقعك، ثم اعتمد.', 'Check the pin is on your place, then confirm.')); };
+    const ok = p => { if (done) return; done = true; mapSet([p.coords.latitude, p.coords.longitude], 17); mapHint(tr('تأكد أن الدبوس على موقعك، ثم اعتمد.', 'Check the pin is on your place, then confirm.')); };
     const no = e => { if (done) return; done = true; fail(e && e.code); };
     const guard = setTimeout(() => no({ code: 3 }), 30000); // some in-app browsers never answer
     navigator.geolocation.getCurrentPosition(p => { clearTimeout(guard); ok(p); }, e => {
@@ -997,9 +1026,9 @@ body.has-bar{padding-bottom:76px}
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   });
   $('mapOk').addEventListener('click', () => {
-    if (!lmap) return;
-    if (lmap.getZoom() < 15) { lmap.setView(lmap.getCenter(), 16); return mapHint(tr('قرّب الخريطة وتأكد أن الدبوس على موقعك بالضبط، ثم اعتمد.', 'Zoom in and check the pin is exactly on your place, then confirm.')); }
-    const c = lmap.getCenter(); pinLoc = c.lat.toFixed(6) + ',' + c.lng.toFixed(6);
+    if (!gmap && !lmap) return;
+    if (mapZoom() < 15) { mapSet(mapAt(), 16); return mapHint(tr('قرّب الخريطة وتأكد أن الدبوس على موقعك بالضبط، ثم اعتمد.', 'Zoom in and check the pin is exactly on your place, then confirm.')); }
+    const c = mapAt(); pinLoc = c[0].toFixed(6) + ',' + c[1].toFixed(6);
     showPin(); saveCust(); $('err').textContent = ''; buildLink(); closeMap();
   });
 
