@@ -123,3 +123,10 @@
 - معلومات البنك (قرار خالد، 14 ديسمبر 2026): تحت «الطلب مدفوع؟» في الرئيسية وتحت «الدفع» في صفحة الطلب ما دام غير مدفوع: «أرسل معلومات البنك» (يفتح محادثة العميل بالرسالة، بالمبلغ والآيبان متصلاً ليعرض الواتساب نسخه) و«نسخ معلومات البنك» احتياطاً، وعلامة «أُرسلت معلومات البنك». طلب صواني بلا سعر: خانة اختيارية «القيمة النهائية مع الصواني» تحت زر الإرسال؛ إذا كُتبت تظهر في الرسالة وتُحفظ مجموعاً للطلب، وإذا تُركت تُرسل الرسالة بلا مبلغ.
 - ترقيم الطلبات (قرار خالد، 14 ديسمبر 2026): V-101، V-102 … عداد واحد للموقع وطلبات الواتساب.
 - تقدّم الطلب في مربع الطلب بالرئيسية (قرار خالد، 14 ديسمبر 2026، الخيار الثاني): دوائر مرقّمة متصلة بخط وتحتها اسم كل حالة؛ المكتملة زيتية عليها ✓، الحالية بنية برقم رملي ذهبي، والقادمة باهتة.
+
+## Second round of suggestions (Khalid, 14 Dec 2026)
+
+- Live in the app: fixed driver number in «الإعدادات» → «المندوب» and «أرسل للمندوب» above the copy button; «عميل مميز» for 2+ orders by mobile number, with the customer's earlier orders on the order page; store page most ordered first; monthly report push on the 1st and «تقرير الشهر» in «الحسابات»; every push opens its own order.
+- Site branch (waiting for Khalid's yes before main): stuffed figs (same prices as Ajwa, own kilo count), «أضف معه» between Ajwa and figs, customer messages under each product.
+- Approved, next to build: offline mode (cached app shell and last data, actions queued and sent when the connection returns).
+- Mockups shown, waiting: large-orders form (site), inventory and profit per product (switch in settings), loyalty card (5 fans, by mobile number), order search (orders page, top).

@@ -89,7 +89,7 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .ocard .meta{font-size:15px;color:var(--soft)}
 .ocard .bot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .ocard.unc{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
-.tag{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;font-size:13px;white-space:nowrap;border:1.5px solid transparent}
+.tag{display:inline-flex;align-items:center;gap:.3em;min-height:26px;padding:0 10px;border-radius:999px;font-size:13px;white-space:nowrap;border:1.5px solid transparent}
 .st-new{background:var(--gold);color:var(--brown)}
 .st-preparing{background:var(--olive);color:var(--cream)}
 .st-ready{background:var(--brown);color:var(--cream)}
@@ -580,7 +580,7 @@ function openOrder(id) {
 function fillOrder(s, o) {
   const ST = stepsOf(o), dl = o.method === 'delivery';
   let si = ST.findIndex(x => x[0] === o.status); if (si < 0) si = ST.length - 1;
-  const rows = [['الاسم', esc(o.name) + (visits(o) > 1 ? ` <span class="tag tg-vip">عميل مميز · ${N(visits(o))} طلبات</span>` : '')], ['الجوال', o.phone ? `<span class="ltr">${esc(o.phone)}</span>` : '—'], ['الطريقة', dl ? 'توصيل' : 'استلام من حي الملقا']];
+  const rows = [['الاسم', esc(o.name) + (visits(o) > 1 ? ` <span class="tag tg-vip">عميل مميز · ${visits(o) === 2 ? 'طلبين' : N(visits(o)) + (visits(o) <= 10 ? ' طلبات' : ' طلب')}</span>` : '')], ['الجوال', o.phone ? `<span class="ltr">${esc(o.phone)}</span>` : '—'], ['الطريقة', dl ? 'توصيل' : 'استلام من حي الملقا']];
   if (dl && o.loc) rows.push(['الموقع', `<a href="${esc(mapUrl(o.loc))}" target="_blank" rel="noopener">افتح الموقع في الخريطة</a>`]);
   if (dl && o.naddr) rows.push(['العنوان الوطني', `<span class="ltr">${esc(o.naddr)}</span>`]);
   if (dl && o.address) rows.push(['العنوان', esc(o.address)]);
@@ -1313,7 +1313,7 @@ async function reportSheet(m) {
   const [, pm] = a.prev.month.split('-').map(Number), d = a.net - a.prev.net;
   const cmp = !(a.prev.income || a.prev.expense) ? '' : d === 0 ? `مثل ${AR_M[pm - 1]}` : `${d > 0 ? 'أعلى' : 'أقل'} من ${AR_M[pm - 1]} بـ ${MNY(Math.abs(d))} ر.س`;
   const avg = a.orders ? Math.round(a.order_income / a.orders) : 0, prods = a.by_in.slice(0, 3), outs = a.by_out.slice(0, 3);
-  openSheet('تقرير ' + monName(a.month), `<div class="rep">
+  openSheet('تقرير ' + AR_M[+a.month.slice(5) - 1] + ' ' + a.month.slice(0, 4), `<div class="rep">
     <div class="net"><small>الصافي</small><div class="v">${a.net < 0 ? '<bdi dir="ltr">−</bdi>' : ''}${MNY(Math.abs(a.net))} <span style="font-size:18px">ر.س</span></div>${cmp ? `<div class="cmp">${cmp}</div>` : ''}</div>
     <div class="k"><div><b>${MNY(a.income)}</b><small>الدخل</small></div><div><b>${MNY(a.expense)}</b><small>المصروفات</small></div><div><b>${N(a.orders)}</b><small>طلب مكتمل</small></div></div>
     <div class="k"><div><b>${MNY(avg)}</b><small>متوسط الطلب</small></div><div><b>${N(a.customers)}</b><small>عميل</small></div><div><b>${N(a.returning)}</b><small>رجعوا يطلبون</small></div></div>
