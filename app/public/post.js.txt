@@ -269,10 +269,13 @@ function renderQueue() {
         <small>${KN[s.kind] || ''}${s.tone ? ' · ' + TS[s.tone] : ['post', 'carousel', 'reel'].includes(s.kind) ? ' · مميز' : ''}</small>
         ${s.caption ? `<span class="c">${esc(String(s.caption).split('\n')[0])}</span>` : ''}
         <span class="tags">${s.status === 'due' || (s.status === 'scheduled' && s.publish_at <= Date.now()) ? '<span class="ptg gold">حان وقته</span>' : ''}${s.status === 'failed' ? '<span class="ptg gold">ما انشر</span>' : ''}${clash.has(s.id) ? '<span class="ptg line">نفس لون اللي قبله</span>' : ''}</span></button>
-      <span class="b"><button type="button" class="btn small" data-pub="${s.id}">إنشر الآن</button><button type="button" class="btn ghost small" data-del="${s.id}">حذف</button></span></div>`).join('')
+      <span class="b"><button type="button" class="btn small" data-pub="${s.id}">إنشر الآن</button><button type="button" class="btn olive small" data-edit="${s.id}">تعديل</button><button type="button" class="btn ghost small" data-del="${s.id}">حذف</button></span></div>`).join('')
     : '<p class="hint" style="padding:6px 0">ما فيه منشورات مجدولة. ڤوفا ينزّل منشور كل يومين إلى ثلاثة.</p>') +
     (!data.ig ? '<p class="hint" style="margin-top:8px">النشر التلقائي يحتاج ربط إنستغرام بالتطبيق. لين ذاك يوصلك تنبيه وقت المنشور، وتنشره من هنا بضغطة.</p>' : data.igName === null ? '<p class="hint" style="margin-top:8px">مفتاح إنستغرام موجود بس ما قدرت أوصل للحساب. تأكد من المفتاح.</p>' : `<p class="hint" style="margin-top:8px">مربوط بإنستغرام${data.igName ? ' <span class="ltr">@' + esc(data.igName) + '</span>' : ''}: المجدول ينزل في وقته تلقائيًا.</p>`);
-  el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const it = data.schedule.find(s => s.id === +b.dataset.open); if (it && !(it.media || []).length && it.kind !== 'review') readyItem(it); else openEditor({ item: it }); });
+  // «تعديل» (Khalid, 14 Dec 2026) and a tap on the post: the full editor (photo, framing, caption, date); ready-made posts without originals (Ramadan rows) change their time
+  const editIt = id => { const it = data.schedule.find(s => s.id === id); if (!it) return; if (!(it.media || []).length && it.kind !== 'review') readyItem(it); else openEditor({ item: it }); };
+  el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => editIt(+b.dataset.open));
+  el.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editIt(+b.dataset.edit));
   el.querySelectorAll('[data-view]').forEach(b => b.onclick = () => viewItem(data.schedule.find(s => s.id === +b.dataset.view)));
   el.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => {
     const s = data.schedule.find(x => x.id === +b.dataset.pub), f = s && ready.get(s.id);
@@ -490,7 +493,7 @@ function setMode(m) {
   const R = m === 'review';
   $('mTabs').hidden = R || !!editing;
   $('file').accept = m === 'reel' ? 'video/*' : m === 'story' ? 'image/*,video/*' : 'image/*';
-  $('pickLbl').textContent = R ? 'اختر الصورة' : m === 'reel' ? 'اختر فيديو' : m === 'story' ? 'اختر صورة أو فيديو' : 'اختر صورة';
+  $('pickLbl').textContent = R ? 'اختر الصورة' : editing && !R ? (m === 'reel' || (m === 'story' && sVid) ? 'تغيير الفيديو' : 'تغيير الصورة') : m === 'reel' ? 'اختر فيديو' : m === 'story' ? 'اختر صورة أو فيديو' : 'اختر صورة';
   $('hint').textContent = hasMedia ? (isV() ? 'اسحب لتحريك الفيديو' : 'اسحب لتحريك الصورة') : $('pickLbl').textContent;
   $('vidRow').hidden = !isV(); $('dCov').hidden = m !== 'reel'; $('dCar').hidden = m !== 'post'; $('dCap').hidden = m === 'story' || R;
   $('dStory').hidden = !(m === 'story' && stpl === 'basic'); $('tones').hidden = R; renderTpl();
@@ -1014,7 +1017,7 @@ async function batchSchedule(files) {
     B.style.width = '100%';
   } catch (e) { toast(perr(e)); }
   batch = false; resetEditor(); d.remove();
-  if (ok) toast(`انجدولت ${ok} ${ok === 1 ? 'صورة' : 'صور'}. افتح أي واحدة من المجدول عشان تعدّلها.`);
+  if (ok) toast(`انجدولت ${ok} ${ok === 1 ? 'صورة' : 'صور'}. اضغط «تعديل» على أي واحدة في المجدول عشان تعدّلها.`);
   refresh();
 }
 // a ready-made post (no originals to edit, e.g. the Ramadan panoramas): preview it and change the time
