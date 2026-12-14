@@ -265,7 +265,7 @@ async function listOrders(req, env) {
   const u = new URL(req.url), since = Number(u.searchParams.get('since')) || 0;
   const rows = since
     ? await env.DB.prepare('SELECT * FROM orders WHERE updated_at > ? ORDER BY created_at DESC LIMIT 500').bind(since).all()
-    : await env.DB.prepare('SELECT * FROM orders WHERE (deleted = 0 AND status != ?) OR created_at > ? ORDER BY created_at DESC LIMIT 500').bind('delivered', Date.now() - 120 * DAY).all();
+    : await env.DB.prepare("SELECT * FROM orders WHERE (deleted = 0 AND status != 'delivered' AND NOT (method = 'pickup' AND status = 'picked_up')) OR created_at > ? ORDER BY created_at DESC LIMIT 500").bind(Date.now() - 120 * DAY).all();
   const orders = rows.results;
   if (orders.length) {
     const ids = orders.map(o => o.id);

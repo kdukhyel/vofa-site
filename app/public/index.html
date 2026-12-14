@@ -390,7 +390,10 @@ async function offerFaceId() {
 // ---------- orders ----------
 let orders = new Map(), since = 0, oFilter = 'now', pollT = 0, firstLoad = true;
 const FILTERS = [['now', 'الحالية'], ['unc', 'بانتظار التأكيد'], ['done', 'المسلّمة'], ['all', 'الكل'], ['del', 'المحذوفة']];
-const fltr = { now: o => !o.deleted && o.status !== 'delivered', unc: o => !o.deleted && !o.confirmed, done: o => !o.deleted && o.status === 'delivered', all: o => !o.deleted, del: o => o.deleted };
+// A pickup order ends at «استلمه المندوب»; a delivery order at «تم التسليم».
+const isDone = o => o.status === 'delivered' || (o.method === 'pickup' && o.status === 'picked_up');
+const stepsOf = o => o.method === 'delivery' ? STAT : STAT.slice(0, 4);
+const fltr = { now: o => !o.deleted && !isDone(o), unc: o => !o.deleted && !o.confirmed, done: o => !o.deleted && isDone(o), all: o => !o.deleted, del: o => o.deleted };
 async function loadOrders() {
   try {
     const d = await api('/api/orders' + (since ? '?since=' + since : ''));
@@ -448,7 +451,8 @@ function openOrder(id) {
   const s = openSheet('طلب ' + o.ref, '<div class="ob"></div>'); s.dataset.order = id; fillOrder(s, o);
 }
 function fillOrder(s, o) {
-  const si = STAT.findIndex(x => x[0] === o.status), dl = o.method === 'delivery';
+  const ST = stepsOf(o), dl = o.method === 'delivery';
+  let si = ST.findIndex(x => x[0] === o.status); if (si < 0) si = ST.length - 1;
   const rows = [['الاسم', esc(o.name)], ['الجوال', o.phone ? `<span class="ltr">${esc(o.phone)}</span>` : '—'], ['الطريقة', dl ? 'توصيل' : 'استلام من حي الملقا']];
   if (dl && o.loc) rows.push(['الموقع', `<a href="${esc(mapUrl(o.loc))}" target="_blank" rel="noopener">افتح الموقع في الخريطة</a>`]);
   if (dl && o.naddr) rows.push(['العنوان الوطني', `<span class="ltr">${esc(o.naddr)}</span>`]);
@@ -462,18 +466,18 @@ function fillOrder(s, o) {
   rows.push(['وصل', esc(when(o.created_at))], ['لغة الطلب', o.lang === 'en' ? 'الإنجليزية' : 'العربية']);
   s.querySelector('.ob').innerHTML = `
     ${o.deleted ? '<p class="err">هذا الطلب محذوف.</p>' : !o.confirmed ? '<p class="err">بانتظار التأكيد: تأكد أن العميل أرسل الطلب على واتساب، ثم اضغط «تأكيد الطلب».</p>' : ''}
-    ${o.deleted ? '' : `<h3 class="sec">الحالة</h3>
-    <div class="steps">${STAT.map(([k, l], i) => `<button type="button" data-st="${k}" class="${i < si ? 'done' : i === si ? 'cur' : ''}" aria-pressed="${i === si}"><span class="b">${i < si ? '✓' : i + 1}</span>${l}</button>`).join('')}</div>
-    ${o.phone ? msgSection(o) : ''}
-    <h3 class="sec">الدفع</h3>
-    <label class="card sw"><span class="t">مدفوع<small>${o.paid ? 'تم الدفع' : 'لم يُدفع بعد'}</small></span><input type="checkbox" data-act="paid" ${o.paid ? 'checked' : ''}></label>`}
+    <h3 class="sec">التفاصيل</h3>
+    <div class="card"><dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>
     <h3 class="sec">الأصناف</h3>
     <div class="card"><ul class="lines">${o.lines.map(l => `<li><span>${l.size_id === 'k' ? `${esc(l.name)} · ${N(l.qty)} كيلو × ${N(l.unit)}` : `${N(l.qty)} × ${esc(l.name)}`}</span><span class="sub">${SAR(l.sum)}</span></li>`).join('')}
       ${o.gift ? `<li><span>تغليف هدية مع بطاقة</span><span class="sub">${SAR(15)}</span></li>` : ''}${dl ? `<li><span>التوصيل داخل الرياض</span><span class="sub">${SAR(40)}</span></li>` : ''}</ul>
       <div class="sumrow"><span>المجموع</span><span>${SAR(o.total)}</span></div>
       ${o.client_total != null && o.client_total !== o.total ? `<p class="hint" style="margin-top:8px">المبلغ في رسالة العميل ${SAR(o.client_total)}. راجعه معه.</p>` : ''}</div>
-    <h3 class="sec">التفاصيل</h3>
-    <div class="card"><dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>
+    ${o.deleted ? '' : `<h3 class="sec">الدفع</h3>
+    <label class="card sw"><span class="t">مدفوع<small>${o.paid ? 'تم الدفع' : 'لم يُدفع بعد'}</small></span><input type="checkbox" data-act="paid" ${o.paid ? 'checked' : ''}></label>
+    <h3 class="sec">الحالة</h3>
+    <div class="steps">${ST.map(([k, l], i) => `<button type="button" data-st="${k}" class="${i < si ? 'done' : i === si ? 'cur' : ''}" aria-pressed="${i === si}"><span class="b">${i < si ? '✓' : i + 1}</span>${l}</button>`).join('')}</div>
+    ${o.phone ? msgSection(o) : ''}`}
     ${o.deleted ? `<div class="acts" style="margin-top:22px"><button type="button" class="btn olive" data-act="restore">استرجاع الطلب</button></div>` : `
     <div class="acts" style="margin-top:22px">${o.confirmed ? '' : '<button type="button" class="btn olive" data-act="confirm">تأكيد الطلب</button>'}<button type="button" class="btn ghost" data-act="delete">حذف الطلب</button></div>`}`;
   if (!s.wired) { s.wired = true; s.addEventListener('click', e => orderAct(s, e)); s.addEventListener('change', e => { if (e.target.dataset.act === 'paid') setOrder(+s.dataset.order, { paid: e.target.checked }); }); }
