@@ -1,0 +1,431 @@
+# Vofa Brand Guide (copy of the claude.ai doc, 3 Dec 2026, rev 26)
+
+> Source: https://claude.ai/artifact/U1tQK7RKiBYGutWnpeFxZG
+> **Newer decisions win.** Where this guide differs from CLAUDE.md or vofa-project-instructions.md, follow those. Known differences:
+> - Slogan: write «ڤوفا يواجـــه» with **no** exclamation mark (this guide still shows «!»).
+> - Arsenica: the file in the repo is the **trial** (digits print a TRIAL stamp). Digits always in Regina. A licensed file is still needed.
+> - Fan use is now sparing (one fan, or one row of five), and the door (الباب) is a core element.
+> - Captions follow Khalid's caption template (in vofa-blueprint.md), which allows a few emoji. Images and brand materials: no emoji.
+> - Foil is shown as sand gold #FFE1A6 only; no other golds.
+
+
+# Vofa Brand Guide
+-  · 
+## 1. Brand overview
+- Vofa (ڤوفا) is a Saudi sweets brand with a home-bakery soul: warm, Arab, authentic, and quietly luxurious. Everything below is taken from the brand files in the shared Vofa Drive folder; where something is my recommendation rather than the designer's rule, it says so.
+- Item
+- Rule
+- English name
+- Official name: Vofa, or Vofa Sweets in full. Always capital V, lowercase "ofa". Never VOFA, vofa or Vofaa in running text.
+- Arabic name
+- ڤوفا — written with ڤ (the three-dot "v" letter), never فوفا or قوفا.
+- Descriptor
+- SWEETS — set in capitals, sits under the English wordmark: "Vofa / SWEETS".
+- Category
+- Sweets and baked goods, gifting and occasions.
+- Market
+- Saudi Arabia (+966), bilingual Arabic and English; Arabic leads.
+- Core story
+- Made at home, with love, from a mother's bakery — premium enough for an occasion.
+- Brand promise. Homemade warmth presented with the care of a luxury gift.
+- Personality. Warm, generous, proud of its Arab roots, refined, never loud. It feels like a family recipe served on the best tray in the house.
+- Taglines and signature lines (from the print designs).
+- 
+- من دفء مخبز أمي — "From the warmth of my mother's bakery." This is the primary tagline. The brand slogan is ڤوفا يواجـــه! and is always written exactly like this: kashida allowed for length, an exclamation mark at the end, and no words added. On a page it sits under the tagline, smaller than the logo.
+- 
+- صُنع بحب ليُقدّم لكم بكل فخر — "Made with love, presented to you with pride." Used on the gift card.
+- 
+- شكراً لثقتكم بـ ڤوفا — "Thank you for trusting Vofa." Used on the gift card.
+- 
+- امسح QR Code وتواصل معنا — "Scan the QR code and get in touch." Used on the bag.
+## 2. Logo system
+- The primary logo is the combined Arabic and English lockup in Date Brown (#33211A), used by default everywhere. The Arabic-only and English-only logos are secondary, for small spaces or single-language pieces. There are also 21 exported colour and layout variants in the "logo شعار" folder.
+- Logo
+- Content
+- Typeface
+- English logo (الشعار الإنجليزي)
+- "Vofa" wordmark with "SWEETS" beneath it
+- Regina
+- Arabic logo (الشعار العربي)
+- "ڤوفا" wordmark
+- Arsenica Arabic
+- Primary logo: bilingual lockup, brown
+- ڤوفا and Vofa / SWEETS together, as on the box, bag and cards
+- Both
+- Which logo to use.
+- 
+- Arabic-first pieces (most social posts, the bag's front, gift card): the primary bilingual lockup, or the Arabic logo where space is tight.
+- 
+- English-first pieces (English captions, the English side of the bag): English logo with SWEETS.
+- 
+- Small spaces (stickers, ribbon, profile picture, watermark): the single-word wordmark only, no tagline.
+- Logo colour rules. Use the logo only in brand colours:
+- 
+- Dark brown #33211A on cream #FFF5E1 or sand gold #FFE1A6 backgrounds.
+- 
+- Cream #FFF5E1 or sand gold #FFE1A6 on dark brown #33211A or olive #6B6B3A backgrounds.
+- 
+- Olive #6B6B3A on cream #FFF5E1.
+- Do.
+- 
+- Keep clear space around the logo at least the height of the "V" in Vofa (my recommendation; the files set no number).
+- 
+- Always use the exported logo files, never retype the logo in a font.
+- 
+- Keep ڤ in the Arabic logo; never "fix" it to ف.
+- Don't.
+- 
+- Stretch, squash, rotate, outline, shadow or recolour the logo outside the palette.
+- 
+- Place it on busy photos without a solid or softened colour area behind it.
+- 
+- Use the brown logo on the olive background, or olive on brown: too little contrast.
+- The 21 exports are named "logo files-01" to "logo files-21" (PNG, transparent). Exports 04, 11 and 18 are byte-identical copies of the same file.
+## 3. Colour palette
+- Vofa uses exactly four colours in two pairs: a deep pair (brown and olive) and a light pair (cream and sand gold). No other colours appear in brand graphics.
+- Name
+- Arabic
+- HEX
+- RGB
+- CMYK
+- Role
+- Date Brown
+- بني
+- #33211A
+- 51, 33, 26
+- C0 M35 Y48 K80
+- Primary dark: text, logo, dark backgrounds
+- Cardamom Olive
+- أخضر
+- #6B6B3A
+- 107, 107, 58
+- C0 M0 Y46 K58
+- Secondary dark: backgrounds, pattern, accents
+- Cream
+- بيج
+- #FFF5E1
+- 255, 245, 225
+- C0 M4 Y12 K0
+- Primary light: main background, light text on dark
+- Sand Gold
+- أصفر
+- #FFE1A6
+- 255, 225, 166
+- C0 M12 Y35 K0
+- Highlight: accents, headlines on dark, warm fills
+- The names Date Brown, Cardamom Olive, Cream and Sand Gold are working names; the guide itself only says brown, green, beige and yellow.
+- Meaning (from the brand guide, translated).
+- 
+- Brown and green are inspired by the taste of cardamom (هال) and the colour of dates. They stand for Arab identity and the authenticity of Vofa's products. (The board spells it "الحال"; the intended word is الهال, cardamom.)
+- 
+- Beige and yellow are inspired by clarity and serenity (الصفاء). They stand for the luxury of the occasion, the quality of what Vofa offers, and the moment itself.
+- Proportions (my recommendation). About 60% cream, 25% brown, 10% olive, 5% sand gold. Cream carries the space, brown carries the words, olive and gold add richness.
+- Approved pairings.
+- Background
+- Text or logo
+- Use
+- Cream #FFF5E1
+- Brown #33211A
+- Default for posts, cards, menus; strongest contrast
+- Cream #FFF5E1
+- Olive #6B6B3A
+- Secondary headings, pattern on light
+- Brown #33211A
+- Cream #FFF5E1 or Sand Gold #FFE1A6
+- Premium, evening, occasion pieces
+- Olive #6B6B3A
+- Cream #FFF5E1
+- Green card colourway, seasonal posts
+- Olive #6B6B3A
+- Sand Gold #FFE1A6
+- Large headlines only; too soft for small text
+- Sand Gold #FFE1A6
+- Brown #33211A
+- Highlight panels, price tags, badges
+- Never pair brown with olive for text, or cream with sand gold: both pairs are too close in tone to read.
+- For print, use the CMYK values above; for screens and Canva, use the HEX values.
+## 4. Typography
+- Vofa's identity fonts (خطوط الهوية) are Regina for English and Arsenica Arabic for Arabic; two more fonts appear in the design files as supporting faces.
+- Font
+- Script
+- Status
+- Where it is used
+- Regina (OTF)
+- English
+- Official identity font
+- English logo, English headlines, "Sweets" sample in the guide
+- Arsenica Arabic Trial, Demibold (TTF)
+- Arabic
+- Official identity font
+- Arabic logo, Arabic headlines and taglines
+- Apple Chancery (TTF)
+- English script
+- Supporting, found in vofa.ai
+- Decorative accents only
+- Adobe Arabic (OTF)
+- Arabic
+- Supporting, found in vofa.ai
+- Arabic body text, small print, card details
+- Hierarchy (my recommendation, built on these fonts).
+- 
+- Headline: Arsenica Arabic (Arabic) or Regina (English), brown on cream or cream/gold on dark.
+- 
+- Sub-heading or tagline: same font, smaller, or olive on cream.
+- 
+- Body and details (phone, ingredients, prices): Adobe Arabic for Arabic; a clean serif for English.
+- 
+- Accent word (one per design at most): Apple Chancery.
+- Rules.
+- 
+- Arabic is the lead language: on bilingual pieces the Arabic line comes first or larger.
+- 
+- Use one headline font per language per design; never mix Regina and Apple Chancery in the same line.
+- 
+- Keep ڤ in ڤوفا in every font; if a font lacks the ڤ glyph, use the logo file instead.
+- 
+- SWEETS is always set in capitals with open letter spacing.
+- Licence. Vofa holds a full licence for Arsenica Arabic, so it is cleared for print and commercial use. The font file in the design folder is still named "Trial"; give printers and Canva the licensed font files, not the trial ones.
+- Canva and Claude. Regina and Arsenica Arabic are not free Google Fonts. Upload the licensed font files to your Canva Brand Kit so posts match exactly. When Claude designs a post as code, it cannot load these fonts; it uses the closest free match and you swap in the real font in Canva. Good free stand-ins to test against your files: El Messiri or Reem Kufi for Arabic headlines, Amiri or Noto Naskh Arabic for Arabic body, Cormorant Garamond or Playfair Display for English headlines.
+## 5. Pattern and ornament
+- The Vofa ornament (الزخرفة) is a single symmetrical motif: an inverted, fan-shaped emblem whose blades all radiate up from one point at the bottom, framed by a stepped, tiered outline like a cut gem or a palm crown.
+- Anatomy of the motif (read from "black pattern no repeat.svg", 182 × 205 units, taller than wide):
+- 
+- Outer silhouette: a flat top bar, then three stepped tiers widening downward to the shoulders, then two straight sides tapering to a sharp point at the bottom centre.
+- 
+- Inside: seven solid blades cut out of the shape, all converging on the bottom point. The centre blade is the tallest and reaches the top bar; the blades get shorter toward the sides.
+- 
+- It reads as Arab-geometric and festive, echoing a crown, a lantern, a palm frond or a date-palm heart.
+- Pattern files and colourways.
+- File
+- What it is
+- black pattern no repeat.svg
+- The single motif as vector, one colour (black), for recolouring
+- pattern no repeat.pdf
+- The single motif, 5 pages (one per colourway), CMYK, from Illustrator
+- patterns-01 to patterns-04.png
+- Repeating pattern on a coloured background, four colourways
+- patterns no background-01 to -04.png
+- The same four repeats on transparent background, for overlays
+- pattern ribbon.png
+- The pattern applied to the gift ribbon
+- ورق تغليف (wrapping paper)
+- The pattern as all-over gift wrap
+- How to use the pattern.
+- 
+- As a background: repeat the motif in an even grid or half-drop, in a tone-on-tone pair: olive on brown, gold on olive, or brown at low opacity on cream.
+- 
+- As a single emblem: one motif centred above or below a headline, or used as a seal on boxes and stickers.
+- 
+- As a border or strip: a single row of motifs along the top or bottom edge, as on the ribbon.
+- 
+- Keep the pattern behind content at 10–30% visual weight so text and products stay readable.
+- 
+- Never place the pattern behind small text, and never stretch the motif out of its proportions.
+- The motif as code. This is the exact shape from the SVG file, so it can be redrawn in any brand colour by changing the fill:<
+  ]]><
+]]><]]>
+- The door (الباب). Added 4 December 2026. An arch with a fully round top and straight sides that rises from an edge, like the doorway of a home: it says تفضّل. It grew out of the box designs (the full door, option 35) and is now a core element of the identity, beside the logo, the fan and the palette.
+- 
+- Shape: a full half-circle top and straight sides, open at the bottom. It always stands on an edge: the bottom of a post, a story's band, the box lid's front edge. Never stretch the curve.
+- 
+- Colour: an olive door on brown or cream, or a brown door on cream. An optional thin inner line in sand gold or cream, set in from the edge and open at the bottom.
+- 
+- Use: the door holds the product photo (posts, stories, reel covers) or the logo (box lid, closing slide). One door per design, and no text inside it.
+- 
+- Pairs with: the fan pattern at low opacity behind it, or one small fan, or a row of five fans above it.
+- 
+- Not the window: an arch floating in the middle of a surface (box option 33) is a separate shape; the door always touches an edge.
+- 
+- Social templates built on it: Vofa social templates.
+## 6. Imagery, textures and mood
+- Vofa imagery is warm, close and tactile: glossy chocolate, natural stone, soft daylight and earthy tones that sit inside the four-colour palette.
+- Reference images in the design files.
+- Reference
+- What it sets
+- "Chocolate Aesthetic — liquid and glossy macro"
+- Extreme close-ups of melted, glossy chocolate; the brown of the palette in motion
+- stone-floor-texture.jpg
+- A natural stone surface used as a background texture for mockups
+- "Endless inspiration" and other mood photos
+- Warm, editorial lifestyle mood
+- Product photos (two .JPG phone shots)
+- Real Vofa products, shot vertically
+- Photography rules (my recommendation, drawn from these references).
+- 
+- Light: soft, warm, natural daylight from the side; no harsh flash, no cold blue light.
+- 
+- Surfaces: stone, cream linen, wood, brass or gold trays, olive leaves, dates and cardamom pods as props.
+- 
+- Framing: close and appetising; show texture, shine, layers and fillings.
+- 
+- Colour grade: warm, slightly golden; shadows lean brown, highlights lean cream.
+- 
+- Packaging in shot: show the Vofa box, ribbon or card in at least some photos so the brand is recognisable without a logo overlay.
+- 
+- Avoid: neon colours, cluttered backgrounds, cartoon graphics, stock photos of products that are not Vofa's.
+- Textures. Stone and glossy chocolate are the two signature textures. Use stone as a quiet background for flat-lays; use chocolate macro as a full-bleed background behind short headlines.
+## 7. Voice and copy
+- Vofa speaks like a warm Saudi host: personal, grateful and proud of what she makes, in short lines that feel handwritten on a gift card.
+- Tone.
+- Vofa is
+- Vofa is not
+- Warm and personal (من دفء مخبز أمي)
+- Corporate or salesy
+- Grateful (شكراً لثقتكم)
+- Pushy, with countdowns and ALL-CAPS offers
+- Proud of quality and craft (بكل فخر)
+- Boastful or exaggerated
+- Refined and calm
+- Slangy, noisy, emoji-heavy
+- Language rules.
+- 
+- Arabic first, in warm modern standard Arabic with a gentle Saudi touch; English second, short and simple.
+- 
+- Speak as "we" (نحن) to "you" in the plural of respect (لكم، ثقتكم).
+- 
+- Keep headlines to 2–6 words; captions to 1–3 short sentences.
+- 
+- Words that fit the brand: دفء، حب، فخر، لحظة، مناسبة، ضيافة، أصالة، صنع منزلي / warmth, love, pride, moment, occasion, homemade, gift.
+- 
+- Emoji: none, or at most one quiet one (🤍) per caption.
+- Approved lines (from the designs).
+- Arabic
+- English
+- Where
+- من دفء مخبز أمي
+- From the warmth of my mother's bakery
+- Tagline: box, cards, posts
+- صُنع بحب ليُقدّم لكم بكل فخر
+- Made with love, presented to you with pride
+- Gift card
+- شكراً لثقتكم بـ ڤوفا
+- Thank you for trusting Vofa
+- Gift and thank-you card
+- امسح QR Code وتواصل معنا
+- Scan the QR code and get in touch
+- Bag
+- Contact details used on the designs.
+- 
+- Phone and WhatsApp: +966 53 572 4622 (0535724622). The brand board PDF shows 535 734 622, which is a typo.
+- 
+- Social handle: @vofa_sa on all platforms.
+- 
+- QR code: "vofa qr code.png" in the main folder; it appears on the Arabic side of the bag.
+## 8. Print applications
+- The identity already covers nine printed pieces (مطبوعات الهوية); each has an Illustrator source (.ai) and most have a print PDF and a mockup PNG.
+- Piece
+- Content
+- Files
+- Package box (بكج)
+- Bilingual logo lockup, tagline من دفء مخبز أمي, phone number
+- بكج ڤوفا.ai / .pdf, package vofa.png, package vofa_1.png, open package vofa.png
+- Card for package
+- Insert card that sits inside the box
+- card for package.ai / .pdf / .png
+- Gift card
+- صُنع بحب ليُقدّم لكم بكل فخر and شكراً لثقتكم بـ ڤوفا
+- gift card vofa.ai / .pdf, gift card.png
+- Info and contact card
+- Logo, phone 0535724622, social handle
+- vofa contact card .ai, vofa info card.png
+- Card colourways
+- Two versions of the card: off-white (cream) and green (olive)
+- off white card.png, green card.png
+- Bag
+- Arabic side with QR code and امسح QR Code وتواصل معنا; English side with English logo
+- bag vofa.ai / .pdf, arabic bag with code.png, english side bag.png
+- Ribbon
+- Ribbon with logo, and a ribbon with the pattern
+- ribbon.ai / .pdf, ribbon logo.png, pattern ribbon.png
+- Stickers
+- Round or seal stickers for closing boxes and bags
+- stickers.ai
+- Wrapping paper (ورق تغليف)
+- All-over brand pattern
+- ورق تغليف.ai, ورق تغليف.png
+- Print rules.
+- 
+- Print from the CMYK values in section 3; ask the printer for a colour proof of Date Brown and Sand Gold, which shift most on uncoated paper.
+- 
+- The original brand board (vofa.ai) is 1366 × 768 pt in RGB, sRGB; convert to CMYK before sending artwork to print.
+- 
+- Fonts are not embedded in vofa.ai (Regina, Arsenica Arabic Trial, Apple Chancery, Adobe Arabic); outline text or package fonts when sending files to a printer.
+- 
+- One message per piece: box = tagline, gift card = thanks, bag = contact. Don't crowd every line onto every item.
+## 9. Social media post rules
+- The brand files contain no social templates yet, so this section applies the identity above to posts; treat it as the working standard until a designer adds templates.
+- Formats.
+- Placement
+- Size (px)
+- Safe area
+- Instagram feed post
+- 1080 × 1350 (4:5)
+- Keep text 80 px from every edge
+- Instagram square post
+- 1080 × 1080
+- 80 px margin
+- Story / Reel cover / TikTok
+- 1080 × 1920 (9:16)
+- Keep top 250 px and bottom 300 px free of text
+- Snapchat / WhatsApp status
+- 1080 × 1920
+- Same as Story
+- Five post layouts.
+- 
+- Product hero: full-bleed warm product photo; small logo in a corner; one Arabic line in cream or brown on a solid band.
+- 
+- Quote or tagline card: cream background, one motif centred, Arabic headline in brown, English line below in olive.
+- 
+- Occasion post (Ramadan, Eid, National Day, weddings): brown or olive background, pattern at low opacity, headline in sand gold, logo bottom centre.
+- 
+- Menu or price card: cream background, product names in brown, prices on sand-gold tags, pattern strip along the bottom.
+- 
+- Thank-you or review post: customer message on cream, framed by a thin olive line, شكراً لثقتكم as the sign-off.
+- Every post must have.
+- 
+- Only the four brand colours, plus the natural colours of the product photo.
+- 
+- Arabic headline first; English optional and smaller.
+- 
+- The logo or the motif somewhere, never both large.
+- 
+- At most one headline, one supporting line and one call to action (for example, للطلب: واتساب +966 535 724 622).
+- Don't.
+- 
+- Use stickers, gradients, neon or colours outside the palette.
+- 
+- Put text over busy photo areas without a solid band.
+- 
+- Use more than two fonts in one post.
+- 
+- Write long paragraphs on the image; put details in the caption.
+- Captions. One to three short lines in Arabic, an optional English line, then ordering details. Hashtags at the end, three to five, for example #ڤوفا #حلويات #هدايا #الرياض (use your city).
+## 10. Source files and open gaps
+- This guide was built from the starred "vofa" folder in Google Drive (owner alhanouf.graphic). Text, colours, fonts, copy and the pattern shape were read directly; logo artwork and mockups are images I could not view, so their visual details are not described beyond what the brand board states.
+- Key source files.
+- File
+- What it contributed
+- vofa.pdf
+- The brand board: logos, colours and their meaning, fonts, pattern, print pieces, taglines
+- colors.pdf
+- Exact HEX and CMYK values
+- vofa Report.txt
+- Font list, file specs, linked mockups and references
+- black pattern no repeat.svg
+- Exact motif geometry
+- gift card vofa.pdf
+- Gift card copy
+- bag vofa.pdf
+- Bag copy and QR call to action
+- vofa folder
+- Logos, patterns, mockups, fonts folder, Illustrator sources
+- Open questions to confirm once.
+- 
+- Social handle: @vofa_sa.
+- 
+- Primary logo: the combined Arabic + English lockup in brown.
+- 
+- Colour meaning: الهال (cardamom) and dates, confirmed.
+- 
+- Arsenica Arabic: official Arabic brand font, fully licensed.
+- For future work with Claude. This guide is enough for copy, colours, layout and rules. For Claude to see the logo itself in a design, the logo PNG has to be attached in that chat or project, since logo artwork is an image rather than text.

@@ -1,0 +1,180 @@
+# CLAUDE.md — Vofa Sweets (ڤوفا للحلويات)
+
+Read this whole file before any work in this repo. It holds every brand rule and every decision the owner has made. Fuller history is in `docs/` (see the end of this file).
+
+**Which source wins:** this file, then `docs/vofa-project-instructions.md`, then `docs/vofa-blueprint.md`, then the other docs, and last `docs/vofa-brand-guide.md` (oldest; its known out-of-date points are listed at its top). If two sources disagree and it isn't settled here, ask Khalid.
+
+---
+
+## 1. Who and what
+
+- **Brand:** Vofa Sweets / ڤوفا للحلويات. A Saudi home-bakery sweets brand in Riyadh. Story: made at home with love, from a mother's bakery, premium enough for an occasion.
+- **Owner:** Khalid Al-Dukhayel (خالد الدخيل). He decides; you propose.
+- **This repo:** the customer website (https://vofasweets.com) and, from Dec 2026, the team app (https://app.vofasweets.com). Plan for the app: `docs/vofa-app-spec.md`.
+
+## 2. How to work with Khalid
+
+- He works mostly from an **iPad or iPhone, in Safari**. Everything must work and look right in iOS Safari. Safari has caused font, clipping and centring bugs before; check those every time.
+- **Reply in the language of his latest message** (Saudi Arabic or English). Short, clear, phone-readable.
+- **Never change words, prices or brand rules on your own.** If something looks wrong, ask.
+- **Never send a message, email or WhatsApp to anyone** (customers included) without showing Khalid the exact text and getting his yes. In the app, any customer-message template's wording is approved by Khalid first.
+- **Don't push changes to the live customer site** (`public/`, deployed on every push to `main`) until Khalid has seen and approved them. Build on a branch or behind a flag and show him first.
+- Keep a running list of open items; remind him when he brings the information they need.
+- For new visual designs, ask a few sharp questions first (feel, colours, materials, references) instead of guessing many options.
+- Show visuals when the work is visual (screenshots of the result on a phone-size viewport).
+
+## 3. Name
+
+- English: **Vofa** or **Vofa Sweets**. Capital V, then lowercase. Never VOFA, vofa or Vofaa in running text. The descriptor **SWEETS** is in capitals with open letter spacing, under "Vofa" in the logo.
+- Arabic: **ڤوفا**, always with **ڤ** (the three-dot letter, U+06A4). Never فوفا or قوفا. If a font lacks ڤ, use the logo file instead of typing it.
+- Arabic leads: on bilingual pieces Arabic comes first or larger.
+
+## 4. Colours (only these four)
+
+| Name | Arabic | HEX | RGB | CMYK (print) | Role |
+|---|---|---|---|---|---|
+| Date Brown | بني | `#33211A` | 51,33,26 | C0 M35 Y48 K80 | Main dark: text, logo, dark grounds |
+| Cardamom Olive | أخضر | `#6B6B3A` | 107,107,58 | C0 M0 Y46 K58 | Second dark: grounds, pattern, accents |
+| Cream | بيج | `#FFF5E1` | 255,245,225 | C0 M4 Y12 K0 | Main light: page ground, light text on dark |
+| Sand Gold | أصفر | `#FFE1A6` | 255,225,166 | C0 M12 Y35 K0 | Highlight: accents, headlines on dark, badges |
+
+- Logo cream is `#FFF5E2` (the logo file's own cream). Treat it as Cream.
+- **Foil/gold is shown as Sand Gold `#FFE1A6`.** No other golds or tones. (An older note used #D8B46A; that is superseded.)
+- Meaning: brown and olive come from cardamom (الهال) and dates, the Arab authenticity of the products; cream and sand gold come from serenity (الصفاء), the luxury of the occasion.
+- Rough balance (recommendation): ~60% cream, 25% brown, 10% olive, 5% sand gold.
+- **Good pairs:** brown on cream (default) · olive on cream · cream or sand gold on brown · cream on olive · sand gold on olive (large headlines only) · brown on sand gold (badges, price tags, highlight panels).
+- **Never:** brown text on olive or olive on brown; cream on sand gold or sand gold on cream (too little contrast). No gradients, neon or outside colours. Product photos keep their natural colours.
+- In code these exist as CSS variables in `public/index.html`: `--cream`, `--brown`, `--olive`, `--gold`, and `--line` (brown at 14% for hairlines). The site uses one darker olive only as a button hover (`#5a5a30`). Reuse these; don't invent new tokens.
+
+## 5. Fonts
+
+- **Arsenica Arabic (Demibold)** for Arabic letters and Arabic/ASCII punctuation. **Regina** for Latin letters and **all digits**.
+- Files: `public/fonts/Arsenica-sub.woff2` (subset, ~30 KB), `public/fonts/Arsenica-Demibold.ttf` (fallback), `public/fonts/Regina.woff2`, `public/fonts/Regina.otf`. Preload the two woff2 files.
+- **The Arsenica file is a TRIAL.** Its digits print a "TRIAL FONT" stamp. So Arsenica's `unicode-range` must **never include digits (U+0030–0039)**. Copy the exact `@font-face` rules from `public/index.html`:
+  - Arsenica: `U+0020-002C, U+002E-002F, U+003A-0040, U+005B-0060, U+007B-007E, U+00A0, U+00A9, U+00AB, U+00B7, U+2212, U+00BB, U+00D7, U+2010-2027, U+0600-065F, U+066A-06EF, U+06FA-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F`. It also skips U+002D (hyphen) and U+0660–0669 (Arabic-Indic digits).
+  - Regina: `U+0030-0039, U+0041-005A, U+0061-007A, U+002D, U+0040, U+002E, U+0026, U+005F, U+002C, U+0027`.
+- **Arsenica's hyphen and dashes are nearly invisible**, which is why the hyphen goes to Regina. Don't use en/em dashes in Arsenica text where they must be seen.
+- Show prices, times, order numbers and phone numbers with **Western digits (0–9)** so Regina renders them. Never use Arabic-Indic digits in brand UI.
+- Body stack: `Arsenica, Regina, "Geeza Pro", Tahoma, sans-serif`; English pages: `Regina, Arsenica, ...`.
+- A licensed Arsenica (with web licence) is still needed before commercial print and should be swapped in on the web when Khalid provides it.
+- Supporting fonts in the designer's files (Adobe Arabic, Apple Chancery) are **not** used on the web.
+
+## 6. Logo
+
+- **Primary logo:** the combined lockup — ڤوفا on top, Vofa in the middle, SWEETS underneath. Use the vector, never retype it.
+- Source: the `<symbol id="vlogo">` in `public/index.html`; standalone copies in `docs/brand/logo-brown.svg`, `logo-cream.svg`, `logo-sand.svg`.
+- **viewBox rule (learned the hard way):** the symbol uses `viewBox="-8 -8 271.12 259.14"` (this already includes a small safety margin). Every `<svg>` that `<use>`s it must have `viewBox="0 0 271.12 259.14"`. Repeating the negative offset shifts the logo off-centre. Don't add a second margin. Give the svg `overflow:visible`.
+- Centre it by its frame. In the designer's artwork SWEETS sits ~3.5% right of centre; leave it as is (don't "fix" it).
+- Colours: brown on cream or sand gold; cream (#FFF5E2) or sand gold on brown or olive; olive on cream. **Never brown on olive or olive on brown.**
+- Never stretch, squash, rotate, outline, shadow, recolour outside the palette, or add effects. Never put it on a busy photo without a solid area behind it.
+- Small spaces (icons, stickers, watermark): wordmark only, no tagline.
+
+## 7. Motif: the fan (المروحة)
+
+- A symmetrical fan-shaped emblem: flat top bar, three stepped tiers, sides tapering to a point at the bottom, seven blades converging on that point. Shape: `docs/brand/fan.svg` (the `<path id="m">` in `public/index.html`).
+- **Use sparingly**, the way the gift card does: **one small fan, or one short row of five small fans.** Never rows all around, never big patterns.
+- **Or as a faint tone-on-tone pattern** behind content: the site hero uses an olive fan pattern on brown at **opacity .45**, tile 120 × 132, fans at scale .3. Keep patterns at low visual weight and never behind small text.
+- Never stretch it out of proportion.
+
+## 8. The door (الباب)
+
+- A full half-circle top with straight sides, **always standing on an edge** (bottom of a post, a band, a box edge), open at the bottom, like a home's doorway (it says تفضّل).
+- Olive door on brown or cream, or brown door on cream. Optional thin inner line in sand gold or cream, set in from the edge, open at the bottom.
+- Holds the product photo or the logo. **One door per design, no text inside it.**
+- An arch floating mid-surface is "the window" (a different shape). The site hero's tall rounded card (`border-radius: 999px 999px 28px 28px`, 1.5px sand-gold border) is the site's arch.
+
+## 9. Words
+
+- **Slogan:** «ڤوفا يواجـــه» — exactly so, with the stretched letters, **no exclamation mark**, never add words.
+- **Tagline:** «من دفء مخبز أمي». English: "From mother's oven, still warm".
+- Other approved lines: «صُنع بحب ليُقدّم لكم بكل فخر» (Made with love, presented to you with pride) · «شكراً لثقتكم بـ ڤوفا» (Thank you for trusting Vofa).
+- **Tone:** warm, Arab, authentic, quietly luxurious. A warm Saudi host: personal, grateful, proud of the craft, never loud, salesy, pushy or boastful. Speak as "we" to "you" in the respectful plural (لكم، ثقتكم). Headlines 2–6 words.
+- **No emoji in brand materials** (UI, images, print). Instagram captions follow Khalid's caption template (in `docs/vofa-blueprint.md` §5), which uses a few of his own emoji and key phrases.
+- Close buttons say **«العودة»** (English: "Back") in the brand font, **never ×**.
+- Write «المكرمل» only in the Ajwa description, not in its name.
+
+## 10. Contact and ordering facts
+
+- WhatsApp / phone: **0535724622** (+966 53 572 4622; in links `966535724622`). The brand board's 535 734 622 is a typo.
+- Email: **hello@vofasweets.com** (public, sender name «Vofa Sweets»). **khaled@vofasweets.com** (Khalid; suppliers, printers, partners). Reply from the address that received the message.
+- Social: **@vofa_sa** on Instagram, TikTok (tiktok.com/@vofa_sa), Snapchat (snapchat.com/add/vofa_sa).
+- Pickup: Al Malqa, Riyadh. Map: https://www.google.com/maps?q=24.8096608,46.6127744. **Never name the shop at that location.**
+- Delivery inside Riyadh: **40 SAR**, shown in the basket only.
+- Gift wrap with gift card: **15 SAR**. Writing a card message is **switched off** (`MSG_ON = false` in the site script) until Khalid says.
+- Tray filling (تعبئة الصواني): price agreed per tray size on WhatsApp, **never shown as a number**.
+- Orders at least **one day ahead**. Time slots **12:00 PM – 10:00 PM**.
+- Order number format: **`V-MMDD-123`** (month, day, 3 random digits), kept until «طلب جديد».
+
+## 11. Menu (SAR) — never change without Khalid
+
+| Item (AR) | English | Price |
+|---|---|---|
+| تمر العجوة المحشي بالبيكان — **best seller (الأكثر طلبًا)** | Ajwa dates stuffed with pecans | half kilo **99**; by the kilo, priced on the **total kilos of Ajwa in the basket**: 1 kg **179**, 2 kg **169/kg**, 3 kg+ **159/kg** (159 is the floor). The half kilo is fixed and doesn't count toward the kilo total. |
+| البسبوسة | Basbousa | 80 |
+| ميني جلاش بالجوز والكاسترد | Mini galash with walnuts & custard | 140 |
+| بقلاوة بالفستق والبرتقال | Pistachio & orange baklava | 140 |
+| ليالي لبنان | Layali Lubnan | 160 |
+| تشيز كيك التمر | Date cheesecake | 100 |
+
+- Menu data lives today in the `items` array inside `public/index.html` (Arabic `ar`/`d`, English `ne`/`de`, `sizes`, gallery `g`, `best:true` on Ajwa, `tiers:true` for the kilo pricing). The basket stores lines by **item index : size index** (`"5:1"`) in localStorage, so if the menu moves to a database, keep stable ids and migrate old baskets (see the existing `vofa-v` migration flag; current value 3).
+- localStorage keys in use: `vofa-cart`, `vofa-cust`, `vofa-draft`, `vofa-lang`, `vofa-last`, `vofa-v`. Wrap every read/write in try/catch.
+
+## 12. Site decisions (don't undo)
+
+- Front: the logo inside the tall arch only, with **two stacked buttons of equal width**: «تصفّح القائمة» (sand gold) and an Instagram icon with «تابعنا» (cream outline). **No slogan, no QR code, no written WhatsApp number line, no prices in the header.**
+- Instagram buttons: icon + «تابعنا», no username.
+- Best-seller badge: the **olive hanging tab with the gold fan**, on the **right in Arabic, left in English**. Best seller listed first.
+- Keep the hover zoom on product photos, **only on devices that really hover** (`@media (hover:hover) and (pointer:fine)`).
+- Swipe photo tracks: each image in its own clipped slide.
+- Customer reviews («من رسائل عملائنا»): copy the message text, name the product, tap to open the screenshot. **Blur every name, face, phone number and private home interior; show only the sweets.**
+- Arabic default; English via the top button (remembered) or `?lang=en`. The WhatsApp order message goes in the customer's language.
+- Speed: WebP with JPG fallback, 600 px card images, only the first two cards load eagerly, fonts preloaded.
+- Respect `prefers-reduced-motion`. Focus rings: 3px olive outline.
+
+## 13. Social media rules (for the app's posting page)
+
+- **Feed grid (final, 4 Dec 2026): three fixed columns — cream · brown arch · cream.** Post in sets of 3: cream, arch, cream. The account's post count must be a multiple of 3 before a set.
+- Post 1080 × 1350. Openings 853 × 960, top 120 px. Middle-column template: brown with faint olive fan pattern (.45), arch with thin sand-gold line, cream logo 150 px wide centred at y = 1215. Reel 1080 × 1920 with the layout scaled into the centre 3:4 band. Details: `docs/vofa-post-templates.md`.
+- Khalid's standing rule: photos/videos go into the middle-column template first, he adjusts zoom, rotation and position himself, then approves; **nothing is posted without his yes**.
+- Stories 1080 × 1920: keep text and logo out of the top 250 px and bottom 250 px.
+- **No text on post images**; words go in the caption (Khalid's template).
+- Product must nearly fill the opening; use HD originals, never the compressed site photos.
+- Multi-post banners: one continuous sentence across posts, kashida only at seams. See `docs/vofa-multi-post-banners.md`.
+- TikTok: posting from an unaudited API client is private-only; needs TikTok's audit or a third-party poster. Instagram: professional account, Standard Access is enough for Vofa's own account.
+
+## 14. Technical setup
+
+- Cloudflare Worker **"vofa"** (`wrangler.jsonc`, `src/index.js`) serves `./public` on vofasweets.com and www (www and vofa.vofasweets.workers.dev redirect to vofasweets.com, **except `/ig/`**, which scheduled Instagram posts fetch from the workers.dev address — keep `/ig/` files and that exception).
+- Cloudflare Workers Builds deploys **every push to `main`** automatically. `public/version.txt` shows the last deploy.
+- Security headers and 30-day image/font caching are set in the worker; keep them.
+- SEO: canonical, og tags, JSON-LD (Bakery, no shop name), hreflang, `robots.txt`, `sitemap.xml` all use https://vofasweets.com.
+- `netlify.toml` (publish = public) is a backup host.
+- Scheduled Ramadan 2027 posts depend on `public/ig/ramadan/*`. Don't move or rename anything in `public/ig/`.
+
+## 15. Team app (app.vofasweets.com) — summary
+
+Full plan: `docs/vofa-app-spec.md`. Key decisions:
+- Installable PWA on iPhone/iPad (Arabic RTL, brand fonts and colours, brown/cream icon with the olive door and cream logo like the site's icons).
+- **Exactly three users, all with full access** (store editor, orders, posting, stock and accounts). Nobody else.
+- Login: phone number + one-time code via **WhatsApp Business API** (Khalid has it), only the three numbers allowed; optional Face ID (passkey) after the first login.
+- Stages: 1 store editor (pencil → edit → ✓ → live in seconds), 2 orders (live, statuses جديد / قيد التحضير / جاهز / استلمه المندوب / تم التسليم, paid flag, message to customer), 3 posting, 4 stock and accounts.
+- Order messages to customers go from Vofa's number through the API using **Meta-approved templates whose wording Khalid approves**.
+- Proposed stack: Worker + D1 (data) + R2 (photos). Secrets (API tokens) go in Cloudflare secrets, never in the repo or chat.
+
+## 16. Open items to remind Khalid about
+
+Customer phone field in the order form (needed for order messages) · WhatsApp API provider and number · the three team phone numbers · servings per item · stuffed-fig add-on price · payment provider then Apple Pay · seasonal banner · FAQ · days off · allergen line (most items contain nuts) · last order time · occasion boxes · box choice · licensed Arsenica · gift-card pocket choice · gift-card message switch.
+
+## 17. Docs in this repo
+
+- `docs/vofa-app-spec.md` — the team app plan.
+- `docs/vofa-project-instructions.md` — Khalid's working rules (claude.ai project).
+- `docs/vofa-blueprint.md` — full history: site, gift card, box, social, payments, open items.
+- `docs/vofa-post-templates.md` — middle-column post/reel template and render script.
+- `docs/vofa-multi-post-banners.md` — panoramas across posts, seam rules, Ramadan looks.
+- `docs/vofa-order-follow-up.md` — order follow-up plan, WhatsApp API costs, tool options.
+- `docs/vofa-ideas-for-later.md` — the original control-panel idea.
+- `docs/vofa-brand-guide.md` — the original brand guide (oldest; newer rules above win).
+- `docs/brand/` — logo SVGs (brown, cream, sand) and the fan SVG.
+
+These are copies of the claude.ai project docs as of 14 Dec 2026. When a decision changes, update this file and the doc together.
