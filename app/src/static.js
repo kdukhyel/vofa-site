@@ -1,6 +1,8 @@
 // The app's own files, bundled into the Worker (no separate asset upload needed).
 import html from '../public/index.html';
 import sw from '../public/sw.js.txt';
+import postJs from '../public/post.js.txt';
+import muxer from '../public/vendor/mp4-muxer.js.txt';
 import manifest from '../public/manifest.webmanifest';
 import arsenicaSub from '../public/fonts/Arsenica-sub.woff2';
 import arsenicaTtf from '../public/fonts/Arsenica-Demibold.ttf';
@@ -13,6 +15,8 @@ import touch from '../public/apple-touch-icon.png';
 
 const FILES = {
   '/sw.js': [sw, 'text/javascript; charset=utf-8', 'no-cache'],
+  '/post.js': [postJs, 'text/javascript; charset=utf-8', 'no-cache'],
+  '/vendor/mp4-muxer.js': [muxer, 'text/javascript; charset=utf-8', 'public, max-age=2592000'],
   '/manifest.webmanifest': [manifest, 'application/manifest+json', 'no-cache'],
   '/fonts/Arsenica-sub.woff2': [arsenicaSub, 'font/woff2'],
   '/fonts/Arsenica-Demibold.ttf': [arsenicaTtf, 'font/ttf'],

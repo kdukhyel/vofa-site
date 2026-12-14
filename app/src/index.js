@@ -9,6 +9,7 @@ import { loadMenu, siteShape, priceLines, GIFT, DEL } from './menu.js';
 import { sendPush, vapidPublic, b64u } from './push.js';
 import { TEMPLATES, loadTemplates } from './templates.js';
 import { monthView, checkEntry, sheetFeed, CATS, PAYS } from './accounts.js';
+import * as P from './posting.js';
 
 const DAY = 864e5;
 const SESSION_DAYS = 30;
@@ -492,6 +493,22 @@ async function api(req, env, ctx, path) {
   if (path === '/api/sheet' && m === 'GET') { const x = Object.fromEntries((await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('sheet_key', 'sheet_url')").all()).results.map(r => [r.key, r.value])); return json({ linked: !!x.sheet_key, url: x.sheet_url || null }); }
   if (path === '/api/sheet/key' && m === 'POST') return newSheetKey(env, user);
 
+  // posting page «إنشر»
+  if (path === '/api/posting' && m === 'GET') return json(await P.postingView(env));
+  if (path === '/api/media' && m === 'PUT') return P.putMedia(req, env);
+  if (path === '/api/media/start' && m === 'POST') return P.startUpload(req, env);
+  if (path === '/api/media/part' && m === 'PUT') return P.putPart(req, env, new URL(req.url));
+  if (path === '/api/media/done' && m === 'POST') return P.finishUpload(req, env);
+  if (path === '/api/schedule' && m === 'POST') return P.saveSchedule(req, env, user, log, 0);
+  if ((r = path.match(/^\/api\/schedule\/(\d+)$/)) && m === 'PUT') return P.saveSchedule(req, env, user, log, +r[1]);
+  if ((r = path.match(/^\/api\/schedule\/(\d+)$/)) && m === 'DELETE') return P.deleteSchedule(env, user, log, +r[1]);
+  if ((r = path.match(/^\/api\/schedule\/(\d+)\/publish$/)) && m === 'POST') return P.publishNow(env, user, log, +r[1]);
+  if (path === '/api/posts' && m === 'POST') return P.addPost(req, env, user, log);
+  if ((r = path.match(/^\/api\/posts\/(\d+)$/)) && m === 'DELETE') return P.deletePost(env, user, log, +r[1]);
+  if (path === '/api/posting/last-tone' && m === 'POST') return P.setLastTone(req, env, user, log);
+  if (path === '/api/ai/identify' && m === 'POST') return P.aiIdentify(req, env);
+  if (path === '/api/ai/review' && m === 'POST') return P.aiReview(req, env);
+
   if (path === '/api/log' && m === 'GET') return json({ log: (await env.DB.prepare('SELECT * FROM log ORDER BY id DESC LIMIT 200').all()).results });
 
   if (path === '/api/push' && m === 'POST') {
@@ -527,17 +544,20 @@ export default {
       else { try { res = await api(req, env, ctx, path); } catch (e) { console.log(e && e.stack || e); res = fail('server', 500); } }
     } else if (path === '/feed/accounts' && req.method === 'GET') { try { res = await feed(req, env); } catch (e) { console.log(e && e.stack || e); res = fail('server', 500); } }
     else if (path.startsWith('/m/')) res = await media(env, path.slice(3));
+    else if (path.startsWith('/pub/') && (req.method === 'GET' || req.method === 'HEAD')) res = await P.pub(req, env, path.slice(5));
     else res = serveStatic(req);
     const h = new Headers(res.headers);
     for (const [k, v] of Object.entries(SEC)) h.set(k, v);
-    if (/\.(woff2|otf|ttf|png)$/i.test(path)) h.set('Cache-Control', 'public, max-age=2592000');
+    if (/\.(woff2|otf|ttf|png)$/i.test(path) && !path.startsWith('/pub/')) h.set('Cache-Control', 'public, max-age=2592000');
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
-  }
+  },
+  // Cron Triggers (wrangler.jsonc): scheduled posts every 5 minutes, the posting reminder at 7:34 PM Riyadh
+  async scheduled(event, env, ctx) { ctx.waitUntil(P.cron(event, env, notifyTeam).catch(e => console.log('cron', e && e.stack || e))); }
 };
 
 // Called by the customer site Worker over its service binding (not reachable from the internet).
 export class Site extends WorkerEntrypoint {
-  async menu() { return siteShape(await loadMenu(this.env.DB)); }
+  async menu() { const m = siteShape(await loadMenu(this.env.DB)); try { m.reviews = await P.siteReviews(this.env); } catch (e) { m.reviews = []; } return m; }
   async media(key) { return media(this.env, key); }
   async order(payload, ip) {
     const r = await saveOrder(this.env, payload, ip ? await sha256('ip:' + ip) : null);

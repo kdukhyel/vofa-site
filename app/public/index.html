@@ -67,7 +67,7 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .head h2{margin:0;font-size:22px;font-weight:400}
 .head .mini{width:auto;height:40px;color:var(--brown);overflow:visible}
 .wrap{max-width:900px;margin:0 auto;padding:14px 16px}
-.tabs{position:fixed;inset-inline:0;bottom:0;z-index:6;background:var(--brown);color:var(--cream);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:var(--safe-b)}
+.tabs{position:fixed;inset-inline:0;bottom:0;z-index:6;background:var(--brown);color:var(--cream);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:var(--safe-b)}
 .tabs button{background:none;border:0;color:inherit;min-height:var(--tab);display:grid;place-items:center;gap:0;padding:6px 0;cursor:pointer;font-size:14px;opacity:.75}
 .tabs button svg{width:24px;height:24px}
 .tabs button[aria-selected=true]{color:var(--gold);opacity:1}
@@ -276,6 +276,10 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
     <header class="head"><div class="row"><h2>الحسابات</h2><svg class="mini" viewBox="0 0 271.12 259.14" aria-hidden="true"><use href="#vlogo"/></svg></div></header>
     <div class="wrap" id="aBody"><div class="empty"><span class="spin"></span></div></div>
   </section>
+  <section id="vPost" hidden>
+    <header class="head"><div class="row"><h2>إنشر</h2><svg class="mini" viewBox="0 0 271.12 259.14" aria-hidden="true"><use href="#vlogo"/></svg></div></header>
+    <div class="wrap" id="pBody"><div class="empty"><span class="spin"></span></div></div>
+  </section>
   <section id="vMe" hidden>
     <header class="head"><div class="row"><button type="button" class="back" id="meBack">العودة</button><h2 style="font-size:19px">الإعدادات</h2><span style="width:70px"></span></div></header>
     <div class="wrap" id="meBody"></div>
@@ -283,8 +287,9 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
   <nav class="tabs" role="tablist">
     <button type="button" role="tab" data-v="vHome" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11a7 7 0 0 1 14 0v10M3 21h18"/></svg>الرئيسية</button>
     <button type="button" role="tab" data-v="vOrders" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>الطلبات<span class="dot" id="oDot" hidden></span></button>
-    <button type="button" role="tab" data-v="vStore" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2"/></svg>المتجر</button>
+    <button type="button" role="tab" data-v="vPost" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 21V11a6 6 0 0 1 12 0v10zM12 12v5M9.5 14.5h5"/></svg>إنشر</button>
     <button type="button" role="tab" data-v="vAcc" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-6M21 20H3"/></svg>الحسابات</button>
+    <button type="button" role="tab" data-v="vStore" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2"/></svg>المتجر</button>
   </nav>
 </div>
 
@@ -403,15 +408,16 @@ let me = null;
 async function start(afterCode) {
   try { me = await api('/api/me'); } catch (e) { if (e.message !== 'signed_out') { $('login').hidden = false; lgErr(errText(e)); } return; }
   $('login').hidden = true; $('app').hidden = false;
-  show(location.hash.startsWith('#s') ? 'vStore' : location.hash === '#me' ? 'vMe' : location.hash === '#orders' ? 'vOrders' : location.hash === '#acc' ? 'vAcc' : 'vHome');
+  show(location.hash.startsWith('#s') ? 'vStore' : location.hash === '#me' ? 'vMe' : location.hash === '#orders' ? 'vOrders' : location.hash === '#acc' ? 'vAcc' : location.hash === '#post' ? 'vPost' : 'vHome');
   loadOrders(); loadStore(); loadTpls(); startPoll(); registerSW();
   if (afterCode && !me.passkeys && hasPK()) offerFaceId();
 }
 let lastTab = 'vHome';
 function show(v) {
   if (v !== 'vMe') lastTab = v;
-  ['vHome', 'vOrders', 'vStore', 'vAcc', 'vMe'].forEach(id => $(id).hidden = id !== v);
+  ['vHome', 'vOrders', 'vPost', 'vStore', 'vAcc', 'vMe'].forEach(id => $(id).hidden = id !== v);
   if (v === 'vAcc') loadAcc();
+  if (v === 'vPost') loadPost();
   if (v === 'vHome') renderHome();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
   if (v === 'vMe') renderMe();
@@ -469,7 +475,18 @@ async function loadOrders() {
 function startPoll() { stopPoll(); pollT = setInterval(() => { if (document.visibilityState === 'visible') loadOrders(); }, 8000); }
 function stopPoll() { clearInterval(pollT); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me) loadOrders(); });
-navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.open) { const u = new URL(e.data.open); if (u.hash.startsWith('#o')) { loadOrders().then(() => openOrder(+u.hash.slice(2))); } } });
+navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.open) { const u = new URL(e.data.open); if (u.hash.startsWith('#o')) { loadOrders().then(() => openOrder(+u.hash.slice(2))); } else if (u.hash === '#post') show('vPost'); } });
+
+// ---------- posting page «إنشر» (its code is in /post.js, loaded the first time the tab opens) ----------
+let postLoading = null;
+function loadPost() {
+  if (window.VofaPost) return window.VofaPost.refresh();
+  if (postLoading) return;
+  window.VA = { api, toast, esc, ask, openSheet, errText, show, N };
+  postLoading = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/post.js?v=' + (document.documentElement.dataset.v || '1'); sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); })
+    .then(() => window.VofaPost.init($('pBody')))
+    .catch(() => { postLoading = null; $('pBody').innerHTML = '<div class="empty">ما قدرت أفتح الصفحة. تأكد من الاتصال وحاول مرة ثانية.</div>'; });
+}
 
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());

@@ -17,8 +17,13 @@
   "d1_databases": [{ "binding": "DB", "database_name": "vofa-db", "database_id": "dc67d8d4-5204-427a-b6d3-4c24e74d5ca8", "migrations_dir": "migrations" }],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "vofa-media" }],
   "send_email": [{ "name": "MAIL" }],
+  // Workers AI (free daily allowance): product recognition and blurring names in review screenshots
+  "ai": { "binding": "AI" },
+  // scheduled posts every 5 minutes; the posting reminder at 16:34 UTC = 7:34 PM Riyadh
+  "triggers": { "crons": ["*/5 * * * *", "34 16 * * *"] },
   "vars": { "SITE": "https://vofasweets.com", "RP_ID": "app.vofasweets.com", "MAIL_FROM": "app@vofasweets.com" },
-  // Secret (set with `wrangler secret put VAPID_JWK`, never in this file): VAPID_JWK for notifications
+  // Secrets (set with `wrangler secret put NAME`, never in this file): VAPID_JWK for notifications;
+  // IG_TOKEN and IG_USER_ID for publishing to Instagram (until they exist, the team publishes from the share sheet)
   "observability": { "enabled": true },
 
   "env": {
@@ -29,6 +34,9 @@
       "d1_databases": [{ "binding": "DB", "database_name": "vofa-db-test", "database_id": "025d120e-5c5d-4b3d-9a28-46cf3d737707", "migrations_dir": "migrations" }],
       "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "vofa-media-test" }],
       "send_email": [{ "name": "MAIL" }],
+      "ai": { "binding": "AI" },
+      // no reminders from the test copy
+      "triggers": { "crons": [] },
       "vars": { "SITE": "https://vofa-test.vofasweets.workers.dev", "RP_ID": "vofa-app-test.vofasweets.workers.dev", "MAIL_FROM": "app@vofasweets.com" }
     }
   }
