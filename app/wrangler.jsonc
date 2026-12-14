@@ -9,12 +9,11 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "app.vofasweets.com", "custom_domain": true }],
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/m/*"],
-    "not_found_handling": "single-page-application"
-  },
+  // The app's page, fonts and icons are bundled into the Worker (src/static.js).
+  "rules": [
+    { "type": "Text", "globs": ["**/*.html", "**/*.webmanifest", "**/*.js.txt"], "fallthrough": true },
+    { "type": "Data", "globs": ["**/*.woff2", "**/*.ttf", "**/*.otf", "**/*.png"], "fallthrough": true }
+  ],
   "d1_databases": [{ "binding": "DB", "database_name": "vofa-db", "database_id": "dc67d8d4-5204-427a-b6d3-4c24e74d5ca8", "migrations_dir": "migrations" }],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "vofa-media" }],
   "send_email": [{ "name": "MAIL" }],

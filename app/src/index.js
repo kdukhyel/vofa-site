@@ -2,6 +2,7 @@
 // Public pages come from ./public; everything under /api needs a signed-in team member.
 // The customer site talks to this Worker only through the `Site` RPC entrypoint (service binding),
 // which the internet cannot reach.
+import { serveStatic } from './static.js';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { loadMenu, siteShape, priceLines, GIFT, DEL } from './menu.js';
@@ -386,7 +387,7 @@ export default {
       if (req.method !== 'GET' && req.headers.get('Origin') !== url.origin) res = fail('bad_origin', 403);
       else { try { res = await api(req, env, ctx, path); } catch (e) { console.log(e && e.stack || e); res = fail('server', 500); } }
     } else if (path.startsWith('/m/')) res = await media(env, path.slice(3));
-    else res = await env.ASSETS.fetch(req);
+    else res = serveStatic(req);
     const h = new Headers(res.headers);
     for (const [k, v] of Object.entries(SEC)) h.set(k, v);
     if (/\.(woff2|otf|ttf|png)$/i.test(path)) h.set('Cache-Control', 'public, max-age=2592000');

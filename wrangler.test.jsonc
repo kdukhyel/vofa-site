@@ -1,0 +1,14 @@
+// Test copy of the customer site: `npx wrangler deploy -c wrangler.test.jsonc`
+//   -> https://vofa-test.vofasweets.workers.dev
+// Own database through vofa-app-test, no redirect, never touches the live site.
+// The page is bundled in; other files come from the live site (src/test-copy.js).
+{
+  "name": "vofa-test",
+  "main": "src/test-copy.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
+  "vars": { "CANON": "" },
+  "services": [{ "binding": "APP", "service": "vofa-app-test", "entrypoint": "Site" }]
+}
