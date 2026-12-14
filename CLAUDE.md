@@ -158,15 +158,15 @@ Read this whole file before any work in this repo. It holds every brand rule and
 Full plan: `docs/vofa-app-spec.md`. Key decisions:
 - Installable PWA on iPhone/iPad (Arabic RTL, brand fonts and colours, brown/cream icon with the olive door and cream logo like the site's icons).
 - **Exactly three users, all with full access** (store editor, orders, posting, stock and accounts). Nobody else.
-- Login (Khalid, 14 Dec 2026): **there is no WhatsApp Business API.** First login with a 6-digit **code sent by email** (only the three team emails, which must be verified destination addresses in Cloudflare Email Routing), then **Face ID (passkey)**. The code email's wording needs Khalid's approval before the first real send.
+- Login (Khalid, 14 Dec 2026): **there is no WhatsApp Business API.** First login with a 6-digit **code sent by email** (only the three team emails, which must be verified destination addresses in Cloudflare Email Routing), then **Face ID (passkey)**. Code email approved by Khalid (14 Dec 2026): from «Vofa Sweets» <app@vofasweets.com>, subject «رمز الدخول لتطبيق ڤوفا: 123456», body «رمز الدخول: … / صالح لمدة 10 دقائق. / إذا لم تطلب هذا الرمز فتجاهل هذه الرسالة. / Vofa Sweets». **For now only one user: Khalid's own email**; the other two are added later (row in `users` + verified destination address).
 - Stages: 1 store editor (pencil → edit → ✓ → live in seconds), 2 orders (live, statuses جديد / قيد التحضير / جاهز / استلمه المندوب / تم التسليم, paid flag, message to customer), 3 posting, 4 stock and accounts.
 - Order messages to customers (later, needs a WhatsApp Business API): from Vofa's number using **Meta-approved templates whose wording Khalid approves**. Until then the order page has «واتساب العميل» (opens a chat, no ready text) and «اتصال».
-- Customer mobile field in the order form: approved by Khalid (14 Dec 2026); built as required, «رقم الجوال», 05xxxxxxxx; label wording to be confirmed.
+- Customer mobile field in the order form: approved by Khalid (14 Dec 2026); required, «رقم الجوال» / "Mobile number", error «اكتب رقم جوالك بهذا الشكل: 05xxxxxxxx», and the line «الجوال: 05…» in the WhatsApp order message (wording approved 14 Dec 2026). App name on the home screen: «فريق ڤوفا» (approved).
 - Proposed stack: Worker + D1 (data) + R2 (photos). Secrets (API tokens) go in Cloudflare secrets, never in the repo or chat.
 
 ## 16. Open items to remind Khalid about
 
-The three team emails (and names) for the app · sender address for login codes (proposed app@vofasweets.com) · enable R2 in Cloudflare · a Cloudflare API token to deploy the test copy · WhatsApp API (none yet) · servings per item · stuffed-fig add-on price · payment provider then Apple Pay · seasonal banner · FAQ · days off · allergen line (most items contain nuts) · last order time · occasion boxes · box choice · licensed Arsenica · gift-card pocket choice · gift-card message switch.
+Enable R2 in Cloudflare · a Cloudflare API token to deploy the test copy · Khalid's email as a verified Email Routing destination · the other two team members (later) · WhatsApp API (none yet) · servings per item · stuffed-fig add-on price · payment provider then Apple Pay · seasonal banner · FAQ · days off · allergen line (most items contain nuts) · last order time · occasion boxes · box choice · licensed Arsenica · gift-card pocket choice · gift-card message switch.
 
 ## 17. Docs in this repo
 
