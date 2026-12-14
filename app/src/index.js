@@ -283,6 +283,27 @@ async function listOrders(req, env) {
   return json({ orders, cust, now: Date.now() });
 }
 
+// order search (Khalid, 14 Dec 2026): name, mobile or order number, across every order, old ones included
+async function searchOrders(req, env) {
+  let q = String(new URL(req.url).searchParams.get('q') || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim().slice(0, 40);
+  if (q.length < 2) return json({ orders: [] });
+  const esc = v => v.replace(/[\\%_]/g, m => '\\' + m);
+  const digits = q.replace(/\D/g, ''), conds = [], args = [];
+  conds.push("name LIKE ? ESCAPE '\\'"); args.push('%' + esc(q) + '%');
+  const refq = q.replace(/[\s-]/g, '').toUpperCase();
+  if (refq) { conds.push("REPLACE(UPPER(ref), '-', '') LIKE ? ESCAPE '\\'"); args.push('%' + esc(refq) + '%'); }
+  if (digits.length >= 3 && digits.length === q.replace(/[\s+-]/g, '').length) {
+    const ph = digits.length >= 9 ? digits.replace(/^(00966|966)/, '0').replace(/^5/, '05') : digits; // a whole number in any form, or a part of one
+    conds.push("REPLACE(phone, ' ', '') LIKE ?"); args.push('%' + ph + '%');
+  }
+  const orders = (await env.DB.prepare(`SELECT * FROM orders WHERE ${conds.join(' OR ')} ORDER BY created_at DESC LIMIT 50`).bind(...args).all()).results;
+  if (orders.length) {
+    const lines = (await env.DB.prepare(`SELECT l.* FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE ${conds.map(c => c.replace(/\b(name|ref|phone)\b/g, 'o.$1')).join(' OR ')} ORDER BY l.order_id, l.pos`).bind(...args).all()).results;
+    orders.forEach(o => { o.lines = lines.filter(l => l.order_id === o.id); delete o.ip_hash; });
+  }
+  return json({ orders });
+}
+
 async function updateOrder(req, env, user, id) {
   const b = await req.json().catch(() => ({}));
   const o = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first();
@@ -463,6 +484,38 @@ export async function saveOrder(env, p, ipHash) {
   return { ok: true, id, isNew, ref, name, total };
 }
 
+// outage alerts (Khalid, 14 Dec 2026): every 5 minutes the site is opened; after two failed checks in a row
+// (10 minutes) the team gets one push, and one more when it opens again. The site also has to carry the menu
+// from the app (menu-data filled): if not, the link to the app (or its database) is broken and the site is
+// showing its built-in menu. (The app can't usefully check itself: if it is down, this never runs.)
+const HEALTH = [
+  { key: 'site', path: '/', ok: t => /id="menu-data">\s*\{/.test(t), down: ['الموقع ما يفتح', 'موقع ڤوفا ما يفتح من 10 دقائق. بنرسل لك أول ما يرجع.'], back: ['الموقع رجع', 'موقع ڤوفا يفتح الآن.'],
+    half: ['الموقع ما يقرأ القائمة', 'الموقع يفتح، لكنه ما يقرأ القائمة من التطبيق من 10 دقائق، فيعرض القائمة المحفوظة فيه. الطلبات توصل واتساب عادي.'] }
+];
+export async function healthCheck(env) {
+  if (!env.SITE) return null;
+  const st = JSON.parse((await env.DB.prepare("SELECT value FROM settings WHERE key = 'health'").first() || {}).value || '{}'), out = [];
+  for (const h of HEALTH) {
+    let state = 'ok';
+    try {
+      const r = await fetch(env.SITE + h.path, { headers: { 'User-Agent': 'vofa-health' }, signal: AbortSignal.timeout(15000), cf: { cacheTtl: 0 } });
+      const t = r.ok ? await r.text() : '';
+      state = !r.ok ? 'down' : h.ok(t) ? 'ok' : 'half';
+    } catch (e) { state = 'down'; }
+    const c = st[h.key] || { fails: 0, sent: '' };
+    if (state === 'ok') {
+      if (c.sent) { await notifyTeam(env, { title: h.back[0], body: h.back[1], url: '/', tag: 'health-' + h.key }); out.push(h.key + ' back'); }
+      st[h.key] = { fails: 0, sent: '' };
+    } else {
+      c.fails = c.last === state ? c.fails + 1 : 1; c.last = state;
+      if (c.fails >= 2 && c.sent !== state) { const m = h[state] || h.down; await notifyTeam(env, { title: m[0], body: m[1], url: '/', tag: 'health-' + h.key }); c.sent = state; out.push(h.key + ' ' + state); }
+      st[h.key] = c;
+    }
+  }
+  await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('health', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(st)).run();
+  return { st, out };
+}
+
 async function notifyTeam(env, data) {
   if (!env.VAPID_JWK) return;
   const jwk = JSON.parse(env.VAPID_JWK);
@@ -530,6 +583,7 @@ async function api(req, env, ctx, path) {
   if ((r = path.match(/^\/api\/items\/([a-z0-9-]+)\/photos$/)) && m === 'POST') return uploadPhoto(req, env, user, r[1]);
 
   if (path === '/api/orders' && m === 'GET') return listOrders(req, env);
+  if (path === '/api/orders/search' && m === 'GET') return searchOrders(req, env);
   if (path === '/api/orders' && m === 'POST') return createOrder(req, env, user);
   if ((r = path.match(/^\/api\/orders\/(\d+)$/)) && m === 'PUT') return updateOrder(req, env, user, +r[1]);
 
@@ -603,6 +657,7 @@ export default {
     ctx.waitUntil(P.cron(event, env, notifyTeam).catch(e => console.log('cron', e && e.stack || e)));
     if (event.cron === '34 8 * * *') ctx.waitUntil(monthReport(env).catch(e => console.log('report', e && e.stack || e)));
     if (event.cron !== '34 8 * * *') ctx.waitUntil(thanksDue(env).catch(e => console.log('thanks', e && e.stack || e)));
+    if (event.cron !== '34 8 * * *') ctx.waitUntil(healthCheck(env).catch(e => console.log('health', e && e.stack || e)));
   }
 };
 

@@ -70,6 +70,11 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .tabs{position:fixed;inset-inline:0;bottom:0;z-index:6;background:var(--brown);color:var(--cream);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:var(--safe-b)}
 .tabs button{background:none;border:0;color:inherit;min-height:var(--tab);display:grid;place-items:center;gap:0;padding:6px 0;cursor:pointer;font-size:14px;opacity:.75}
 .tabs button svg{width:24px;height:24px}
+.qbox{position:relative}
+.qbox .in{padding-inline-end:70px}
+#oQ::-webkit-search-cancel-button,#oQ::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+.qbox button{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);min-height:40px;padding:0 12px;border:0;border-radius:99px;background:none;color:var(--olive);font:inherit;font-size:15px;cursor:pointer}
+.offbar{grid-column:1/-1;background:var(--gold);color:var(--brown);text-align:center;font-size:14px;padding:6px 12px;line-height:1.4}
 .tabs button[aria-selected=true]{color:var(--gold);opacity:1}
 .tabs .dot{position:absolute;margin-top:-30px;margin-inline-start:26px;min-width:20px;height:20px;border-radius:99px;background:var(--gold);color:var(--brown);font-size:12px;line-height:20px;padding:0 6px;font-family:Regina,sans-serif}
 .tabs button{position:relative}
@@ -288,6 +293,8 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
   <section id="vOrders" hidden>
     <header class="head"><div class="row"><h2>الطلبات</h2><button type="button" class="btn ghost small" id="oAdd">طلب واتساب</button></div></header>
     <div class="wrap">
+      <div class="qbox"><input class="in" id="oQ" type="search" enterkeyhint="search" autocomplete="off" aria-label="بحث في الطلبات" placeholder="ابحث بالاسم أو الجوال أو رقم الطلب"><button type="button" id="oQx" hidden>مسح</button></div>
+      <p class="hint" style="margin:6px 4px 12px">في كل الطلبات حتى القديمة.</p>
       <div class="chips" role="group" aria-label="عرض الطلبات" id="oFilter"></div>
       <div id="oList" class="list"></div>
     </div>
@@ -314,6 +321,7 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
     <div class="wrap" id="meBody"></div>
   </section>
   <nav class="tabs" role="tablist">
+    <div class="offbar" id="offBar" role="status" hidden></div>
     <button type="button" role="tab" data-v="vHome" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11a7 7 0 0 1 14 0v10M3 21h18"/></svg>الرئيسية</button>
     <button type="button" role="tab" data-v="vOrders" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>الطلبات<span class="dot" id="oDot" hidden></span></button>
     <button type="button" role="tab" data-v="vPost" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 21V11a6 6 0 0 1 12 0v10zM12 12v5M9.5 14.5h5"/></svg>أنشر</button>
@@ -350,13 +358,55 @@ const stName = s => (STAT.find(x => x[0] === s) || [, s])[1];
 let toastT = 0;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2400); }
 
+// Offline mode (Khalid, 14 Dec 2026): the last data is kept on the phone (localStorage «vofa-c:<path>») and shown
+// when there is no connection; order changes and account entries made offline wait in «vofa-q» and are sent,
+// in order, as soon as the connection is back. A new WhatsApp order still needs the connection (its number
+// comes from the server). The strip above the tabs says so.
+const CACHE_GET = /^\/api\/(me|orders|store|templates|accounts\?month=[\d-]*|accounts|sheet)$/;
+const cget = k => { try { return JSON.parse(localStorage.getItem('vofa-c:' + k) || 'null'); } catch (e) { return null; } };
+const cput = (k, v) => { try { localStorage.setItem('vofa-c:' + k, JSON.stringify(v)); } catch (e) {} };
+const qGet = () => { try { return JSON.parse(localStorage.getItem('vofa-q') || '[]') || []; } catch (e) { return []; } };
+const qSet = L => { try { localStorage.setItem('vofa-q', JSON.stringify(L)); } catch (e) {} drawOff(); };
+let offline = false;
+function setOff(v) { if (offline !== v) { offline = v; drawOff(); } }
+function drawOff() {
+  const n = qGet().length, b = $('offBar'); if (!b) return;
+  const w = n === 1 ? 'تغيير واحد' : n === 2 ? 'تغييرين' : n <= 10 ? n + ' تغييرات' : n + ' تغيير';
+  b.hidden = !offline && !n;
+  b.textContent = offline ? (n ? `بدون اتصال · ${w} بانتظار الإرسال` : 'بدون اتصال · تشوف آخر بيانات محفوظة') : `يرسل ${w}…`;
+}
+addEventListener('online', () => flushQ()); addEventListener('offline', () => setOff(true));
+let flushing = null;
+function flushQ() {
+  if (flushing) return flushing;
+  flushing = (async () => {
+    let L = qGet(), sent = 0;
+    while (L.length) {
+      const x = L[0];
+      try { await api(x.path, { method: x.method, body: x.body, noQueue: true }); sent++; }
+      catch (e) { if (e.message === 'offline' || e.message === 'signed_out' || e.status >= 500) break; toast('ما انرسل تغيير: ' + errText(e)); }
+      L = qGet(); L.shift(); qSet(L);
+    }
+    if (sent && !L.length) toast(sent === 1 ? 'انرسل التغيير المحفوظ' : 'انرسلت التغييرات المحفوظة');
+    return sent;
+  })().finally(() => { flushing = null; });
+  return flushing;
+}
 async function api(path, opts = {}) {
   const o = { method: opts.method || 'GET', headers: {}, credentials: 'same-origin' };
   if (opts.body instanceof FormData) o.body = opts.body;
   else if (opts.body !== undefined) { o.body = JSON.stringify(opts.body); o.headers['Content-Type'] = 'application/json'; }
   let r;
-  try { r = await fetch(path, o); } catch (e) { throw new Error('offline'); }
+  try { r = await fetch(path, o); }
+  catch (e) {
+    if (!path.startsWith('/api/auth/')) setOff(true);
+    if (o.method === 'GET' && CACHE_GET.test(path)) { const c = cget(path); if (c) return Object.assign(c, { cached: true }); }
+    if (opts.queue && !opts.noQueue) { qSet(qGet().concat([{ path, method: o.method, body: opts.body, t: Date.now() }])); return { queued: true }; }
+    throw new Error('offline');
+  }
+  if (offline) { setOff(false); if (qGet().length && !opts.noQueue) flushQ(); }
   const d = await r.json().catch(() => ({}));
+  if (r.ok && o.method === 'GET' && CACHE_GET.test(path)) cput(path, d);
   if (r.status === 401 && !path.startsWith('/api/auth/')) { showLogin(); throw new Error('signed_out'); }
   if (!r.ok) { const e = new Error(d.error || 'server'); e.status = r.status; throw e; }
   return d;
@@ -498,13 +548,16 @@ function progress(o) {
 }
 const stepsOf = o => o.method === 'delivery' ? STAT : STAT.slice(0, 4);
 const fltr = { now: o => !o.deleted && !isDone(o), unc: o => !o.deleted && !o.confirmed, done: o => !o.deleted && isDone(o), all: o => !o.deleted, del: o => o.deleted };
+function saveOrdersSnap() { if (since) cput('/api/orders', { orders: [...orders.values()], cust, now: since + 2000 }); }
 async function loadOrders() {
   try {
+    if (qGet().length) await flushQ();
     const d = await api('/api/orders' + (since ? '?since=' + since : ''));
+    if (d.cached && since) return;
     let fresh = 0;
     if (d.cust) cust = d.cust;
     d.orders.forEach(o => { if (!orders.has(o.id) && !firstLoad && !o.deleted) fresh++; orders.set(o.id, o); });
-    since = d.now - 2000; firstLoad = false;
+    since = d.now - 2000; firstLoad = false; if (!d.cached) saveOrdersSnap();
     if (fresh) toast(fresh === 1 ? 'وصل طلب جديد' : `وصلت ${fresh} طلبات جديدة`);
     renderOrders();
     const op = $('sheets').querySelector('.sheet[data-order]'); if (op && d.orders.some(o => o.id === +op.dataset.order)) fillOrder(op, orders.get(+op.dataset.order));
@@ -543,8 +596,42 @@ function dayName(v) {
 const when = ms => { const d = new Date(ms); try { return d.toLocaleString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ymd(d); } };
 const tHour = t => { const m = String(t || '').match(/(\d+)/); if (!m) return 99; let h = +m[1]; if (/م|PM/i.test(t) && h < 12) h += 12; return h; };
 
+// search (Khalid, 14 Dec 2026): the orders here at once, then older ones from the server
+let oQ = '', oQT = 0, oQBusy = 0;
+const qNorm = v => String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+function oMatch(o, q) {
+  const t = q.toLowerCase(), d = q.replace(/\D/g, ''), dn = d.length >= 9 ? d.replace(/^(00966|966)/, '0').replace(/^5/, '05') : d;
+  return String(o.name || '').toLowerCase().includes(t) || String(o.ref || '').replace(/-/g, '').toUpperCase().includes(q.replace(/[\s-]/g, '').toUpperCase())
+    || (d.length >= 3 && d.length === q.replace(/[\s+-]/g, '').length && String(o.phone || '').replace(/\s/g, '').includes(dn));
+}
+function oCard(o, withDay) {
+  return `<button type="button" class="card ocard${o.confirmed ? '' : ' unc'}" data-o="${o.id}">
+      <span class="top"><span class="nm">${esc(o.name)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
+      <span class="meta">${N(o.ref)} · ${o.method === 'delivery' ? 'توصيل' : 'استلام'}${o.time ? ' · ' + esc(o.time) : ''}${withDay ? ' · ' + esc(dayName(o.day)) : ''}</span>
+      <span class="bot"><span class="tags">${vipTag(o)}${o.deleted ? '<span class="tag tg-unc">محذوف</span>' : ''}${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}<span class="tag ${o.paid ? 'tg-paid' : 'tg-unpaid'}">${o.paid ? 'مدفوع' : 'غير مدفوع'}</span>${o.gift ? '<span class="tag tg-soft">هدية</span>' : ''}${o.source === 'wa' ? '<span class="tag tg-soft">واتساب</span>' : ''}${trayOpen(o) ? '<span class="tag tg-unc">الصواني بلا سعر</span>' : o.tray ? '<span class="tag tg-soft">تعبئة صواني</span>' : ''}</span><span class="total">${SAR(finalT(o))}</span></span>
+    </button>`;
+}
+function renderSearch() {
+  const L = [...orders.values()].filter(o => oMatch(o, oQ)).sort((a, b) => b.created_at - a.created_at), n = L.length;
+  const head = n ? `<h3 class="day">${n === 1 ? 'نتيجة واحدة' : n === 2 ? 'نتيجتين' : N(n) + (n <= 10 ? ' نتائج' : ' نتيجة')} لـ «${esc(oQ)}»</h3>` : '';
+  $('oList').innerHTML = n ? head + L.map(o => oCard(o, true)).join('') : `<div class="empty">${ICON.fan}${oQBusy ? 'أبحث…' : 'ما لقيت طلب بهذا البحث'}</div>`;
+}
+$('oQ').addEventListener('input', () => {
+  oQ = qNorm($('oQ').value); clearTimeout(oQT);
+  $('oFilter').hidden = !!oQ; $('oQx').hidden = !oQ;
+  if (!oQ) { renderOrders(); return; }
+  renderSearch();
+  if (oQ.length < 2) return;
+  const q = oQ; oQBusy++;
+  oQT = setTimeout(async () => {
+    try { const d = await api('/api/orders/search?q=' + encodeURIComponent(q)); d.orders.forEach(o => { if (!orders.has(o.id)) orders.set(o.id, o); }); } catch (e) {}
+    oQBusy = Math.max(0, oQBusy - 1); if (q === oQ) renderSearch();
+  }, 300);
+});
+$('oQx').addEventListener('click', () => { $('oQ').value = ''; $('oQ').dispatchEvent(new Event('input')); $('oQ').focus(); });
 function renderOrders() {
   renderHome();
+  if (oQ) { renderSearch(); return; }
   const all = [...orders.values()];
   $('oFilter').innerHTML = FILTERS.map(([k, l]) => { const n = all.filter(fltr[k]).length; return k === 'del' && !n ? '' : `<button type="button" class="chip" data-f="${k}" aria-pressed="${oFilter === k}">${l}${k === 'all' || k === 'done' ? '' : `<span class="n">${n}</span>`}</button>`; }).join('');
   const unc = all.filter(fltr.unc).length; $('oDot').hidden = !unc; $('oDot').textContent = unc;
@@ -555,11 +642,7 @@ function renderOrders() {
   let lastDay = null, h = '';
   for (const o of L) {
     if ((oFilter === 'now' || oFilter === 'unc') && o.day !== lastDay) { h += `<h3 class="day">${esc(dayName(o.day))}</h3>`; lastDay = o.day; }
-    h += `<button type="button" class="card ocard${o.confirmed ? '' : ' unc'}" data-o="${o.id}">
-      <span class="top"><span class="nm">${esc(o.name)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
-      <span class="meta">${N(o.ref)} · ${o.method === 'delivery' ? 'توصيل' : 'استلام'}${o.time ? ' · ' + esc(o.time) : ''}${oFilter === 'now' || oFilter === 'unc' ? '' : ' · ' + esc(dayName(o.day))}</span>
-      <span class="bot"><span class="tags">${vipTag(o)}${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}<span class="tag ${o.paid ? 'tg-paid' : 'tg-unpaid'}">${o.paid ? 'مدفوع' : 'غير مدفوع'}</span>${o.gift ? '<span class="tag tg-soft">هدية</span>' : ''}${o.source === 'wa' ? '<span class="tag tg-soft">واتساب</span>' : ''}${trayOpen(o) ? '<span class="tag tg-unc">الصواني بلا سعر</span>' : o.tray ? '<span class="tag tg-soft">تعبئة صواني</span>' : ''}</span><span class="total">${SAR(finalT(o))}</span></span>
-    </button>`;
+    h += oCard(o, !(oFilter === 'now' || oFilter === 'unc'));
   }
   $('oList').innerHTML = h;
 }
@@ -644,7 +727,7 @@ async function setOrder(id, ch) {
   Object.assign(o, Object.fromEntries(Object.entries(ch).map(([k, v]) => [k, typeof v === 'boolean' ? (v ? 1 : 0) : v])));
   if (ch.status && ch.status !== 'new') o.confirmed = 1;
   renderOrders(); const sh = $('sheets').querySelector(`.sheet[data-order="${id}"]`); if (sh) fillOrder(sh, o);
-  try { await api('/api/orders/' + id, { method: 'PUT', body: ch }); if (ch.status) toast('الحالة: ' + stName(ch.status)); else if ('paid' in ch) toast(ch.paid ? 'سُجّل الطلب مدفوعاً' : 'سُجّل الطلب غير مدفوع'); else if (ch.confirmed) toast('تم تأكيد الطلب'); }
+  try { const qd = await api('/api/orders/' + id, { method: 'PUT', body: ch, queue: true }); saveOrdersSnap(); if (qd.queued) toast('انحفظ، ويرسل أول ما يرجع الاتصال'); else if (ch.status) toast('الحالة: ' + stName(ch.status)); else if ('paid' in ch) toast(ch.paid ? 'سُجّل الطلب مدفوعاً' : 'سُجّل الطلب غير مدفوع'); else if (ch.confirmed) toast('تم تأكيد الطلب'); }
   catch (e) { orders.set(id, old); renderOrders(); if (sh) fillOrder(sh, old); toast(errText(e)); }
 }
 
@@ -1192,7 +1275,7 @@ $('meBody').addEventListener('click', async e => {
     catch (er) { toast(er.message === 'bad_driver_phone' ? 'اكتب الرقم بهذا الشكل: 05xxxxxxxx' : errText(er)); }
   }
   const tb = e.target.closest('[data-tpl]'); if (tb) editTpl(tb.dataset.tpl);
-  if (e.target.closest('#meOut') && await ask('تسجيل الخروج؟', '', 'خروج')) { try { await api('/api/auth/logout', { method: 'POST' }); } catch (er) {} me = null; showLogin(); }
+  if (e.target.closest('#meOut') && await ask('تسجيل الخروج؟', '', 'خروج')) { try { await api('/api/auth/logout', { method: 'POST' }); } catch (er) {} me = null; try { Object.keys(localStorage).filter(k => k.startsWith('vofa-c:') || k === 'vofa-q').forEach(k => localStorage.removeItem(k)); } catch (e) {} drawOff(); showLogin(); }
 });
 
 // ---------- home ----------
@@ -1377,8 +1460,8 @@ function entrySheet(kind, x) {
     if (kind === 'in') body.order_ref = q('#eRef').value.trim().toUpperCase();
     const go = q('#eGo'); go.disabled = true;
     try {
-      await api(edit ? '/api/entries/' + x.id : '/api/entries', { method: edit ? 'PUT' : 'POST', body });
-      toast(edit ? 'حُفظ التعديل' : kind === 'out' ? 'أُضيف المصروف' : 'أُضيف الدخل'); s.close(); loadAcc(v.day.slice(0, 7));
+      const qd = await api(edit ? '/api/entries/' + x.id : '/api/entries', { method: edit ? 'PUT' : 'POST', body, queue: true });
+      toast(qd.queued ? 'انحفظ، ويرسل أول ما يرجع الاتصال' : edit ? 'حُفظ التعديل' : kind === 'out' ? 'أُضيف المصروف' : 'أُضيف الدخل'); s.close(); loadAcc(v.day.slice(0, 7));
     } catch (er) { go.disabled = false; toast(ERR[er.message] || errText(er)); }
   });
   q('#eDate').addEventListener('change', e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { v.day = e.target.value; draw(); } });
