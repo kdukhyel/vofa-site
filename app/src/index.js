@@ -519,6 +519,7 @@ async function api(req, env, ctx, path) {
   if ((r = path.match(/^\/api\/posts\/(\d+)$/)) && m === 'DELETE') return P.deletePost(env, user, log, +r[1]);
   if (path === '/api/posting/last-tone' && m === 'POST') return P.setLastTone(req, env, user, log);
   if (path === '/api/ai/identify' && m === 'POST') return P.aiIdentify(req, env);
+  if (path === '/api/ai/order' && m === 'POST') return aiOrder(req, env);
   if (path === '/api/ai/review' && m === 'POST') return P.aiReview(req, env);
 
   if (path === '/api/log' && m === 'GET') return json({ log: (await env.DB.prepare('SELECT * FROM log ORDER BY id DESC LIMIT 200').all()).results });
@@ -543,7 +544,7 @@ async function media(env, key) {
 
 const SEC = {
   'Strict-Transport-Security': 'max-age=31536000', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'X-Frame-Options': 'DENY'
+  'Permissions-Policy': 'camera=(), microphone=(self), geolocation=()', 'X-Frame-Options': 'DENY'
 };
 
 export default {
@@ -577,4 +578,50 @@ export class Site extends WorkerEntrypoint {
     if (r.ok && r.isNew) this.ctx.waitUntil(notifyTeam(this.env, { title: 'طلب جديد ' + r.ref, body: `${r.name} · ${r.total} ر.س`, url: '/#o' + r.id }));
     return r.ok ? { ok: true } : { error: r.error };
   }
+}
+
+// ---------- WhatsApp order by voice (Khalid, 14 Dec 2026) ----------
+// The phone records the team member speaking the order (16 kHz WAV); Whisper writes it down and a text model
+// fills the form's fields. Both run on Workers AI's free daily allowance. Nothing is saved: the team checks and saves.
+const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+async function aiOrder(req, env) {
+  const b = await req.json().catch(() => null);
+  // audio (base64 WAV) from the microphone, or text already written down
+  const typed = b && typeof b.text === 'string' ? str(b.text, 1500) : '';
+  if (!b || (!typed && (typeof b.audio !== 'string' || b.audio.length < 1000 || b.audio.length > 8e6))) return fail('bad_request');
+  if (!env.AI) return fail('ai_failed', 503);
+  const menu = await loadMenu(env.DB);
+  const names = menu.items.map(it => it.name_ar).join('، ');
+  let text = typed;
+  if (!typed) try {
+    const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: b.audio, language: 'ar', task: 'transcribe', initial_prompt: 'طلب حلويات من ڤوفا: ' + names + '. استلام أو توصيل، رقم الجوال، اليوم والوقت.' });
+    text = String((r && r.text) || '').trim();
+  } catch (e) { console.log('whisper', e && e.message); return fail(e && /limit|quota|429|neuron/i.test(e.message) ? 'ai_limit' : 'ai_failed', 503); }
+  if (!text) return fail('ai_empty', 422);
+  const now = new Date(Date.now() + 3 * 3600e3), today = now.toISOString().slice(0, 10);
+  const week = Array.from({ length: 8 }, (_, i) => { const d = new Date(now.getTime() + i * 864e5); return d.toISOString().slice(0, 10) + ' ' + AR_DAYS[d.getUTCDay()]; }).join('\n');
+  const list = menu.items.filter(it => it.sizes.length).map(it => `- item "${it.id}": ${it.name_ar} (${it.name_en}); sizes: ` + it.sizes.map(z => `"${z.id}" = ${z.kg ? 'by the kilo (1 kg each)' : (z.label_ar || 'one') + ' ' + z.price + ' SAR'}`).join(', ')).join('\n');
+  const slots = Array.isArray(b.slots) ? b.slots.slice(0, 20).map(x => str(x, 20)).filter(Boolean) : [];
+  const prompt = `A team member of a Saudi home bakery spoke a customer's order (Saudi Arabic). Transcript:\n«${text}»\n\nMenu:\n${list}\nNotes: "نص كيلو" or half a kilo of Ajwa dates means size "h"; one kilo or more by weight means size "k" with qty = number of kilos.\nToday in Riyadh is ${today}. The next days:\n${week}\n(اليوم = today, بكرة = tomorrow, بعد بكرة = the day after.)\nTime slots (use one exactly as written, or ""): ${slots.join(' | ')}\n\nFill only what was clearly said; when a detail was not said or is unclear, leave it empty. Never guess or invent a phone number, a name or an item. Write numbers as 0-9. A Saudi mobile is 10 digits starting with 05 (convert +966 5... to 05...). The national short address is 4 letters + 4 digits (e.g. RRRD2929).\nAnswer with JSON only:\n{"phone":"","name":"","method":"pickup|delivery|","day":"YYYY-MM-DD or ''","time":"","items":[{"item":"","size":"","qty":1}],"gift":false,"tray":false,"tray_price":null,"naddr":"","note":"anything else said that does not fit the fields, in Arabic, or ''"}`;
+  let j = null;
+  for (const model of ['@cf/qwen/qwen3.8-27b', '@cf/meta/llama-4-scout-17b-16e-instruct']) {
+    try {
+      const r = await env.AI.run(model, { messages: [{ role: 'user', content: prompt }], max_tokens: 700, temperature: 0.1, ...(/qwen3/.test(model) ? { chat_template_kwargs: { enable_thinking: false } } : {}) });
+      const out = r && (r.response !== undefined ? r.response : r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content);
+      j = typeof out === 'object' && out ? out : (() => { const t = String(out || ''), a = t.indexOf('{'), z = t.lastIndexOf('}'); try { return a >= 0 && z > a ? JSON.parse(t.slice(a, z + 1)) : null; } catch (e) { return null; } })();
+      if (j) break;
+    } catch (e) { console.log('ai order', model, e && e.message); if (/limit|quota|429|neuron/i.test(e && e.message)) return fail('ai_limit', 503); }
+  }
+  if (!j) return json({ text, order: null });
+  const byId = Object.fromEntries(menu.items.map(it => [it.id, it]));
+  const order = {
+    phone: normPhone(str(String(j.phone || ''), 30)), name: str(String(j.name || ''), 80), method: ['pickup', 'delivery'].includes(j.method) ? j.method : '',
+    day: /^\d{4}-\d{2}-\d{2}$/.test(j.day || '') && j.day >= today ? j.day : '', time: slots.includes(j.time) ? j.time : '',
+    items: (Array.isArray(j.items) ? j.items : []).slice(0, 20).map(l => ({ item: str(l && l.item, 40), size: str(l && l.size, 10), qty: int(Number(l && l.qty), 1, 99) }))
+      .filter(l => l.qty && byId[l.item] && byId[l.item].sizes.some(z => z.id === l.size)),
+    gift: j.gift === true, tray: j.tray === true, tray_price: Number.isFinite(+j.tray_price) && j.tray_price !== null && j.tray_price !== '' ? Math.round(+j.tray_price) : null,
+    naddr: /^[A-Za-z]{4}\d{4}$/.test(String(j.naddr || '').replace(/\s/g, '')) ? String(j.naddr).replace(/\s/g, '').toUpperCase() : '', note: str(j.note, 400)
+  };
+  if (!/^05\d{8}$/.test(order.phone)) order.phone = '';
+  return json({ text, order });
 }

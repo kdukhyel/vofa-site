@@ -219,6 +219,7 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .warn>span:last-child{white-space:nowrap;flex:none}
 .warn{display:flex;width:100%;justify-content:space-between;gap:10px;background:var(--gold);color:var(--brown);border:0;border-radius:16px;padding:10px 14px;margin-top:12px;font:inherit;font-size:15px;cursor:pointer;text-align:start}
 .lbl{margin-bottom:6px;font-size:15px}label.lbl{display:block;margin-top:14px}
+.btn.mic{display:flex;align-items:center;justify-content:center;gap:8px}.btn.mic svg{width:20px;height:20px;flex:none}.btn.mic.on{background:var(--brown);color:var(--gold)}
 .steps-t{margin:0 0 10px;padding-inline-start:22px;display:grid;gap:6px}
 /* loading screen: the brown fan draws itself, fills, rests, fades (3.2s loop; Khalid, 14 Dec 2026) */
 .vload{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--cream);transition:opacity .35s ease,visibility .35s;animation:vlout .4s 6s forwards}
@@ -691,7 +692,9 @@ async function waSheet() {
   const qty = {}, v = { method: 'pickup', day: ymd(new Date(Date.now() + 864e5)), gift: false, tray: false };
   const rateOf = (it, kilos) => { const T = [...it.tiers].sort((a, b) => a.kg - b.kg); let p = T.length ? T[0].price : 0; T.forEach(t => { if (kilos >= t.kg) p = t.price; }); return p; };
   const s = openSheet('طلب من الواتساب', `
-    <h3 class="sec" style="margin-top:0">العميل</h3>
+    ${navigator.mediaDevices && window.MediaRecorder ? `<button type="button" class="btn olive wide mic" id="wMic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>قل تفاصيل الطلب بصوتك</span></button>
+    <p class="hint" id="wMicHint" style="margin:8px 0 0">اضغط وتكلّم: الجوال، الاسم، استلام أو توصيل، اليوم والوقت، والأصناف. بعدها راجع الحقول قبل الحفظ.</p>` : ''}
+    <h3 class="sec" style="margin-top:${navigator.mediaDevices && window.MediaRecorder ? '18px' : '0'}">العميل</h3>
     <label class="lbl" for="wPhone">رقم الجوال</label><input class="in" id="wPhone" inputmode="tel" autocomplete="off" placeholder="05xxxxxxxx" dir="ltr" style="text-align:right">
     <label class="lbl" for="wName">الاسم</label><input class="in" id="wName" maxlength="80" autocomplete="off">
     <h3 class="sec">الطريقة</h3>
@@ -736,6 +739,61 @@ async function waSheet() {
   };
   const dayTxt = () => { q('#wDayName').textContent = dayName(v.day); s.querySelectorAll('[data-wd]').forEach(b => b.setAttribute('aria-pressed', ymd(new Date(Date.now() + +b.dataset.wd * 864e5)) === v.day)); q('#wDate').value = v.day; };
   calc(); dayTxt();
+  // ---- the order by voice: record, then the app fills the fields (free Workers AI) ----
+  let rec = null;
+  const micBtn = q('#wMic'), micTxt = t => { micBtn.querySelector('span').textContent = t; };
+  const fillFrom = o => {
+    if (o.phone) { q('#wPhone').value = o.phone; q('#wPhone').dispatchEvent(new Event('input', { bubbles: true })); }
+    if (o.name) q('#wName').value = o.name;
+    if (o.method) { const mb = s.querySelector(`[data-wm="${o.method}"]`); if (mb) mb.click(); }
+    if (o.naddr) q('#wNaddr').value = o.naddr;
+    if (o.day) { v.day = o.day; dayTxt(); }
+    if (o.time) q('#wTime').value = o.time;
+    if (o.items && o.items.length) { Object.keys(qty).forEach(k => delete qty[k]); o.items.forEach(l => { const k = l.item + ':' + l.size; if (q(`#wQ-${l.item}-${l.size}`)) qty[k] = Math.min(99, (qty[k] || 0) + l.qty); }); }
+    if (o.gift) { q('#wGift').checked = true; v.gift = true; }
+    if (o.tray) { q('#wTray').checked = true; v.tray = true; q('#wTrayP').hidden = false; if (o.tray_price != null) q('#wTrayAmt').value = o.tray_price; }
+    if (o.note) q('#wNote').value = (q('#wNote').value.trim() ? q('#wNote').value.trim() + '\n' : '') + o.note;
+    calc();
+  };
+  const toWav = async ab => {
+    const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+    const buf = await new Promise((ok, no) => { const p = ac.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); });
+    ac.close && ac.close();
+    const rate = 16000, len = Math.max(1, Math.ceil(buf.duration * rate)), off = new OfflineAudioContext(1, len, rate), src = off.createBufferSource();
+    src.buffer = buf; src.connect(off.destination); src.start(); const out = (await off.startRendering()).getChannelData(0);
+    const dv = new DataView(new ArrayBuffer(44 + out.length * 2)), w = (o, t) => [...t].forEach((c, i) => dv.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); dv.setUint32(4, 36 + out.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, out.length * 2, true);
+    for (let i = 0; i < out.length; i++) dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, out[i])) * 0x7fff, true);
+    const bytes = new Uint8Array(dv.buffer); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+  const stopRec = () => { if (rec && rec.state === 'recording') rec.stop(); };
+  const close0 = s.close; s.close = () => { stopRec(); close0(); };
+  if (micBtn) micBtn.addEventListener('click', async () => {
+    if (rec && rec.state === 'recording') return stopRec();
+    if (micBtn.disabled) return;
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return toast('اسمح للتطبيق باستخدام المايكروفون من إعدادات الجهاز.'); }
+    const chunks = [], t0 = Date.now(); rec = new MediaRecorder(stream);
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const tick = setInterval(() => { const sec = Math.floor((Date.now() - t0) / 1000); micTxt(`إيقاف وتعبئة الطلب  ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`); if (sec >= 120) stopRec(); }, 250);
+    micBtn.classList.add('on'); micTxt('إيقاف وتعبئة الطلب  0:00');
+    rec.onstop = async () => {
+      clearInterval(tick); stream.getTracks().forEach(t => t.stop()); micBtn.classList.remove('on');
+      if (!s.isConnected) return; // the form was closed while recording
+      if (Date.now() - t0 < 1200) { micTxt('قل تفاصيل الطلب بصوتك'); return toast('التسجيل قصير. اضغط وتكلّم بتفاصيل الطلب.'); }
+      micBtn.disabled = true; micTxt('لحظة، أعبّي الطلب…');
+      try {
+        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/mp4' });
+        const audio = await toWav(await blob.arrayBuffer());
+        const r = await api('/api/ai/order', { method: 'POST', body: { audio, slots: SLOTS } });
+        q('#wMicHint').innerHTML = `<b>سمعت:</b> ${esc(r.text)}`;
+        if (r.order) { fillFrom(r.order); toast('عبّيت الطلب. راجعه قبل الحفظ.'); } else toast('ما قدرت أعبّي الحقول. اكتبها من النص اللي فوق.');
+      } catch (e) { toast(e.message === 'ai_limit' ? 'خلص رصيد الذكاء الاصطناعي المجاني لليوم. عبّ الطلب بيدك.' : e.message === 'ai_empty' ? 'ما سمعت شي. قرّب الجوال وجرّب مرة ثانية.' : 'ما ضبطت هالمرة. جرّب مرة ثانية.'); }
+      micBtn.disabled = false; micTxt('سجّل مرة ثانية');
+    };
+    rec.start(1000);
+  });
   s.addEventListener('click', async e => {
     const b = e.target.closest('[data-wq],[data-wm],[data-wd],#wGo'); if (!b) return;
     if (b.dataset.wq) { const k = b.dataset.wq; qty[k] = Math.max(0, Math.min(99, (qty[k] || 0) + +b.dataset.d)); return calc(); }
