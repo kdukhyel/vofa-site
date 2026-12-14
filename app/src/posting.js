@@ -93,7 +93,7 @@ export async function postingView(env) {
     posts: posts.results,
     schedule: sched.results.map(s => ({ ...s, media: parse(s.media), framing: parse(s.framing), video_edit: parse(s.video_edit), audio: parse(s.audio), out_keys: parse(s.out_keys), review: parse(s.review) })),
     lastTone: last, expected: last ? (last === 'b' ? 'c' : 'b') : null,
-    ig: !!(env.IG_TOKEN && env.IG_USER_ID), best, bestFrom: posts.results.filter(p => FEED.includes(p.kind) && p.reach != null).length
+    ig: !!env.IG_TOKEN, igName: env.IG_TOKEN ? await igName(env) : null, best, bestFrom: posts.results.filter(p => FEED.includes(p.kind) && p.reach != null).length
   };
 }
 
@@ -264,8 +264,31 @@ export async function aiReview(req, env) {
   } catch (e) { return fail(e && /limit|quota|429|neuron/i.test(e.message) ? 'ai_limit' : 'ai_failed', 503); }
 }
 
-// ---------- Instagram (Graph API; needs IG_TOKEN and IG_USER_ID as Cloudflare secrets) ----------
+// ---------- Instagram (Graph API; needs the IG_TOKEN secret; the account id is found from the token) ----------
 const G = 'https://graph.facebook.com/v23.0';
+// the Instagram business account linked to the token's Facebook Page; IG_USER_ID (optional secret) wins
+async function igUser(env) {
+  if (env.IG_USER_ID) return env.IG_USER_ID;
+  const c = await env.DB.prepare("SELECT value FROM settings WHERE key = 'ig_user'").first();
+  if (c) { try { const v = JSON.parse(c.value); if (v.token === (await tokTag(env))) return v.id; } catch (e) {} }
+  const r = await igCall(env, '/me/accounts', { fields: 'instagram_business_account{id,username}', limit: '50' }, 'GET');
+  const a = (r.data || []).map(x => x.instagram_business_account).filter(Boolean);
+  const pick = a.find(x => x.username === 'vofa_sa') || a[0];
+  if (!pick) throw new Error('no instagram business account on this token');
+  await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('ig_user', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify({ id: pick.id, username: pick.username, token: await tokTag(env) })).run();
+  return pick.id;
+}
+const tokTag = async env => { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.IG_TOKEN || '')); return [...new Uint8Array(d)].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join(''); };
+async function igName(env) {
+  try { await igUser(env); const c = await env.DB.prepare("SELECT value FROM settings WHERE key = 'ig_user'").first(); return c ? JSON.parse(c.value).username || '' : ''; } catch (e) { return null; }
+}
+// time of the account's newest post, so posts made outside the app count too
+async function igCount(env) {
+  try { const r = await igCall(env, '/' + await igUser(env), { fields: 'media_count' }, 'GET'); return +r.media_count || 0; } catch (e) { return 0; }
+}
+async function igLastPost(env) {
+  try { const r = await igCall(env, '/' + await igUser(env) + '/media', { fields: 'timestamp', limit: '1' }, 'GET'); const t = r.data && r.data[0] && Date.parse(r.data[0].timestamp); return t || 0; } catch (e) { return 0; }
+}
 async function igCall(env, path, params, method = 'POST') {
   const q = new URLSearchParams({ ...params, access_token: env.IG_TOKEN });
   const r = await fetch(method === 'GET' ? `${G}${path}?${q}` : G + path, method === 'GET' ? {} : { method, body: q });
@@ -283,7 +306,7 @@ async function igWait(env, id) {
   throw new Error('instagram took too long to process the video');
 }
 export async function igPublish(env, s) {
-  const base = pubBase(env), out = parse(s.out_keys) || [], url = k => base + '/pub/' + k, me = '/' + env.IG_USER_ID;
+  const base = pubBase(env), out = parse(s.out_keys) || [], url = k => base + '/pub/' + k, me = '/' + await igUser(env);
   if (!out.length) throw new Error('no finished file');
   const isVid = k => /\.(mp4|mov)$/.test(k);
   let id;
@@ -305,7 +328,7 @@ export async function igPublish(env, s) {
   return (await igCall(env, me + '/media_publish', { creation_id: id })).id;
 }
 export async function publishNow(env, user, log, id) {
-  if (!env.IG_TOKEN || !env.IG_USER_ID) return fail('no_ig', 409);
+  if (!env.IG_TOKEN) return fail('no_ig', 409);
   const s = await env.DB.prepare('SELECT * FROM schedule WHERE id = ?').bind(id).first();
   if (!s || s.status === 'published') return fail('not_found', 404);
   const r = await runOne(env, s, user.id);
@@ -332,25 +355,43 @@ const TN = { b: 'بني', c: 'كريمي' };
 const firstLine = c => String(c || '').split('\n')[0].slice(0, 60);
 export async function cron(event, env, notify) {
   const now = Date.now();
-  if (event.cron === '34 16 * * *') { // 7:34 PM Riyadh
-    const day0 = now, day1 = now + 864e5;
-    const due = (await env.DB.prepare("SELECT kind, tone, caption, publish_at FROM schedule WHERE status IN ('scheduled','due','failed') AND publish_at < ? ORDER BY publish_at LIMIT 3").bind(day1).all()).results;
-    let body;
-    if (due.length) body = due.map(s => `${KN[s.kind] || ''}${s.tone ? ' · ' + TN[s.tone] : ''}${s.publish_at <= day0 ? ' (حان وقته)' : ''}`).join('، ');
-    else { const t = await lastFeedTone(env); body = 'ما فيه منشور مجدول. افتح «وش أنزّل» واختر المنتج' + (t ? '، واللون التالي ' + TN[t === 'b' ? 'c' : 'b'] + '.' : '.'); }
-    await notify(env, { title: 'تذكير النشر', body, url: '/#post', tag: 'post-daily' });
-    return;
-  }
+  if (event.cron === '34 8 * * *') return gapCheck(env, notify, now); // 11:34 AM Riyadh
   const due = (await env.DB.prepare("SELECT * FROM schedule WHERE status = 'scheduled' AND publish_at <= ? ORDER BY publish_at LIMIT 5").bind(now).all()).results;
   for (const s of due) {
-    if (env.IG_TOKEN && env.IG_USER_ID && (parse(s.out_keys) || []).length) {
+    // A panorama row (template 'row-start' on its first post) only lines up when the account's feed count is a multiple of 3.
+    if (s.template === 'row-start' && env.IG_TOKEN) {
+      const n = await igCount(env);
+      if (n % 3) {
+        await env.DB.prepare("UPDATE schedule SET status = 'due', notified = 1, updated_at = ? WHERE status = 'scheduled' AND publish_at BETWEEN ? AND ?").bind(now, s.publish_at, s.publish_at + 15 * 60e3).run();
+        await notify(env, { title: 'صف الصور ما نزل', body: `عدد منشورات الحساب ${n}، ولازم يكون من مضاعفات 3 عشان يركب الصف. افتح المجدول.`, url: '/#post', tag: 'post-' + s.id });
+        return;
+      }
+    }
+    if (env.IG_TOKEN && (parse(s.out_keys) || []).length) {
       const r = await runOne(env, s);
-      await notify(env, r.error ? { title: 'ما انشر', body: `${KN[s.kind]}: ${firstLine(s.caption) || 'افتح المجدول'}`, url: '/#post', tag: 'post-' + s.id } : { title: 'انشر', body: `${KN[s.kind]}${s.tone ? ' · ' + TN[s.tone] : ''}`, url: '/#post', tag: 'post-' + s.id });
+      await notify(env, r.error
+        ? { title: 'ما انشر', body: `${KN[s.kind]}: ${firstLine(s.caption) || 'افتح المجدول'}`, url: '/#post', tag: 'post-' + s.id }
+        : { title: 'نزل منشور جديد', body: `${KN[s.kind]}${s.caption ? ': ' + firstLine(s.caption) : ''}`, url: '/#post', tag: 'post-' + s.id });
     } else {
       // no Instagram connection yet: tell the team it's time, they publish from the app
       await env.DB.prepare("UPDATE schedule SET status = 'due', notified = 1, updated_at = ? WHERE id = ?").bind(now, s.id).run();
-      await notify(env, { title: 'حان وقت المنشور', body: `${KN[s.kind]}${s.tone ? ' · ' + TN[s.tone] : ''}${s.caption ? ': ' + firstLine(s.caption) : ''}`, url: '/#post', tag: 'post-' + s.id });
+      await notify(env, { title: 'حان وقت المنشور', body: `${KN[s.kind]}${s.caption ? ': ' + firstLine(s.caption) : ''}`, url: '/#post', tag: 'post-' + s.id });
     }
   }
+}
+// One feed post every 3 days (Khalid, 14 Dec 2026). On the day one is due, if nothing is scheduled for today, say so.
+export const GAP_DAYS = 3;
+const rDay = t => Math.floor((t + 3 * 3600e3) / 864e5); // day number in Riyadh time
+async function gapCheck(env, notify, now) {
+  const p = await env.DB.prepare("SELECT max(ts) t FROM posts WHERE kind IN ('post','carousel','reel')").first();
+  let last = (p && p.t) || 0;
+  if (env.IG_TOKEN) last = Math.max(last, await igLastPost(env));
+  if (!last) return; // nothing known yet
+  const today = rDay(now);
+  if (today < rDay(last) + GAP_DAYS) return;
+  const endToday = (today + 1) * 864e5 - 3 * 3600e3;
+  const s = await env.DB.prepare("SELECT count(*) n FROM schedule WHERE kind IN ('post','carousel','reel') AND status IN ('scheduled','due','publishing') AND publish_at < ?").bind(endToday).first();
+  if (s && s.n) return;
+  await notify(env, { title: 'ما فيه منشور اليوم', body: 'اليوم موعد منشور جديد وما فيه شي مجدول. أضف منشور.', url: '/#post', tag: 'post-gap' });
 }
 export { MIME };

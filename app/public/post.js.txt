@@ -6,6 +6,7 @@ const { api, toast, esc, ask, openSheet } = window.VA;
 const $ = id => document.getElementById(id);
 const W = 1080;
 const RIYADH = 'Asia/Riyadh';
+const GAP = 3; // one feed post every 3 days (Khalid, 14 Dec 2026)
 
 // ---------- templates (exact geometry, blueprint §4) ----------
 const K = 1440 / 1350;
@@ -158,8 +159,43 @@ let body = null, built = false;
 let mode = 'post', M = MODES.post, sVid = false, sticker = false, showOrig = false, stpl = 'basic', rtpl = 'basic';
 let st = { z: 1, r: 0, x: 0, y: 0 }, adj = { b: 0, w: 0 }, showGrid = false, recording = false;
 let curFile = null, origKey = null, userFramed = false, slides = [], cur = 0, pending = null, restoring = false;
+let special = false, batch = false;
 let editing = null, toneOk = false, expected = null, prod = '', capEdited = false, hasMedia = false;
 let cv, ctx, logo, logoB, photo, vid;
+// review story: the published layout (Khalid, 14 Dec 2026; matches public/ig/story-review-*.jpg)
+const RLBL = { dates: 'تمر العجوة المحشي', baklava: 'بقلاوة بالفستق والبرتقال', basbousa: 'البسبوسة', layali: 'ليالي لبنان', galash: 'ميني جلاش بالجوز والكاسترد', cheesecake: 'تشيز كيك التمر' };
+let RV = null;
+function drawReview() {
+  const c = ctx; c.save(); c.direction = 'rtl'; c.textBaseline = 'middle'; c.textAlign = 'center';
+  c.fillStyle = '#33211A'; c.fillRect(0, 0, W, 1920);
+  fanAt(c, 540, 130, 52, '#FFE1A6');
+  c.fillStyle = '#FFE1A6'; c.font = '76px Arsenica, serif'; c.fillText('من رسائل عملائنا', 540, 252);
+  const has = hasMedia && photo.naturalWidth;
+  let iw = 792, ih = 980;
+  if (has) { const a = photo.naturalWidth, b = photo.naturalHeight; iw = Math.min(792, Math.max(560, a)); ih = iw * b / a; if (ih > 980) { ih = 980; iw = ih * a / b; } }
+  const H = 70 + 64 + 26 + ih + 26 + 105 + 44, top = 990 - H / 2;
+  c.save(); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 56; c.shadowOffsetY = 24; c.fillStyle = '#FFF5E1'; rr(c, 80, top, 920, H, 48, 48); c.fill(); c.restore();
+  fanAt(c, 908, top + 70, 56, '#6B6B3A');
+  const iy = top + 160, ix = 540 - iw / 2; RV = { x: ix, y: iy, w: iw, h: ih };
+  if (has) { c.save(); rr(c, ix, iy, iw, ih, 18, 18); c.clip(); c.imageSmoothingQuality = 'high'; c.drawImage(photo, ix, iy, iw, ih); c.restore(); }
+  else { c.fillStyle = '#EADCC0'; rr(c, ix, iy, iw, ih, 24, 24); c.fill(); c.fillStyle = '#6B6B3A'; c.font = '46px Arsenica, serif'; c.fillText('صورة المحادثة', 540, iy + ih / 2); }
+  const ly = iy + ih + 26; c.strokeStyle = 'rgba(51,33,26,.16)'; c.lineWidth = 3; c.setLineDash([9, 6]); c.beginPath(); c.moveTo(144, ly + 1.5); c.lineTo(936, ly + 1.5); c.stroke(); c.setLineDash([]);
+  const n = RLBL[revProd] || 'حلويات ڤوفا'; c.font = '40px Arsenica, serif'; const pw = Math.min(792, c.measureText(n).width + 72);
+  c.fillStyle = '#FFE1A6'; rr(c, 936 - pw, ly + 29, pw, 76, 38, 38); c.fill(); c.fillStyle = '#33211A'; c.fillText(n, 936 - pw / 2, ly + 66, pw - 72);
+  if (logo.naturalWidth) c.drawImage(logo, 470, 1810 - 140 * 518 / 542, 140, 140 * 518 / 542);
+  c.restore();
+}
+// trim the plain margins around a screenshot (same rule as the published template)
+function trimShot(img) {
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data, at = (x, y) => (y * c.width + x) * 4, b = at(Math.min(3, c.width - 1), Math.min(3, c.height - 1));
+  let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { const i = at(x, y); if (Math.abs(d[i] - d[b]) + Math.abs(d[i + 1] - d[b + 1]) + Math.abs(d[i + 2] - d[b + 2]) > 54) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  if (x1 <= x0 || y1 <= y0) return c;
+  x0 = Math.max(0, x0 - 6); y0 = Math.max(0, y0 - 6); x1 = Math.min(c.width, x1 + 7); y1 = Math.min(c.height, y1 + 7);
+  const o = document.createElement('canvas'); o.width = x1 - x0; o.height = y1 - y0; o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height); return o;
+}
+const dimW = o => o.naturalWidth || o.width, dimH = o => o.naturalHeight || o.height;
 const isV = () => mode === 'reel' || (mode === 'story' && sVid);
 const feedKind = () => mode === 'post' ? (slides.length > 1 ? 'carousel' : 'post') : mode;
 
@@ -177,12 +213,12 @@ async function refresh() {
   renderMain();
 }
 function pendingFeed() { return data.schedule.filter(s => ['post', 'carousel', 'reel'].includes(s.kind) && s.status !== 'published').sort((a, b) => a.publish_at - b.publish_at); }
-function chainTone() { const p = pendingFeed(); const last = p.length ? p[p.length - 1].tone : data.lastTone; return last ? (last === 'b' ? 'c' : 'b') : null; }
+function chainTone() { const p = pendingFeed().filter(x => x.tone); const last = p.length ? p[p.length - 1].tone : data.lastTone; return last ? (last === 'b' ? 'c' : 'b') : null; }
 function renderMain() {
   const exp = chainTone();
   const lastPost = data.posts[0];
   body.innerHTML = `
-    <div class="pacts"><button type="button" class="btn wide" id="pNew">انشر</button><button type="button" class="btn olive wide" id="pRevBtn">نشر رأي</button></div>
+    <div class="pacts"><button type="button" class="btn wide" id="pNew">انشر</button><button type="button" class="btn olive wide" id="pRevBtn">نشر رأي</button><label class="btn ghost wide" for="pMany">جدولة عدة صور</label><input type="file" id="pMany" accept="image/*" multiple hidden></div>
     ${!data.lastTone ? `<div class="card" style="margin-top:12px"><div>آخر منشور في الحساب كان؟</div><p class="hint">مرة وحدة بس، عشان أعرف اللون اللي عليه الدور.</p><div class="tonepick"><button type="button" class="btn" data-lt="b">بني</button><button type="button" class="btn line" data-lt="c">كريمي</button></div></div>` : ''}
     <details class="card pdd" id="pNext"><summary>وش أنزّل <small>${exp ? 'اللون التالي: ' + TS[exp] : ''}</small></summary><div class="in2" id="nxList"></div></details>
     <h3 class="sec">المجدول</h3>
@@ -191,6 +227,7 @@ function renderMain() {
     <div class="card" id="ssList"></div>`;
   renderNext(); renderQueue(); renderSeasons();
   $('pNew').onclick = () => openEditor({ mode: 'post' });
+  $('pMany').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) batchSchedule(fs); };
   $('pRevBtn').onclick = () => openEditor({ mode: 'review' });
   body.querySelectorAll('[data-lt]').forEach(b => b.onclick = async () => { try { await api('/api/posting/last-tone', { method: 'POST', body: { tone: b.dataset.lt } }); toast('تم'); refresh(); } catch (e) { toast(perr(e)); } });
 }
@@ -213,18 +250,18 @@ function renderQueue() {
   const asc = [...data.schedule].sort((a, b) => a.publish_at - b.publish_at);
   // tones alternate in schedule order; flag neighbours with the same tone
   const clash = new Set(); let prev = data.lastTone;
-  for (const s of asc) { if (!['post', 'carousel', 'reel'].includes(s.kind)) continue; if (prev && s.tone === prev) clash.add(s.id); prev = s.tone || prev; }
+  for (const s of asc) { if (!['post', 'carousel', 'reel'].includes(s.kind) || !s.tone) continue; if (prev && s.tone === prev) clash.add(s.id); prev = s.tone || prev; }
   const list = [...data.schedule].sort((a, b) => b.publish_at - a.publish_at);
   el.innerHTML = (list.length ? list.map(s => `<div class="qi">
       ${s.thumb_key ? `<img class="th" alt="" src="${pubUrl(s.thumb_key)}">` : '<span class="th"></span>'}
       <button type="button" class="t" data-open="${s.id}"><span>${esc(fmtAt(s.publish_at))}</span>
-        <small>${KN[s.kind] || ''}${s.tone ? ' · ' + TS[s.tone] : ''}</small>
+        <small>${KN[s.kind] || ''}${s.tone ? ' · ' + TS[s.tone] : ['post', 'carousel', 'reel'].includes(s.kind) ? ' · مميز' : ''}</small>
         ${s.caption ? `<span class="c">${esc(String(s.caption).split('\n')[0])}</span>` : ''}
         <span class="tags">${s.status === 'due' || (s.status === 'scheduled' && s.publish_at <= Date.now()) ? '<span class="ptg gold">حان وقته</span>' : ''}${s.status === 'failed' ? '<span class="ptg gold">ما انشر</span>' : ''}${clash.has(s.id) ? '<span class="ptg line">نفس لون اللي قبله</span>' : ''}</span></button>
       <span class="b"><button type="button" class="btn small" data-pub="${s.id}">انشر الآن</button><button type="button" class="btn ghost small" data-del="${s.id}">حذف</button></span></div>`).join('')
     : '<p class="hint" style="padding:6px 0">ما فيه منشورات مجدولة. ڤوفا ينزّل منشور كل يومين إلى ثلاثة.</p>') +
-    (!data.ig ? '<p class="hint" style="margin-top:8px">النشر التلقائي يحتاج ربط إنستغرام بالتطبيق. لين ذاك يوصلك تنبيه وقت المنشور، وتنشره من هنا بضغطة.</p>' : '');
-  el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openEditor({ item: data.schedule.find(s => s.id === +b.dataset.open) }));
+    (!data.ig ? '<p class="hint" style="margin-top:8px">النشر التلقائي يحتاج ربط إنستغرام بالتطبيق. لين ذاك يوصلك تنبيه وقت المنشور، وتنشره من هنا بضغطة.</p>' : data.igName === null ? '<p class="hint" style="margin-top:8px">مفتاح إنستغرام موجود بس ما قدرت أوصل للحساب. تأكد من المفتاح.</p>' : `<p class="hint" style="margin-top:8px">مربوط بإنستغرام${data.igName ? ' <span class="ltr">@' + esc(data.igName) + '</span>' : ''}: المجدول ينزل في وقته تلقائيًا.</p>`);
+  el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const it = data.schedule.find(s => s.id === +b.dataset.open); if (it && !(it.media || []).length && it.kind !== 'review') readyItem(it); else openEditor({ item: it }); });
   el.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => publishScheduled(data.schedule.find(s => s.id === +b.dataset.pub)));
   el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     if (!await ask('حذف المنشور المجدول؟', 'تنحذف ملفاته من التطبيق.', 'حذف', 'العودة', true)) return;
@@ -254,6 +291,7 @@ function buildEditor() {
     <div class="seg3" id="mTabs"><button type="button" data-m="post">صورة</button><button type="button" data-m="reel">فيديو</button><button type="button" data-m="story">ستوري</button></div>
     <div class="seg3" id="tplRow" hidden></div>
     <div class="seg3" id="tones"><button type="button" id="tB" data-undo>بني</button><button type="button" id="tC" data-undo>كريمي</button></div>
+    <label class="chk" id="specRow" style="margin:0 0 8px"><input type="checkbox" id="special"> منشور مميز، خارج ترتيب الألوان</label>
     <div class="stick">
       <div class="stage" id="stage" data-undo><canvas id="cv" width="1080" height="1350"></canvas><div class="phint" id="hint">اختر صورة</div><div class="porig" id="orig" hidden>الأصل</div></div>
       <div class="pbar" id="bar" hidden><i id="barI"></i></div>
@@ -262,7 +300,7 @@ function buildEditor() {
     <p class="hint pcenter" id="frameNote">اضغط مطوّلًا على الصورة عشان تشوف الأصل بدون تعديل.</p>
     <p class="hint pcenter" id="vidPickNote" hidden>لما تختار الفيديو من الصور، اضغط «الخيارات» واختر «الحالي» عشان ما ينضغط.</p>
     <section id="dRev" hidden>
-      <p class="pnote" id="revNote">اختر صورة المحادثة، وأنا أغبّش الأسماء والأرقام وأحطها في القالب.</p>
+      <p class="pnote" id="revNote">اختر صورة المحادثة، وأنا أغبّش الأسماء والأرقام وأحطها في القالب. واسحب بإصبعك على أي شي ثاني تبي تغبّشه.</p>
       <div class="prow"><button type="button" class="btn ghost" id="blurBtn">غبّش بإصبعك</button><button type="button" class="btn ghost" id="blurUndo">تراجع عن آخر تغبيش</button></div>
       <div class="plog" id="revLog"></div>
       <div class="pchat"><textarea class="in" id="revMsg" rows="1" placeholder="غبّش الاسم اللي تحت الصورة" aria-label="طلب تعديل"></textarea><button type="button" class="btn" id="revSend">أرسل</button></div>
@@ -402,6 +440,7 @@ function applyAdj(c) {
   c.restore();
 }
 function draw(forExport) {
+  if (mode === 'review') { drawReview(); return; }
   const H = M.H;
   if (!bgL || bgL.height !== H) layers();
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
@@ -441,9 +480,9 @@ function setMode(m) {
   $('pickLbl').textContent = R ? 'اختر الصورة' : m === 'reel' ? 'اختر فيديو' : m === 'story' ? 'اختر صورة أو فيديو' : 'اختر صورة';
   $('hint').textContent = hasMedia ? (isV() ? 'اسحب لتحريك الفيديو' : 'اسحب لتحريك الصورة') : $('pickLbl').textContent;
   $('vidRow').hidden = !isV(); $('dCov').hidden = m !== 'reel'; $('dCar').hidden = m !== 'post'; $('dCap').hidden = m === 'story' || R;
-  $('dStory').hidden = !(m === 'story' && stpl === 'basic'); $('tones').hidden = R; renderTpl();
+  $('dStory').hidden = !(m === 'story' && stpl === 'basic'); $('tones').hidden = R; $('specRow').hidden = R || m === 'story'; renderTpl();
   $('vidPickNote').hidden = !(m === 'reel' || m === 'story');
-  $('dRev').hidden = !R; setBlurMode(false);
+  $('dRev').hidden = !R; setBlurMode(false); $('blurBtn').hidden = true; $('reset').hidden = R; $('undo').hidden = R;
   $('dAdj').hidden = R; $('frameNote').hidden = R || !hasMedia; $('gridBtn').hidden = m === 'story' || R;
   $('gridLbl').textContent = m === 'story' ? 'معاينة الأجزاء اللي يغطيها إنستغرام' : 'معاينة قصّ الشبكة في الحساب';
   bgL = null;
@@ -459,7 +498,7 @@ function reset() { st = { z: mode === 'review' ? fitZ() : 1, r: 0, x: 0, y: 0 };
 function fitZ() { const [w, h] = srcSize(); if (!w) return 1; const s0 = Math.max(M.aw / w, M.ah / h), s1 = Math.min(M.aw / w, M.ah / h); return Math.max(M.minZ || .2, s1 / s0); }
 function setTone(t) { tone = t; $('tB').classList.toggle('on', t === 'b'); $('tC').classList.toggle('on', t === 'c'); bgL = null; draw(); }
 function markExpected() {
-  const e = mode === 'story' ? null : expected;
+  const e = mode === 'story' || special ? null : expected;
   $('tB').innerHTML = 'بني' + (e === 'b' ? '<small>التالي</small>' : '');
   $('tC').innerHTML = 'كريمي' + (e === 'c' ? '<small>التالي</small>' : '');
 }
@@ -614,7 +653,7 @@ let revOrig = null, revOrigImg = null, blurBoxes = [], blurMode = false, blurDra
 function setBlurMode(on) { blurMode = on; $('blurBtn').classList.toggle('on', on); $('blurBtn').textContent = on ? 'اسحب على المنطقة' : 'غبّش بإصبعك'; }
 function loadImg(u) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }); }
 async function rebuildBlur() {
-  const o = revOrigImg || (revOrigImg = await loadImg(revOrig)), c = document.createElement('canvas'); c.width = o.naturalWidth; c.height = o.naturalHeight;
+  const o = revOrigImg || (revOrigImg = await loadImg(revOrig)), c = document.createElement('canvas'); c.width = dimW(o); c.height = dimH(o);
   const x = c.getContext('2d'); x.drawImage(o, 0, 0);
   for (const b of blurBoxes) {
     const X = Math.max(0, b[0] * c.width), Y = Math.max(0, b[1] * c.height), Wd = Math.min(c.width, b[2] * c.width) - X, Ht = Math.min(c.height, b[3] * c.height) - Y; if (Wd < 2 || Ht < 2) continue;
@@ -631,17 +670,17 @@ async function identifyReview(request) {
   if (aiBusy || !revOrig) return; aiBusy = true; $('revSend').disabled = true; $('revNote').textContent = request ? 'أعدّل…' : 'أقرأ المحادثة وأغبّش الأسماء والأرقام…';
   try {
     const o = revOrigImg || (revOrigImg = await loadImg(revOrig));
-    const im = jpegOf(o, o.naturalWidth, o.naturalHeight, 1280, .88);
+    const im = jpegOf(o, dimW(o), dimH(o), 1280, .88);
     const r = await api('/api/ai/review', { method: 'POST', body: { image: im.url, w: im.w, h: im.h, request: request || undefined, hide: request ? blurBoxes : undefined, product: revProd || undefined } });
     if (Array.isArray(r.hide)) blurBoxes = r.hide;
     if (r.product !== undefined) setRevProd(r.product || '');
     if (r.text && !request) { revText = r.text; $('revText').value = r.text; }
     await rebuildBlur(); revSay('cl', r.reply || 'تم.');
-    $('revNote').textContent = 'تأكد إن كل الأسماء والأرقام والوجوه مغطاة. لو فيه شي، اكتبه تحت أو غبّشه بإصبعك.';
+    $('revNote').textContent = 'تأكد إن كل الأسماء والأرقام والوجوه مغطاة. لو فيه شي، اسحب عليه بإصبعك أو اكتبه تحت.';
   } catch (e) { $('revNote').textContent = e.message === 'ai_limit' ? 'خلص رصيد الذكاء الاصطناعي المجاني لليوم. غبّش بإصبعك واكتب النص بنفسك.' : 'ما ضبط معي هالمرة. غبّش بإصبعك، أو جرّب مرة ثانية.'; }
   aiBusy = false; $('revSend').disabled = false;
 }
-function toImg(px, py) { const g = geo(); if (!g) return null; const cx = M.ax + M.aw / 2 + st.x, cy = M.ay + M.ah / 2 + st.y; return [(px - (cx - g.pw / 2)) / g.pw, (py - (cy - g.ph / 2)) / g.ph]; }
+function toImg(px, py) { if (mode === 'review') return RV ? [(px - RV.x) / RV.w, (py - RV.y) / RV.h].map(v => Math.min(1, Math.max(0, v))) : null; const g = geo(); if (!g) return null; const cx = M.ax + M.aw / 2 + st.x, cy = M.ay + M.ah / 2 + st.y; return [(px - (cx - g.pw / 2)) / g.pw, (py - (cy - g.ph / 2)) / g.ph]; }
 function cvXY(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * M.H / r.height]; }
 
 // ---------- carousel ----------
@@ -877,7 +916,7 @@ function caption() { return mode === 'story' || mode === 'review' ? '' : $('capT
 function framingNow() { return { z: +st.z.toFixed(4), x: +st.x.toFixed(2), y: +st.y.toFixed(2), light: adj.b, warmth: adj.w }; }
 function videoEditNow() { return isV() ? { start: +ed.s.toFixed(2), end: +ed.e.toFixed(2), segments: ed.segs.map(g => ({ from: +g.a.toFixed(2), to: +g.b.toFixed(2), speed: g.sp, cut: g.cut })) } : null; }
 async function guard(exp) {
-  if (mode === 'story' || mode === 'review' || !exp || tone === exp || toneOk) return true;
+  if (mode === 'story' || mode === 'review' || special || !exp || tone === exp || toneOk) return true;
   return await toneWarn(exp, tone);
 }
 async function needMedia() { if (hasMedia) return true; toast(mode === 'review' ? 'اختر صورة المحادثة أول.' : 'اختر صورة أو فيديو أول.'); return false; }
@@ -907,8 +946,59 @@ async function doPublish() {
       await api('/api/schedule/' + id + '/publish', { method: 'POST' });
       $('note').textContent = ''; toast('انشر في إنستغرام'); afterPublish(); return;
     }
+    if (r.kind === 'review') {
+      // a review goes on the website at once; Instagram gets it from the share sheet
+      $('note').textContent = 'أضيفه للموقع…';
+      const thumb_key = await upload(r.thumb, 'image/jpeg'), review = await reviewParts();
+      await api('/api/posts', { method: 'POST', body: { kind: 'review', tone: null, template: 'review', caption: '', product: revProd, thumb_key, sched_id: editing ? editing.id : undefined, review } });
+      $('note').textContent = '';
+      const d = overlay(`${previewHtml(r.files)}<p>انضاف الرأي للموقع. الحين اضغط «شارك إلى إنستغرام» واختر «Stories»، وبعدها أضفه لهايلايت «آراءكم».</p>
+        <button type="button" class="btn cr" data-sh>شارك إلى إنستغرام</button><button type="button" class="btn ln" data-x>تم</button>`);
+      d.querySelector('[data-x]').onclick = () => { d.remove(); afterPublish(); };
+      d.querySelector('[data-sh]').onclick = async () => { const ok = await shareFiles(r.files); if (ok === null) { const a = document.createElement('a'); a.href = URL.createObjectURL(r.files[0]); a.download = fname(r.files[0], 0); a.click(); } };
+      return;
+    }
     shareFlow(r);
   });
+}
+// several photos at once: each becomes its own post, GAP days apart, tones alternating, product and caption from the AI
+async function batchSchedule(files) {
+  if (!$('pEd')) buildEditor();
+  files = files.slice(0, 20);
+  const d = overlay(`<h3>جدولة ${files.length} صور</h3><p data-p>أجهّز الصورة الأولى…</p><div class="pbar" style="background:rgba(255,245,225,.2)"><i data-b style="background:var(--gold)"></i></div>`);
+  const P = d.querySelector('[data-p]'), B = d.querySelector('[data-b]');
+  let t = chainTone() || 'b'; const used = []; let ok = 0;
+  batch = true;
+  try {
+    for (let i = 0; i < files.length; i++) {
+      P.textContent = `الصورة ${i + 1} من ${files.length}…`; B.style.width = Math.round(100 * i / files.length) + '%';
+      resetEditor(); editing = null; setTone(t); setMode('post');
+      const f = files[i], url = URL.createObjectURL(f);
+      curFile = f; hasMedia = true; slides = [{ url, file: f, st: null, adj: null }]; cur = 0;
+      await new Promise((res, rej) => { photo.onerror = rej; const h = () => { photo.removeEventListener('load', h); setTimeout(res, 30); }; photo.addEventListener('load', h); photo.src = url; });
+      await identify();
+      const r = await renderAll('');
+      const at = nextSlot(used); used.push(at);
+      await api('/api/schedule', { method: 'POST', body: await schedBody(r, at) });
+      ok++; t = t === 'b' ? 'c' : 'b';
+    }
+    B.style.width = '100%';
+  } catch (e) { toast(perr(e)); }
+  batch = false; resetEditor(); d.remove();
+  if (ok) toast(`انجدولت ${ok} ${ok === 1 ? 'صورة' : 'صور'}. افتح أي واحدة من المجدول عشان تعدّلها.`);
+  refresh();
+}
+// a ready-made post (no originals to edit, e.g. the Ramadan panoramas): preview it and change the time
+function readyItem(it) {
+  const imgs = (it.out_keys || []).map(k => /\.(mp4|mov)$/.test(k) ? `<video src="${pubUrl(k)}" controls playsinline></video>` : `<img alt="" src="${pubUrl(k)}">`).join('');
+  const d = overlay(`${imgs}<p>${esc(fmtAt(it.publish_at))} · ${KN[it.kind] || ''}${it.tone ? ' · ' + TS[it.tone] : ''}</p>${it.caption ? `<p style="white-space:pre-line;font-size:15px">${esc(it.caption)}</p>` : ''}
+    <button type="button" class="btn cr" data-t>تغيير الموعد</button><button type="button" class="btn ln" data-x>العودة</button>`);
+  d.querySelector('[data-x]').onclick = () => d.remove();
+  d.querySelector('[data-t]').onclick = async () => {
+    d.style.zIndex = 15; const at = await pickTime(it.publish_at); d.style.zIndex = '';
+    if (!at) return;
+    try { await api('/api/schedule/' + it.id, { method: 'PUT', body: { publish_at: at } }); d.remove(); toast('تعدّل الموعد: ' + fmtAt(at)); refresh(); } catch (e) { toast(perr(e)); }
+  };
 }
 // without the app's own Instagram connection: share to Instagram, then record it here
 function shareFlow(r) {
@@ -925,7 +1015,7 @@ function shareFlow(r) {
   d.querySelector('[data-done]').onclick = () => busy(null, async () => {
     const thumb_key = await upload(r.thumb, 'image/jpeg');
     const review = await reviewParts();
-    await api('/api/posts', { method: 'POST', body: { kind: r.kind, tone: story ? null : tone, template: templateName(), caption: cap, product: mode === 'review' ? revProd : prod, thumb_key, sched_id: editing ? editing.id : undefined, review } });
+    await api('/api/posts', { method: 'POST', body: { kind: r.kind, tone: story || special ? null : tone, template: templateName(), caption: cap, product: mode === 'review' ? revProd : prod, thumb_key, sched_id: editing ? editing.id : undefined, review } });
     d.remove(); toast(r.kind === 'review' ? 'تسجّل، والرأي انضاف للموقع.' : 'تسجّل'); afterPublish();
   });
 }
@@ -936,18 +1026,23 @@ async function schedBody(r, at) {
   const cover_key = r.cover ? await upload(r.cover, 'image/jpeg') : null;
   const thumb_key = await upload(r.thumb, 'image/jpeg');
   let audio = null; if (isV() && (audFile || audKey)) { if (!audKey && audFile && typeOk(audFile.type)) audKey = await upload(audFile); audio = { key: audKey, name: audName, clip_vol: +$('volV').value, added_vol: +$('volA').value }; } else if (isV()) audio = { key: null, clip_vol: +$('volV').value, added_vol: 0 };
-  return { publish_at: at, kind: r.kind, tone: r.kind === 'story' || r.kind === 'review' ? null : tone, template: templateName(), story_room: mode === 'story' && sticker, media, framing: framingNow(), video_edit: videoEditNow(), audio, cover_time: mode === 'reel' ? +coverT.toFixed(2) : null, cover_key, out_keys, thumb_key, caption: caption(), product: mode === 'review' ? revProd : prod, review: await reviewParts() };
+  return { publish_at: at, kind: r.kind, tone: r.kind === 'story' || r.kind === 'review' || special ? null : tone, template: templateName(), story_room: mode === 'story' && sticker, media, framing: framingNow(), video_edit: videoEditNow(), audio, cover_time: mode === 'reel' ? +coverT.toFixed(2) : null, cover_key, out_keys, thumb_key, caption: caption(), product: mode === 'review' ? revProd : prod, review: await reviewParts() };
 }
-function nextSlot() {
-  const last = Math.max(data.posts[0] ? data.posts[0].ts : 0, ...data.schedule.map(s => s.publish_at));
+// the first free day: GAP days after the last feed post, and GAP days clear of any feed post already scheduled
+function nextSlot(extra = []) {
+  const feed = k => ['post', 'carousel', 'reel'].includes(k), day = t => Math.floor((t + 3 * 3600e3) / 864e5);
+  const lp = data.posts.find(p => feed(p.kind));
+  const taken = data.schedule.filter(x => feed(x.kind)).map(x => day(x.publish_at)).concat(extra.map(day));
   const hour = data.best && data.best[0] ? data.best[0].hour : 20;
-  const ry = t => new Date(t + 3 * 3600e3);
-  let base = last ? last + 2 * 864e5 : Date.now();
-  const d = ry(Math.max(base, Date.now()));
-  let at = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hour - 3, 0);
-  if (at < Date.now() + 30 * 60e3) at += 864e5;
-  return at;
+  let d = Math.max(day(Date.now()), lp ? day(lp.ts) + GAP : 0);
+  for (let moved = true, n = 0; moved && n < 400; n++) {
+    moved = false;
+    for (const t of taken) if (Math.abs(t - d) < GAP) { d = t + GAP; moved = true; }
+    if (!moved && d * 864e5 + (hour - 3) * 3600e3 < Date.now() + 30 * 60e3) { d++; moved = true; }
+  }
+  return d * 864e5 + (hour - 3) * 3600e3;
 }
+const lockBody = () => { if (!$('sheets').children.length) document.body.style.overflow = $('pEd') && !$('pEd').hidden ? 'hidden' : ''; };
 function pickTime(at0) {
   return new Promise(res => {
     const d0 = new Date(at0 + 3 * 3600e3), pad = n => String(n).padStart(2, '0');
@@ -956,12 +1051,12 @@ function pickTime(at0) {
     const s = openSheet('موعد النشر', `<p class="hint">بتوقيت الرياض. ${esc(best)}</p>
       <label class="lbl" for="sdD">اليوم</label><input class="in ltr" type="date" id="sdD" value="${dv}">
       <label class="lbl" for="sdT">الساعة</label><input class="in ltr" type="time" id="sdT" value="${tv}" step="300">
-      <div style="margin-top:18px"><button type="button" class="btn olive wide" id="sdGo">${editing ? 'حفظ' : 'جدولة'}</button></div>`, { onClose: () => res(null) });
+      <div style="margin-top:18px"><button type="button" class="btn olive wide" id="sdGo">${editing ? 'حفظ' : 'جدولة'}</button></div>`, { onClose: () => { lockBody(); res(null); } });
     $('sdGo').onclick = () => {
       const [y, m, dd] = $('sdD').value.split('-').map(Number), [h, mi] = $('sdT').value.split(':').map(Number);
       const at = Date.UTC(y, m - 1, dd, h - 3, mi || 0);
       if (!isFinite(at) || at < Date.now() - 60e3) { toast('اختر وقت جاي.'); return; }
-      const r = res; res = () => {}; s.remove(); if (!$('sheets').children.length) document.body.style.overflow = 'hidden'; r(at);
+      const r = res; res = () => {}; s.remove(); lockBody(); r(at);
     };
   });
 }
@@ -1024,9 +1119,9 @@ function resetEditor() {
   hasMedia = false; curFile = null; origKey = null; userFramed = false; slides = []; cur = 0; pending = null; restoring = false; levels = [];
   st = { z: 1, r: 0, x: 0, y: 0 }; adj = { b: 0, w: 0 }; $('zoom').value = 1; $('bright').value = 0; $('warm').value = 0;
   prod = ''; capEdited = false; $('capTxt').value = ''; $('aiNote').textContent = 'أتعرف على المنتج من الصورة وأكتب الكابشن هنا، وتقدر تعدّله.';
-  sticker = false; $('sticker').checked = false; stpl = 'basic'; rtpl = 'basic'; sVid = false; toneOk = false; editing = null;
+  special = false; $('special').checked = false; sticker = false; $('sticker').checked = false; stpl = 'basic'; rtpl = 'basic'; sVid = false; toneOk = false; editing = null;
   revOrig = null; revOrigImg = null; blurBoxes = []; revBlob = null; revText = ''; revSaved = null; revProd = ''; $('revLog').innerHTML = ''; $('revText').value = ''; $('revSel').value = '';
-  $('revNote').textContent = 'اختر صورة المحادثة، وأنا أغبّش الأسماء والأرقام وأحطها في القالب.';
+  $('revNote').textContent = 'اختر صورة المحادثة، وأنا أغبّش الأسماء والأرقام وأحطها في القالب. واسحب بإصبعك على أي شي ثاني تبي تغبّشه.';
   ed = { s: 0, e: 0, segs: [] }; sel = null; coverT = 0; $('coverT').value = 0; clearAudio(); $('volV').value = 100; $('volA').value = 80; setVol();
   undoStack = []; drawSlides(); $('note').textContent = ''; $('strip').style.backgroundImage = '';
 }
@@ -1041,7 +1136,7 @@ function openEditor(o) {
     rtpl = it.template === 'trays' ? 'trays' : 'basic'; stpl = STORIES[it.template] ? it.template : 'basic'; sticker = !!it.story_room; $('sticker').checked = sticker;
     const media = it.media || [];
     sVid = m === 'story' && media[0] && media[0].type === 'video';
-    setTone(it.tone === 'c' ? 'c' : 'b');
+    setTone(it.tone === 'c' ? 'c' : 'b'); special = !it.tone && ['post', 'carousel', 'reel'].includes(it.kind); $('special').checked = special;
     const f = it.framing || {};
     pending = { st: { z: f.z || 1, r: 0, x: f.x || 0, y: f.y || 0 }, adj: { b: f.light || 0, w: f.warmth || 0 }, after: () => { $('capTxt').value = String(it.caption || ''); } };
     if (it.video_edit) { const v = it.video_edit; pending.ed = { s: v.start, e: v.end, segs: (v.segments || []).map(g => ({ a: g.from, b: g.to, sp: g.speed, cut: !!g.cut })) }; }
@@ -1077,7 +1172,7 @@ function wire() {
   vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.loop = true; vid.muted = true; vid.preload = 'auto';
   logo.onload = logoB.onload = () => { bgL = null; draw(); };
   document.fonts && document.fonts.load('58px Arsenica', 'من رسائل عملائنا').then(() => { bgL = null; if (mode === 'review') draw(); }).catch(() => {});
-  photo.onload = () => { if (!photo.src || !hasMedia) return; buildLevels(); if (pending) applyPending(); else reset(); $('hint').textContent = 'اسحب لتحريك الصورة'; showHint(); if (!isV() && !restoring && mode !== 'review') autoAI(); };
+  photo.onload = () => { if (!photo.src || !hasMedia) return; buildLevels(); if (pending) applyPending(); else reset(); $('hint').textContent = 'اسحب لتحريك الصورة'; showHint(); if (!isV() && !restoring && !batch && mode !== 'review') autoAI(); };
   vid.addEventListener('loadedmetadata', () => { if (pending && pending.ed) { ed = pending.ed; edDraw(); strip(); } else edInit(); });
   vid.addEventListener('loadeddata', () => { if (!hasMedia) return; const p = pending; if (p) applyPending(); else reset(); if (p && p.ed) { ed = p.ed; edDraw(); } $('hint').textContent = 'اسحب لتحريك الفيديو'; showHint(); if (mode === 'reel' && coverT) { $('coverT').value = Math.round(1000 * (coverT - ed.s) / Math.max(0.01, ed.e - ed.s)); } if (isV() && !restoring) autoAI(); });
   vid.addEventListener('play', () => { cancelAnimationFrame(raf); loop(); if (aud.src) aud.play().catch(() => {}); });
@@ -1088,6 +1183,7 @@ function wire() {
   $('mTabs').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.m === mode) return; const keep = { tone }; resetEditor(); setTone(keep.tone); expected = chainTone(); setMode(b.dataset.m); });
   $('tB').onclick = () => pickTone('b'); $('tC').onclick = () => pickTone('c');
   $('sticker').onchange = e => { sticker = e.target.checked; setMode('story'); };
+  $('special').onchange = e => { special = e.target.checked; markExpected(); };
   $('reset').onclick = reset;
   $('zoom').oninput = e => { userFramed = true; st.z = +e.target.value; clamp(); draw(); };
   $('bright').oninput = e => { adj.b = +e.target.value; draw(); };
@@ -1100,7 +1196,7 @@ function wire() {
     if (mode === 'story' && v !== sVid) { sVid = v; setMode('story'); }
     if (mode === 'reel' && !v) { toast('اختر فيديو.'); hasMedia = false; return; }
     $('frameNote').hidden = mode === 'review';
-    if (mode === 'review') { revProd = ''; revText = ''; revSaved = null; $('revLog').innerHTML = ''; $('revText').value = ''; blurBoxes = []; revOrig = url; revOrigImg = null; photo.src = url; identifyReview(); return; }
+    if (mode === 'review') { revProd = ''; revText = ''; revSaved = null; $('revLog').innerHTML = ''; $('revText').value = ''; blurBoxes = []; revOrig = url; loadImg(url).then(async i => { revOrigImg = trimShot(i); await rebuildBlur(); identifyReview(); }).catch(() => toast('ما قدرت أفتح الصورة.')); return; }
     if (isV()) { vid.src = url; vid.play().catch(() => {}); }
     else { photo.src = url; if (mode === 'post') { slides = [{ url, file: f, st: null, adj: null }]; cur = 0; drawSlides(); } }
   };
@@ -1119,12 +1215,12 @@ function wire() {
   const k = () => W / stage.clientWidth;
   const endOrig = () => { clearTimeout(lpT); if (showOrig) { showOrig = false; $('orig').hidden = true; draw(); } };
   stage.addEventListener('pointerdown', e => {
-    if (blurMode) { e.stopImmediatePropagation(); stage.setPointerCapture(e.pointerId); blurDraft = { a: cvXY(e), b: cvXY(e) }; return; }
+    if (blurMode || (mode === 'review' && hasMedia)) { e.stopImmediatePropagation(); stage.setPointerCapture(e.pointerId); blurDraft = { a: cvXY(e), b: cvXY(e) }; return; }
     stage.setPointerCapture(e.pointerId); pts[e.pointerId] = { x: e.clientX, y: e.clientY }; if (hasMedia) hint.style.opacity = 0;
     lpXY = { x: e.clientX, y: e.clientY }; clearTimeout(lpT); lpT = setTimeout(() => { if (Object.keys(pts).length === 1 && hasMedia && mode !== 'review') { showOrig = true; $('orig').hidden = false; draw(); } }, 450);
   });
   stage.addEventListener('pointermove', e => {
-    if (blurMode) { if (!blurDraft) return; blurDraft.b = cvXY(e); draw(); ctx.save(); ctx.strokeStyle = '#FFE1A6'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]); const [a, b] = [blurDraft.a, blurDraft.b]; ctx.strokeRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])); ctx.restore(); return; }
+    if (blurMode || mode === 'review') { if (!blurDraft) return; blurDraft.b = cvXY(e); draw(); ctx.save(); ctx.strokeStyle = '#FFE1A6'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]); const [a, b] = [blurDraft.a, blurDraft.b]; ctx.strokeRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])); ctx.restore(); return; }
     if (lpXY && Math.hypot(e.clientX - lpXY.x, e.clientY - lpXY.y) > 6) clearTimeout(lpT);
     const p = pts[e.pointerId]; if (!p || recording) return; const ids = Object.keys(pts);
     if (showOrig) { pts[e.pointerId] = { x: e.clientX, y: e.clientY }; return; }
@@ -1134,7 +1230,7 @@ function wire() {
     userFramed = true; clamp(); if (!isV() || vid.paused) draw();
   });
   const up = e => {
-    if (blurMode && blurDraft) {
+    if ((blurMode || mode === 'review') && blurDraft) {
       const p = toImg(...blurDraft.a), q = toImg(...blurDraft.b); blurDraft = null;
       if (p && q && Math.abs(p[0] - q[0]) > 0.005 && Math.abs(p[1] - q[1]) > 0.005) { blurBoxes.push([Math.max(0, Math.min(p[0], q[0])), Math.max(0, Math.min(p[1], q[1])), Math.min(1, Math.max(p[0], q[0])), Math.min(1, Math.max(p[1], q[1]))]); rebuildBlur(); } else draw();
       return;
@@ -1196,7 +1292,7 @@ function wire() {
   $('coverT').onchange = () => { if (covWas) vid.play().catch(() => {}); };
 
   // review screen
-  $('revSel').innerHTML = '<option value="">بدون اسم منتج</option>' + Object.entries(MENUN).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+  $('revSel').innerHTML = '<option value="">حلويات ڤوفا (عام)</option>' + Object.entries(MENUN).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
   $('revSel').onchange = e => setRevProd(e.target.value);
   $('blurBtn').onclick = () => setBlurMode(!blurMode);
   $('blurUndo').onclick = () => { if (!blurBoxes.length) return; blurBoxes.pop(); rebuildBlur(); };

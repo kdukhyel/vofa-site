@@ -19,11 +19,11 @@
   "send_email": [{ "name": "MAIL" }],
   // Workers AI (free daily allowance): product recognition and blurring names in review screenshots
   "ai": { "binding": "AI" },
-  // scheduled posts every 5 minutes; the posting reminder at 16:34 UTC = 7:34 PM Riyadh
-  "triggers": { "crons": ["*/5 * * * *", "34 16 * * *"] },
+  // scheduled posts every 5 minutes; a check at 08:34 UTC = 11:34 AM Riyadh for a day with no post
+  "triggers": { "crons": ["*/5 * * * *", "34 8 * * *"] },
   "vars": { "SITE": "https://vofasweets.com", "RP_ID": "app.vofasweets.com", "MAIL_FROM": "app@vofasweets.com" },
   // Secrets (set with `wrangler secret put NAME`, never in this file): VAPID_JWK for notifications;
-  // IG_TOKEN and IG_USER_ID for publishing to Instagram (until they exist, the team publishes from the share sheet)
+  // IG_TOKEN for publishing to Instagram (the account id is found from it; until it exists, the team publishes from the share sheet)
   "observability": { "enabled": true },
 
   "env": {
