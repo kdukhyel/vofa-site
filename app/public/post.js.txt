@@ -247,6 +247,17 @@ function renderNext() {
   const dp = $('nxList').querySelector('[data-delpost]');
   if (dp) dp.onclick = async () => { if (!await ask('حذف آخر منشور من السجل؟', 'ينحذف من التطبيق بس، مو من إنستغرام. يفيد لو سجّلته بالغلط.', 'حذف', 'العودة', true)) return; try { await api('/api/posts/' + dp.dataset.delpost, { method: 'DELETE' }); refresh(); } catch (e) { toast(perr(e)); } };
 }
+// the finished files of posts that are due (or due within a day), fetched ahead so «انشر الآن» opens the share sheet in one tap
+const ready = new Map();
+async function prefetch() {
+  if (data.ig) return;
+  const soon = Date.now() + 864e5;
+  for (const s of data.schedule) {
+    if (ready.has(s.id) || !(s.out_keys || []).length || s.publish_at > soon || s.status === 'published') continue;
+    ready.set(s.id, null);
+    try { const fs = []; for (const k of s.out_keys) fs.push(await (await fetch(pubUrl(k))).blob()); ready.set(s.id, fs); } catch (e) { ready.delete(s.id); }
+  }
+}
 function renderQueue() {
   const el = $('qList');
   const asc = [...data.schedule].sort((a, b) => a.publish_at - b.publish_at);
@@ -265,7 +276,12 @@ function renderQueue() {
     (!data.ig ? '<p class="hint" style="margin-top:8px">النشر التلقائي يحتاج ربط إنستغرام بالتطبيق. لين ذاك يوصلك تنبيه وقت المنشور، وتنشره من هنا بضغطة.</p>' : data.igName === null ? '<p class="hint" style="margin-top:8px">مفتاح إنستغرام موجود بس ما قدرت أوصل للحساب. تأكد من المفتاح.</p>' : `<p class="hint" style="margin-top:8px">مربوط بإنستغرام${data.igName ? ' <span class="ltr">@' + esc(data.igName) + '</span>' : ''}: المجدول ينزل في وقته تلقائيًا.</p>`);
   el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const it = data.schedule.find(s => s.id === +b.dataset.open); if (it && !(it.media || []).length && it.kind !== 'review') readyItem(it); else openEditor({ item: it }); });
   el.querySelectorAll('[data-view]').forEach(b => b.onclick = () => viewItem(data.schedule.find(s => s.id === +b.dataset.view)));
-  el.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => publishScheduled(data.schedule.find(s => s.id === +b.dataset.pub)));
+  el.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => {
+    const s = data.schedule.find(x => x.id === +b.dataset.pub), f = s && ready.get(s.id);
+    if (!s || data.ig || !f) return publishScheduled(s);
+    quickShare(f, s.caption).then(async ok => { if (ok && await ask('نزل المنشور؟', 'سجّله عشان يمشي ترتيب الألوان.', 'إيه، سجّله', 'لا')) recordSched(s); });
+  });
+  prefetch();
   el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     if (!await ask('حذف المنشور المجدول؟', 'تنحذف ملفاته من التطبيق.', 'حذف', 'العودة', true)) return;
     try { await api('/api/schedule/' + b.dataset.del, { method: 'DELETE' }); await refresh(); const c = [...$('qList').querySelectorAll('.ptg.line')].length; toast(c ? 'انتبه: صار فيه منشورين بنفس اللون جنب بعض في المجدول.' : 'انحذف'); } catch (e) { toast(perr(e)); }
@@ -905,6 +921,10 @@ function previewHtml(files) {
   if (files[0].type.startsWith('video')) return `<video src="${URL.createObjectURL(files[0])}" controls playsinline></video>`;
   return files.length > 1 ? `<div class="imgs">${files.map(f => `<img alt="" src="${URL.createObjectURL(f)}">`).join('')}</div>` : `<img alt="" src="${URL.createObjectURL(files[0])}">`;
 }
+function quickShare(files, cap) {
+  if (cap && navigator.clipboard) navigator.clipboard.writeText(cap).catch(() => {});
+  return shareFiles(files).then(ok => { if (ok === null) { const a = document.createElement('a'); a.href = URL.createObjectURL(files[0]); a.download = fname(files[0], 0); a.click(); } return ok; });
+}
 async function shareFiles(files, text) {
   const fs = files.map((b, i) => new File([b], fname(b, i), { type: b.type }));
   if (navigator.canShare && navigator.canShare({ files: fs })) { try { await navigator.share({ files: fs }); return true; } catch (e) { return e && e.name === 'AbortError' ? false : null; } }
@@ -1025,11 +1045,12 @@ function shareFlow(r) {
     <p>${story ? 'اضغط «شارك إلى إنستغرام» واختر «Stories».' + (r.kind === 'review' ? ' بعدها أضفه لهايلايت «آراءكم».' : '') : 'انسخ الكابشن، بعدها اضغط «شارك إلى إنستغرام» والصقه هناك.'}</p>
     ${cap ? '<button type="button" class="btn ln" data-c>نسخ الكابشن</button>' : ''}
     <button type="button" class="btn cr" data-sh>شارك إلى إنستغرام</button>
+    <button type="button" class="btn ln" data-sh>شارك إلى تيك توك</button>
     <button type="button" class="btn ln" data-done>نزل، سجّله</button>
     <button type="button" class="btn ln" data-x>العودة</button>`);
   d.querySelector('[data-x]').onclick = () => d.remove();
   const c = d.querySelector('[data-c]'); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(cap); c.textContent = 'تم النسخ'; } catch (e) { toast('ما قدرت أنسخ'); } };
-  d.querySelector('[data-sh]').onclick = async () => { if (cap) { try { await navigator.clipboard.writeText(cap); } catch (e) {} } const ok = await shareFiles(r.files, cap); if (ok === null) { const a = document.createElement('a'); a.href = URL.createObjectURL(r.files[0]); a.download = fname(r.files[0], 0); a.click(); } };
+  d.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => quickShare(r.files, cap));
   d.querySelector('[data-done]').onclick = () => busy(null, async () => {
     const thumb_key = await upload(r.thumb, 'image/jpeg');
     const review = await reviewParts();
@@ -1110,12 +1131,13 @@ async function publishScheduled(s) {
   const story = s.kind === 'story' || s.kind === 'review';
   const d = overlay(`${previewHtml(files)}
     <p>${story ? 'اضغط «شارك إلى إنستغرام» واختر «Stories».' : 'الكابشن ينسخ لحاله لما تضغط «شارك إلى إنستغرام»، الصقه هناك.'}</p>
-    <button type="button" class="btn cr" data-sh>شارك إلى إنستغرام</button><button type="button" class="btn ln" data-done>نزل، سجّله</button><button type="button" class="btn ln" data-x>العودة</button>`);
+    <button type="button" class="btn cr" data-sh>شارك إلى إنستغرام</button><button type="button" class="btn ln" data-sh>شارك إلى تيك توك</button><button type="button" class="btn ln" data-done>نزل، سجّله</button><button type="button" class="btn ln" data-x>العودة</button>`);
   d.querySelector('[data-x]').onclick = () => d.remove();
-  d.querySelector('[data-sh]').onclick = async () => { if (s.caption) { try { await navigator.clipboard.writeText(s.caption); } catch (e) {} } const ok = await shareFiles(files); if (ok === null) { const a = document.createElement('a'); a.href = URL.createObjectURL(files[0]); a.download = 'vofa.' + (files[0].type.includes('mp4') ? 'mp4' : 'jpg'); a.click(); } };
-  d.querySelector('[data-done]').onclick = async () => {
-    try { await api('/api/posts', { method: 'POST', body: { kind: s.kind, tone: s.tone, template: s.template, caption: s.caption, product: s.product, thumb_key: s.thumb_key, sched_id: s.id, review: s.review ? { ...s.review, story_key: (s.out_keys || [])[0] } : undefined } }); d.remove(); toast(s.kind === 'review' ? 'تسجّل، والرأي انضاف للموقع.' : 'تسجّل'); refresh(); } catch (e) { toast(perr(e)); }
-  };
+  d.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => quickShare(files, s.caption));
+  d.querySelector('[data-done]').onclick = async () => { if (await recordSched(s)) d.remove(); };
+}
+async function recordSched(s) {
+  try { await api('/api/posts', { method: 'POST', body: { kind: s.kind, tone: s.tone, template: s.template, caption: s.caption, product: s.product, thumb_key: s.thumb_key, sched_id: s.id, review: s.review ? { ...s.review, story_key: (s.out_keys || [])[0] } : undefined } }); toast(s.kind === 'review' ? 'تسجّل، والرأي انضاف للموقع.' : 'تسجّل'); refresh(); return true; } catch (e) { toast(perr(e)); return false; }
 }
 
 // ---------- grid preview (§5) ----------
