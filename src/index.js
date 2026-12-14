@@ -2,24 +2,75 @@
 // other address (vofa.vofasweets.workers.dev, www.vofasweets.com) to the main
 // domain. Images under /ig/ are never redirected: scheduled Instagram posts
 // fetch them from the old address.
-const CANON = 'vofasweets.com';
-const REDIRECT = true; // re-enabled 5 Dec 2026 after vofasweets.com opens for Khalid; /ig/ stays on workers.dev for scheduled posts
+//
+// Team app link (env.APP, a service binding to the "vofa-app" Worker's Site entrypoint):
+// - the menu is read from the app's database and put into the page (#menu-data);
+//   if that fails or is slow, the page keeps its built-in menu
+// - POST /api/order keeps a copy of each order for the team app
+// - /m/... serves photos uploaded in the team app
+// CANON is set in wrangler.jsonc; the test copy has none, so it never redirects.
+
+const MENU_WAIT = 1500; // ms; after this the page is sent with its built-in menu
+let menuCache = null, menuAt = 0;
+
+async function menuJson(env) {
+  if (!env.APP) return null;
+  if (menuCache && Date.now() - menuAt < 3000) return menuCache;
+  const m = await Promise.race([env.APP.menu(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), MENU_WAIT))]);
+  menuCache = JSON.stringify(m).replace(/</g, '\\u003c'); menuAt = Date.now();
+  return menuCache;
+}
+
+function secure(res, path) {
+  const h = new Headers(res.headers);
+  h.set('Strict-Transport-Security', 'max-age=31536000');
+  h.set('X-Content-Type-Options', 'nosniff');
+  h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  h.set('X-Frame-Options', 'SAMEORIGIN');
+  if (/\.(woff2|otf|ttf|jpg|jpeg|webp|png|svg)$/i.test(path)) h.set('Cache-Control', 'public, max-age=2592000');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    if (REDIRECT && url.hostname !== CANON && !url.pathname.startsWith('/ig/')) {
+    const CANON = env.CANON;
+    if (CANON && url.hostname !== CANON && !url.pathname.startsWith('/ig/')) {
       url.hostname = CANON; url.protocol = 'https:'; url.port = '';
       return Response.redirect(url.toString(), 301);
     }
-    const res = await env.ASSETS.fetch(req);
-    const h = new Headers(res.headers);
-    h.set('Strict-Transport-Security', 'max-age=31536000');
-    h.set('X-Content-Type-Options', 'nosniff');
-    h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-    h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    h.set('X-Frame-Options', 'SAMEORIGIN');
-    if (/\.(woff2|otf|ttf|jpg|jpeg|webp|png|svg)$/i.test(url.pathname)) h.set('Cache-Control', 'public, max-age=2592000');
-    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+
+    if (url.pathname === '/api/order') {
+      if (req.method !== 'POST') return new Response(null, { status: 405 });
+      const origin = req.headers.get('Origin');
+      if (origin && origin !== url.origin) return new Response(null, { status: 403 });
+      if (!env.APP) return new Response(null, { status: 503 });
+      const text = await req.text();
+      if (text.length > 20000) return new Response(null, { status: 413 });
+      let body; try { body = JSON.parse(text); } catch (e) { return new Response(null, { status: 400 }); }
+      try { const r = await env.APP.order(body, req.headers.get('CF-Connecting-IP') || ''); return new Response(null, { status: r && r.ok ? 204 : 400 }); }
+      catch (e) { return new Response(null, { status: 502 }); }
+    }
+
+    if (url.pathname.startsWith('/m/')) {
+      if (!env.APP) return new Response('Not found', { status: 404 });
+      try { return secure(await env.APP.media(url.pathname.slice(3)), url.pathname); } catch (e) { return new Response('Not found', { status: 404 }); }
+    }
+
+    // pages: always fresh, so menu changes show at once
+    const page = !/\.[a-z0-9]+$/i.test(url.pathname) || /\.html$/i.test(url.pathname);
+    let areq = req;
+    if (page) { const h = new Headers(req.headers); h.delete('If-None-Match'); h.delete('If-Modified-Since'); areq = new Request(req, { headers: h }); }
+    let res = await env.ASSETS.fetch(areq);
+    if (page && (res.headers.get('Content-Type') || '').includes('text/html')) {
+      let data = null;
+      try { data = await menuJson(env); } catch (e) { data = null; }
+      if (data) res = new HTMLRewriter().on('script#menu-data', { element(el) { el.setInnerContent(data, { html: true }); } }).transform(res);
+      res = new Response(res.body, res);
+      res.headers.delete('ETag'); res.headers.delete('Last-Modified');
+      res.headers.set('Cache-Control', 'no-cache');
+    }
+    return secure(res, url.pathname);
   }
 };

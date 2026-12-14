@@ -203,8 +203,8 @@ picture{display:contents}
 .pdots{position:absolute;bottom:12px;inset-inline:0;display:flex;justify-content:center;gap:6px;pointer-events:none}
 .pdots i{width:7px;height:7px;border-radius:50%;background:var(--cream);opacity:.55;box-shadow:0 0 3px rgba(0,0,0,.45);transition:opacity .2s,transform .2s}
 .pdots i.on{opacity:1;transform:scale(1.25)}
-.ph img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
-@media (hover:hover) and (pointer:fine){.item:hover .ph img{transform:scale(1.04)}}
+.ph img{width:100%;height:100%;object-fit:cover;transition:transform .5s;transform:scale(var(--z,1))}
+@media (hover:hover) and (pointer:fine){.item:hover .ph img{transform:scale(calc(var(--z,1) * 1.04))}}
 .badge{position:absolute;top:-6px;inset-inline-start:14px;width:58px;padding:12px 0 19px;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--olive);color:var(--cream);font-size:13.5px;line-height:1.2;text-align:center;clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);filter:drop-shadow(0 4px 6px rgba(51,33,26,.35))}
 .badge svg{width:16px;height:18px;fill:var(--gold);flex:none}
 .item h3{margin:0;font-size:clamp(24px,2.6vw,30px);line-height:1.2}
@@ -435,7 +435,7 @@ body.has-bar{padding-bottom:76px}
 .rcp{display:grid;gap:10px;border-top:1px dashed var(--line);padding-top:12px}
 .rcp[hidden]{display:none}
 .rcph{margin:0;font-size:15px;color:var(--olive)}
-#rcpPhone{text-align:start}
+#rcpPhone,#custPhone{text-align:start}
 .cnt{font-size:13px;color:var(--olive);text-align:start;direction:ltr}
 .feerow{display:flex;justify-content:space-between;font-size:16px;color:var(--olive);margin:-6px 0 8px}
 .feerow[hidden]{display:none}
@@ -520,6 +520,10 @@ body.has-bar{padding-bottom:76px}
     <div class="fld">
       <label for="custName" data-en="Name">الاسم</label>
       <input type="text" id="custName" dir="auto" autocomplete="name" required>
+    </div>
+    <div class="fld">
+      <label for="custPhone" data-en="Mobile number">رقم الجوال</label>
+      <input type="tel" id="custPhone" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="05xxxxxxxx" required>
     </div>
     <fieldset class="seg">
       <legend data-en="Pickup or delivery">طريقة الاستلام</legend>
@@ -606,26 +610,32 @@ body.has-bar{padding-bottom:76px}
   </div>
 </div>
 
+<script type="application/json" id="menu-data"></script>
 <script>
 {
-  const MSG_ON = false; // gift card message writing is switched off for now (Khalid, 5 Dec 2026); set true to bring it back
+  // The menu comes from the team app (app.vofasweets.com) through the worker, in #menu-data.
+  // If that is ever missing, the built-in menu below is used, so the site never breaks.
+  const MENU = (() => { try { const m = JSON.parse(document.getElementById('menu-data').textContent || 'null'); return m && Array.isArray(m.items) && m.items.length ? m : null; } catch (e) { return null; } })();
+  // gift card message writing: switched in the team app (off since 5 Dec 2026)
+  const MSG_ON = MENU && typeof MENU.msgOn === 'boolean' ? MENU.msgOn : false;
   const PHONE = '966535724622';
   const WA = 'https://wa.me/' + PHONE + '?text=';
-  const items = [
-    {cat:'sweets', g:["img/g/basbousa-1.jpg"], ar:'البسبوسة', en:'Basbousa', img:'img/basbousa.jpg',
-     ne:"Basbousa", de:"Semolina cake baked in a round tray, topped with almonds.", d:'بسبوسة مخبوزة في صينية دائرية، مزيّنة باللوز.', sizes:[{l:'', p:80}]},
-    {cat:'sweets', g:["img/g/galash-0.jpg", "img/g/galash-1.jpg", "img/g/galash-2.jpg", "img/g/galash-3.jpg", "img/g/galash-4.jpg"], ar:'ميني جلاش بالجوز والكاسترد', en:'Mini galash', img:'img/galash.jpg',
-     ne:"Mini galash with walnuts & custard", de:"Small crispy filo bites with a creamy filling, topped with walnuts.", d:'قطع جلاش صغيرة مقرمشة بحشوة كريمية، مزيّنة بالجوز.', sizes:[{l:'', p:140}]},
-    {cat:'sweets', g:["img/g/baklava-1.jpg", "img/g/baklava-2.jpg", "img/g/baklava-3.jpg", "img/g/baklava-4.jpg"], ar:'بقلاوة بالفستق والبرتقال', en:'Pistachio & orange baklava', img:'img/baklava.jpg',
-     ne:"Pistachio & orange baklava", de:"Crisp baklava rolls topped with pistachios and orange peel.", d:'لفائف بقلاوة مقرمشة مزيّنة بالفستق الحلبي وقشر البرتقال.', sizes:[{l:'', p:140}]},
-    {cat:'sweets', g:["img/g/layali-1.jpg", "img/g/layali-2.jpg"], ar:'ليالي لبنان', en:'Layali Lubnan', img:'img/layali.jpg',
-     ne:"Layali Lubnan", de:"Delicate, crispy pastry layers with pistachios.", d:'طبقات العجينة الرقيقة المقرمشة مع الفستق الحلبي.', sizes:[{l:'', p:160}]},
-    {cat:'sweets', g:["img/g/cheesecake-1.jpg", "img/g/cheesecake-2.jpg", "img/g/cheesecake-3.jpg", "img/g/cheesecake-4.jpg", "img/g/cheesecake-5.jpg"], ar:'تشيز كيك التمر', en:'Date cheesecake', img:'img/chocolate.jpg',
-     ne:"Date cheesecake", de:"Date cheesecake squares on a biscuit base, topped with chocolate shavings.", d:'مربعات تشيز كيك التمر على قاعدة بسكويت، مغطاة ببرش الشوكولاتة.', sizes:[{l:'', p:100}]},
-    {cat:'dates', best:true, g:["img/g/dates-1.jpg", "img/g/dates-4.jpg", "img/g/dates-5.jpg"], ar:'تمر العجوة المحشي بالبيكان', en:'Stuffed Ajwa dates', img:'img/dates-round.jpg',
-     ne:"Ajwa dates stuffed with pecans", de:"Ajwa dates stuffed with caramelized pecans, finished with gold flakes. Sold by the half kilo and the kilo.", d:'تمر عجوة محشي بالبيكان المكرمل، مزيّن برقائق الذهب. يتوفر بنصف الكيلو وبالكيلو.', tiers:true,
+  const BUILTIN = [
+    {id:'basbousa', cat:'sweets', g:["img/g/basbousa-1.jpg"], ar:'البسبوسة', en:'Basbousa', img:'img/basbousa.jpg',
+     ne:"Basbousa", de:"Semolina cake baked in a round tray, topped with almonds.", d:'بسبوسة مخبوزة في صينية دائرية، مزيّنة باللوز.', sizes:[{id:'s', l:'', p:80}]},
+    {id:'galash', cat:'sweets', g:["img/g/galash-0.jpg", "img/g/galash-1.jpg", "img/g/galash-2.jpg", "img/g/galash-3.jpg", "img/g/galash-4.jpg"], ar:'ميني جلاش بالجوز والكاسترد', en:'Mini galash', img:'img/galash.jpg',
+     ne:"Mini galash with walnuts & custard", de:"Small crispy filo bites with a creamy filling, topped with walnuts.", d:'قطع جلاش صغيرة مقرمشة بحشوة كريمية، مزيّنة بالجوز.', sizes:[{id:'s', l:'', p:140}]},
+    {id:'baklava', cat:'sweets', g:["img/g/baklava-1.jpg", "img/g/baklava-2.jpg", "img/g/baklava-3.jpg", "img/g/baklava-4.jpg"], ar:'بقلاوة بالفستق والبرتقال', en:'Pistachio & orange baklava', img:'img/baklava.jpg',
+     ne:"Pistachio & orange baklava", de:"Crisp baklava rolls topped with pistachios and orange peel.", d:'لفائف بقلاوة مقرمشة مزيّنة بالفستق الحلبي وقشر البرتقال.', sizes:[{id:'s', l:'', p:140}]},
+    {id:'layali', cat:'sweets', g:["img/g/layali-1.jpg", "img/g/layali-2.jpg"], ar:'ليالي لبنان', en:'Layali Lubnan', img:'img/layali.jpg',
+     ne:"Layali Lubnan", de:"Delicate, crispy pastry layers with pistachios.", d:'طبقات العجينة الرقيقة المقرمشة مع الفستق الحلبي.', sizes:[{id:'s', l:'', p:160}]},
+    {id:'cheesecake', cat:'sweets', g:["img/g/cheesecake-1.jpg", "img/g/cheesecake-2.jpg", "img/g/cheesecake-3.jpg", "img/g/cheesecake-4.jpg", "img/g/cheesecake-5.jpg"], ar:'تشيز كيك التمر', en:'Date cheesecake', img:'img/chocolate.jpg',
+     ne:"Date cheesecake", de:"Date cheesecake squares on a biscuit base, topped with chocolate shavings.", d:'مربعات تشيز كيك التمر على قاعدة بسكويت، مغطاة ببرش الشوكولاتة.', sizes:[{id:'s', l:'', p:100}]},
+    {id:'ajwa', cat:'dates', best:true, g:["img/g/dates-1.jpg", "img/g/dates-4.jpg", "img/g/dates-5.jpg"], ar:'تمر العجوة المحشي بالبيكان', en:'Stuffed Ajwa dates', img:'img/dates-round.jpg',
+     ne:"Ajwa dates stuffed with pecans", de:"Ajwa dates stuffed with caramelized pecans, finished with gold flakes. Sold by the half kilo and the kilo.", d:'تمر عجوة محشي بالبيكان المكرمل، مزيّن برقائق الذهب. يتوفر بنصف الكيلو وبالكيلو.', tiers:[[1, 179], [2, 169], [3, 159]],
      sizes:[{id:'h', l:'نصف كيلو', le:'½ kg', p:99},{id:'k', l:'بالكيلو', le:'By the kilo', kg:1}]}
   ];
+  const items = MENU ? MENU.items : BUILTIN;
   let lang = 'ar';
   try { const u = new URLSearchParams(location.search).get('lang') || (location.hash === '#en' ? 'en' : ''); lang = u === 'en' || u === 'ar' ? u : (localStorage.getItem('vofa-lang') || 'ar'); } catch (e) {}
   if (lang !== 'en') lang = 'ar';
@@ -635,36 +645,43 @@ body.has-bar{padding-bottom:76px}
   const nm = it => tr(it.ar, it.ne);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const $ = id => document.getElementById(id);
-  const key = (i, k) => i + ':' + k;
+  const key = (i, k) => items[i].id + ':' + items[i].sizes[k].id;
+  const pk = kk => { const [a, b] = String(kk).split(':'); const i = items.findIndex(it => it.id === a); return [i, i < 0 ? -1 : items[i].sizes.findIndex(z => z.id === b)]; };
   const GIFT = 15, DEL = 40;
-  // Ajwa by the kilo: 1 kg 179, 2 kg 169 a kilo, 3 kg or more 159 a kilo (counted across the basket)
-  const RATE = k => k >= 3 ? 159 : k === 2 ? 169 : 179;
+  // Ajwa by the kilo: 1 kg 179, 2 kg 169 a kilo, 3 kg or more 159 a kilo (counted across the basket); prices set in the team app
+  const TIERS = (items.find(it => Array.isArray(it.tiers)) || {}).tiers || [[1, 179], [2, 169], [3, 159]];
+  const RATE = k => TIERS.reduce((p, [kg, pr]) => k >= kg ? pr : p, TIERS[0][1]);
   const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const SB = () => RM() ? 'auto' : 'smooth';
   const webp = src => src.replace(/\.jpg$/, '.webp');
-  const pic = (src, attrs) => { const small = /^img\/[a-z-]+\.jpg$/.test(src); return `<picture><source type="image/webp" ${small ? `srcset="${src.replace('.jpg', '-600.webp')} 600w, ${webp(src)} 760w" sizes="(max-width:420px) 80vw, (max-width:600px) 40vw, 320px"` : `srcset="${webp(src)}"`}><img src="${src}" ${attrs}></picture>`; };
+  const fst = f => f ? ` style="--z:${+f[0]};object-position:${+f[1]}% ${+f[2]}%;transform-origin:${+f[1]}% ${+f[2]}%"` : '';
+  const pic = (src, attrs) => { if (/^m\//.test(src)) return `<img src="${src}" ${attrs}>`; const small = /^img\/[a-z-]+\.jpg$/.test(src); return `<picture><source type="image/webp" ${small ? `srcset="${src.replace('.jpg', '-600.webp')} 600w, ${webp(src)} 760w" sizes="(max-width:420px) 80vw, (max-width:600px) 40vw, 320px"` : `srcset="${webp(src)}"`}><img src="${src}" ${attrs}></picture>`; };
   const ful = () => (document.querySelector('input[name=ful]:checked') || {}).value;
   const tod = () => { const r = document.querySelector('input[name=tod]:checked'); return r ? r.nextElementSibling.textContent : undefined; };
   const giftOn = () => $('giftOpt').checked;
   const sendFor = () => giftOn() && $('sendFor').checked;
 
-  // basket: { "itemIndex:sizeIndex": qty }
+  // basket: { "itemId:sizeId": qty }, e.g. "ajwa:k"
   let cart = {};
   try { cart = JSON.parse(localStorage.getItem('vofa-cart') || '{}') || {}; } catch (e) { cart = {}; }
   // Ajwa sizes changed (500 g / 800 g became half kilo / kilos): drop old Ajwa lines once
-  try { if (localStorage.getItem('vofa-v') !== '2') { const di = items.findIndex(it => it.tiers); const strip = o => { if (o) Object.keys(o).forEach(k => { if (+k.split(':')[0] === di) delete o[k]; }); return o; };
+  try { if (!(+localStorage.getItem('vofa-v') >= 2)) { const di = 5; /* Ajwa's old position */ const strip = o => { if (o) Object.keys(o).forEach(k => { if (+k.split(':')[0] === di) delete o[k]; }); return o; };
     strip(cart); localStorage.setItem('vofa-cart', JSON.stringify(cart)); const lo = JSON.parse(localStorage.getItem('vofa-last') || 'null'); if (lo && lo.cart) { strip(lo.cart); localStorage.setItem('vofa-last', JSON.stringify(lo)); } localStorage.setItem('vofa-v', '2'); } } catch (e) {}
-  try { if (localStorage.getItem('vofa-v') === '2') { const di = items.findIndex(it => it.tiers); const fold = o => { if (!o) return o; [2, 3].forEach(z => { const q = o[di + ':' + z]; if (q) { o[di + ':1'] = (o[di + ':1'] || 0) + q * z; delete o[di + ':' + z]; } }); return o; };
+  try { if (localStorage.getItem('vofa-v') === '2') { const di = 5; /* Ajwa's old position */ const fold = o => { if (!o) return o; [2, 3].forEach(z => { const q = o[di + ':' + z]; if (q) { o[di + ':1'] = (o[di + ':1'] || 0) + q * z; delete o[di + ':' + z]; } }); return o; };
     fold(cart); localStorage.setItem('vofa-cart', JSON.stringify(cart)); const lo = JSON.parse(localStorage.getItem('vofa-last') || 'null'); if (lo && lo.cart) { fold(lo.cart); localStorage.setItem('vofa-last', JSON.stringify(lo)); } localStorage.setItem('vofa-v', '3'); } } catch (e) {}
-  const kilos = () => Object.entries(cart).reduce((a, [k, q]) => { const [i, z] = k.split(':').map(Number); const s = items[i] && items[i].sizes[z]; return a + (s && s.kg ? s.kg * q : 0); }, 0);
+  // v4: keys move from position ("5:1") to fixed ids ("ajwa:k"), so the menu can be reordered in the team app
+  try { if (localStorage.getItem('vofa-v') === '3') { const L = [['basbousa', ['s']], ['galash', ['s']], ['baklava', ['s']], ['layali', ['s']], ['cheesecake', ['s']], ['ajwa', ['h', 'k']]];
+    const mv = o => { if (!o) return o; const n = {}; Object.keys(o).forEach(k => { const [i, z] = k.split(':').map(x => +x); const e = L[i], id = e && e[1][z] ? e[0] + ':' + e[1][z] : isNaN(i) ? k : ''; if (id) n[id] = (n[id] || 0) + o[k]; }); return n; };
+    cart = mv(cart); localStorage.setItem('vofa-cart', JSON.stringify(cart)); const lo = JSON.parse(localStorage.getItem('vofa-last') || 'null'); if (lo && lo.cart) { lo.cart = mv(lo.cart); localStorage.setItem('vofa-last', JSON.stringify(lo)); } localStorage.setItem('vofa-v', '4'); } } catch (e) {}
+  const kilos = () => Object.entries(cart).reduce((a, [k, q]) => { const [i, z] = pk(k); const s = items[i] && items[i].sizes[z]; return a + (s && s.kg ? s.kg * q : 0); }, 0);
   const unit = z => z.kg ? z.kg * RATE(kilos()) : z.p;
   const alone = z => z.kg ? z.kg * RATE(z.kg) : z.p;
   const save = () => { try { localStorage.setItem('vofa-cart', JSON.stringify(cart)); } catch (e) {} };
   const sel = {}; // selected size per item
-  const lastOrder = () => { try { const o = JSON.parse(localStorage.getItem('vofa-last') || 'null'); return o && o.cart && Object.keys(o.cart).some(k => { const [i, z] = k.split(':').map(Number); return items[i] && items[i].sizes[z]; }) ? o : null; } catch (e) { return null; } };
+  const lastOrder = () => { try { const o = JSON.parse(localStorage.getItem('vofa-last') || 'null'); return o && o.cart && Object.keys(o.cart).some(k => { const [i, z] = pk(k); return items[i] && items[i].sizes[z]; }) ? o : null; } catch (e) { return null; } };
   let cust = {};
   try { cust = JSON.parse(localStorage.getItem('vofa-cust') || '{}') || {}; } catch (e) { cust = {}; }
-  const saveCust = () => { try { localStorage.setItem('vofa-cust', JSON.stringify({ name: $('custName').value, addr: $('addr').value })); } catch (e) {} };
+  const saveCust = () => { try { localStorage.setItem('vofa-cust', JSON.stringify({ name: $('custName').value, phone: $('custPhone').value, addr: $('addr').value })); } catch (e) {} };
   let toastT = 0;
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
   const lineName = (it, z) => nm(it) + (z.l ? ' (' + tr(z.l, z.le) + ')' : '');
@@ -674,12 +691,12 @@ body.has-bar{padding-bottom:76px}
   function renderGrid() {
   grid.innerHTML = order.map((i, pos) => { const it = items[i]; return `
     <article class="item" data-cat="${esc(it.cat)}" data-i="${i}">
-      <div class="ph" role="button" tabindex="0" data-g="${i}" aria-label="${esc(tr('صور ' + it.ar, 'Photos of ' + it.ne))}"><span class="phc"><span class="ptrack">${[it.img].concat(it.g.slice(1)).map((src, k) => `<span class="pslide">${pic(esc(src), `alt="${esc(nm(it))}${k ? ' – ' + (k + 1) : ''}" ${k || pos > 1 ? 'loading="lazy"' : pos === 0 ? 'fetchpriority="high"' : ''} width="900" height="1125" draggable="false"`)}</span>`).join('')}</span></span>${it.best ? `<span class="badge"><svg viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg><span>${tr('الأكثر<br>طلبًا', 'Best<br>seller')}</span></span>` : ''}${it.g.length > 1 ? `<span class="pdots" aria-hidden="true">${it.g.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>` : ''}</div>
+      <div class="ph" role="button" tabindex="0" data-g="${i}" aria-label="${esc(tr('صور ' + it.ar, 'Photos of ' + it.ne))}"><span class="phc"><span class="ptrack">${[it.img].concat(it.g.slice(1)).map((src, k) => `<span class="pslide">${pic(esc(src), `alt="${esc(nm(it))}${k ? ' – ' + (k + 1) : ''}" ${k || pos > 1 ? 'loading="lazy"' : pos === 0 ? 'fetchpriority="high"' : ''} width="900" height="1125" draggable="false"${fst(it.f && it.f[k])}`)}</span>`).join('')}</span></span>${it.best ? `<span class="badge"><svg viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg><span>${tr('الأكثر<br>طلبًا', 'Best<br>seller')}</span></span>` : ''}${it.g.length > 1 ? `<span class="pdots" aria-hidden="true">${it.g.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>` : ''}</div>
       <div>
         <h3 class="ar">${EN() ? `${esc(it.ne)}<span class="alt">${esc(it.ar)}</span>` : `${esc(it.ar)}<span class="en">${esc(it.en)}</span>`}</h3>
         <p>${esc(tr(it.d, it.de))}</p>
         ${it.sizes.length > 1 ? `<div class="sizes" role="radiogroup" aria-label="${tr('الحجم', 'Size')}">${it.sizes.map((z, k) => `<label><input type="radio" name="sz${i}" value="${k}" ${(sel[i] || 0) === k ? 'checked' : ''}><span>${esc(tr(z.l, z.le))}</span></label>`).join('')}</div>` : ''}
-        ${it.tiers ? `<div class="tiers"><span class="th">${tr('سعر الكيلو ينزل كل ما زادت الكمية', 'The more kilos, the lower the price per kilo')}</span><ul>${[[tr('1 كيلو', '1 kg'), 179, tr('للكيلو', 'a kilo'), ''], [tr('2 كيلو', '2 kg'), 169, tr('للكيلو', 'a kilo'), ''], [tr('3 كيلو فأكثر', '3 kg or more'), 159, tr('للكيلو', 'a kilo'), tr('أفضل سعر', 'Best price')]].map(([a, b, c, d], t) => `<li data-t="${t}"><button type="button" class="tbtn" data-kg="${t + 1}" aria-pressed="false"><span class="ta">${a}${d ? ` <em>${d}</em>` : ''}</span><span class="tb"><b>${cur(b)}</b> ${c}</span></button></li>`).join('')}</ul><p class="calc" hidden></p></div>` : ''}
+        ${it.tiers ? `<div class="tiers"><span class="th">${tr('سعر الكيلو ينزل كل ما زادت الكمية', 'The more kilos, the lower the price per kilo')}</span><ul>${[[tr('1 كيلو', '1 kg'), RATE(1), tr('للكيلو', 'a kilo'), ''], [tr('2 كيلو', '2 kg'), RATE(2), tr('للكيلو', 'a kilo'), ''], [tr('3 كيلو فأكثر', '3 kg or more'), RATE(3), tr('للكيلو', 'a kilo'), tr('أفضل سعر', 'Best price')]].map(([a, b, c, d], t) => `<li data-t="${t}"><button type="button" class="tbtn" data-kg="${t + 1}" aria-pressed="false"><span class="ta">${a}${d ? ` <em>${d}</em>` : ''}</span><span class="tb"><b>${cur(b)}</b> ${c}</span></button></li>`).join('')}</ul><p class="calc" hidden></p></div>` : ''}
         <div class="meta">
           <span class="price"></span>
           <span class="ctl"></span>
@@ -696,7 +713,7 @@ body.has-bar{padding-bottom:76px}
     if (it.tiers) { const K = kilos(), t = K >= 3 ? 2 : K === 2 ? 1 : K === 1 ? 0 : -1;
       card.querySelectorAll('.tiers li').forEach(li => { const on = +li.dataset.t === t; li.classList.toggle('on', on); li.querySelector('.tbtn').setAttribute('aria-pressed', on); });
       const c = card.querySelector('.tiers .calc'); c.hidden = K < 1;
-      if (K >= 1) c.textContent = tr(`حسابك: ${K} كيلو × ${RATE(K)} ر.س = ${K * RATE(K)} ر.س`, `Your total: ${K} kg × ${RATE(K)} SAR = ${K * RATE(K)} SAR`) + (K === 2 ? tr(' · كيلو زيادة ويصير الكيلو 159', ' · one more kilo and each is 159') : ''); }
+      if (K >= 1) c.textContent = tr(`حسابك: ${K} كيلو × ${RATE(K)} ر.س = ${K * RATE(K)} ر.س`, `Your total: ${K} kg × ${RATE(K)} SAR = ${K * RATE(K)} SAR`) + (K === 2 ? tr(' · كيلو زيادة ويصير الكيلو ' + RATE(3), ' · one more kilo and each is ' + RATE(3)) : ''); }
     card.querySelector('.ctl').innerHTML = q
       ? `<span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><output aria-live="polite">${z.kg ? tr(q + ' كيلو', q + ' kg') : q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></span>`
       : `<button type="button" class="add" data-a="inc">${tr('أضف للسلة', 'Add to basket')}</button>`;
@@ -704,7 +721,7 @@ body.has-bar{padding-bottom:76px}
 
   function lines() {
     return Object.entries(cart).filter(([, q]) => q > 0).map(([kk, q]) => {
-      const [i, k] = kk.split(':').map(Number); const it = items[i], z = it && it.sizes[k];
+      const [i, k] = pk(kk); const it = items[i], z = it && it.sizes[k];
       return it && z ? {kk, i, k, it, z, q, u: unit(z), sum: q * unit(z)} : null;
     }).filter(Boolean);
   }
@@ -720,13 +737,13 @@ body.has-bar{padding-bottom:76px}
     const pw = pc ? (EN() ? `${pc} ${pc === 1 ? 'item' : 'items'}` : `${pc} ${pc === 1 ? 'قطعة' : pc === 2 ? 'قطعتان' : pc <= 10 ? 'قطع' : 'قطعة'}`) : '';
     const kw = kg ? (EN() ? `${kg} kg Ajwa` : `${kg} كيلو عجوة`) : '';
     $('barTxt').textContent = !n ? '' : (EN() ? 'Basket: ' : 'السلة: ') + [pw, kw].filter(Boolean).join(' + ') + ' · ' + t + (EN() ? ' SAR' : ' ر.س');
-    const lo = !n && lastOrder(); if (lo) $('againTxt').textContent = Object.entries(lo.cart).map(([k, q]) => { const [i, z] = k.split(':').map(Number); const it = items[i]; return it && it.sizes[z] ? (it.sizes[z].kg ? nm(it) + ' (' + tr(q + ' كيلو', q + ' kg') + ')' : q + ' × ' + lineName(it, it.sizes[z])) : ''; }).filter(Boolean).join(EN() ? ', ' : '، ');
+    const lo = !n && lastOrder(); if (lo) $('againTxt').textContent = Object.entries(lo.cart).map(([k, q]) => { const [i, z] = pk(k); const it = items[i]; return it && it.sizes[z] ? (it.sizes[z].kg ? nm(it) + ' (' + tr(q + ' كيلو', q + ' kg') + ')' : q + ' × ' + lineName(it, it.sizes[z])) : ''; }).filter(Boolean).join(EN() ? ', ' : '، ');
     $('lines').innerHTML = L.map(l => `<li data-k="${l.kk}"><span class="nm">${esc(l.z.kg ? nm(l.it) : lineName(l.it, l.z))}</span>
       <span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><output>${l.z.kg ? tr(l.q + ' كيلو', l.q + ' kg') : l.q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></span>
       <span class="sub">${l.z.kg ? tr(`${l.q} × ${l.u} = `, `${l.q} × ${l.u} = `) : ''}${cur(l.sum)}</span></li>`).join('') || `<li>${tr('السلة فارغة.', 'Your basket is empty.')}</li>`;
     const K = kilos(); $('nudge').hidden = !(K === 1 || K === 2);
-    if (K === 1) $('nudge').textContent = tr('أضف كيلو عجوة ثاني، ويصير سعر الكيلو 169 بدل 179.', 'Add a second kilo of Ajwa and each kilo drops to 169 instead of 179.');
-    if (K === 2) $('nudge').textContent = tr('أضف كيلو عجوة ثالث، ويصير سعر الكيلو 159.', 'Add a third kilo of Ajwa and each kilo drops to 159.');
+    if (K === 1) $('nudge').textContent = tr(`أضف كيلو عجوة ثاني، ويصير سعر الكيلو ${RATE(2)} بدل ${RATE(1)}.`, `Add a second kilo of Ajwa and each kilo drops to ${RATE(2)} instead of ${RATE(1)}.`);
+    if (K === 2) $('nudge').textContent = tr(`أضف كيلو عجوة ثالث، ويصير سعر الكيلو ${RATE(3)}.`, `Add a third kilo of Ajwa and each kilo drops to ${RATE(3)}.`);
     $('total').textContent = cur(t);
     if (!n) closeSheet();
     buildLink();
@@ -780,6 +797,7 @@ body.has-bar{padding-bottom:76px}
   function problem() {
     if (!lines().length) return tr('السلة فارغة.', 'Your basket is empty.');
     if (!$('custName').value.trim()) return tr('اكتب اسمك.', 'Please enter your name.');
+    if (!/^05\d{8}$/.test(normPhone($('custPhone').value))) return tr('اكتب رقم جوالك بهذا الشكل: 05xxxxxxxx', 'Please write your mobile number like this: 05xxxxxxxx');
     if (ful() === 'delivery' && !$('addr').value.trim()) return tr('اكتب عنوان التوصيل.', 'Please enter the delivery address.');
     if (!date.value) return tr('اختر اليوم.', 'Please choose a day.');
     if (!tod()) return tr('اختر الوقت.', 'Please choose a time.');
@@ -804,6 +822,7 @@ body.has-bar{padding-bottom:76px}
     out.push((A ? '*المجموع:* ' : '*Total:* ') + t + S, '');
     out.push(A ? '*التفاصيل*' : '*Details*');
     const n = $('custName').value.trim(); if (n) out.push((A ? 'الاسم: ' : 'Name: ') + n);
+    const ph = normPhone($('custPhone').value.trim()); if (ph) out.push((A ? 'الجوال: ' : 'Mobile: ') + '\u2066' + ph + '\u2069');
     out.push(dl ? (A ? 'الطريقة: توصيل' : 'Method: delivery') : (A ? 'الطريقة: استلام من حي الملقا' : 'Method: pickup from Al Malqa'));
     if (dl && $('addr').value.trim()) out.push((A ? 'العنوان: ' : 'Address: ') + $('addr').value.trim());
     if (date.value) out.push((A ? 'اليوم: ' : 'Day: ') + fmtDate(date.value));
@@ -832,7 +851,7 @@ body.has-bar{padding-bottom:76px}
     $('err').textContent = ''; drawAll(); if (dl) $('addr').focus();
   }));
   document.querySelectorAll('input[name=tod]').forEach(r => r.addEventListener('change', buildLink));
-  ['custName', 'addr'].forEach(id => $(id).addEventListener('input', () => { $('err').textContent = ''; buildLink(); }));
+  ['custName', 'custPhone', 'addr'].forEach(id => $(id).addEventListener('input', () => { $('err').textContent = ''; buildLink(); }));
   $('sendFor').addEventListener('change', () => { if ($('sendFor').checked && ful() !== 'delivery') { const d = document.querySelector('input[name=ful][value=delivery]'); d.checked = true; d.dispatchEvent(new Event('change')); } fulLabels(); drawAll(); if ($('sendFor').checked) $('rcpName').focus(); });
   $('giftOpt').addEventListener('change', () => { $('giftBox').hidden = !giftOn(); fulLabels(); drawAll(); if (giftOn() && MSG_ON) $('giftMsg').focus(); });
   ['rcpName', 'rcpPhone'].forEach(id => $(id).addEventListener('input', () => { $('err').textContent = ''; buildLink(); }));
@@ -878,7 +897,18 @@ body.has-bar{padding-bottom:76px}
   $('flipCard').addEventListener('click', () => { const b = $('gcard').querySelector('.fback'), f = $('gcard').querySelector('.ffront'); const toFront = !b.hidden; b.hidden = toFront; f.hidden = !toFront; $('flipCard').textContent = toFront ? tr('وجه الإهداء', 'Message side') : tr('اقلب البطاقة', 'Flip the card'); });
   $('closePrev').addEventListener('click', closePrev);
   $('prev').addEventListener('click', e => { if (e.target.id === 'prev') closePrev(); });
-  $('sendWa').addEventListener('click', e => { const p = problem(); if (!p) { saveCust(); try { localStorage.setItem('vofa-last', JSON.stringify({ cart })); } catch (e) {} setTimeout(() => showDone(true), 300); return; } if (p) { e.preventDefault(); $('err').textContent = p; const f = !$('custName').value.trim() ? $('custName') : (ful() === 'delivery' && !$('addr').value.trim()) ? $('addr') : !date.value ? date : !tod() ? document.querySelector('input[name=tod]') : (sendFor() && $('rcpPhone').value.trim()) ? $('rcpPhone') : null; if (f) { f.focus(); f.scrollIntoView({ behavior: SB(), block: 'center' }); } } });
+  function keepOrder() { // copy for the team app; never blocks or changes the WhatsApp step
+    try {
+      const L = lines(), dl = ful() === 'delivery';
+      const body = JSON.stringify({ ref, lang, name: $('custName').value.trim(), phone: normPhone($('custPhone').value.trim()), method: dl ? 'delivery' : 'pickup', address: dl ? $('addr').value.trim() : '',
+        day: date.value, time: tod() || '', tray: $('trayOpt').checked, gift: giftOn(), sendFor: sendFor(), rcpName: $('rcpName').value.trim(), rcpPhone: $('rcpPhone').value.trim(),
+        giftMsg: giftOn() && MSG_ON ? $('giftMsg').value.trim() : '', note: $('note').value.trim(),
+        total: L.reduce((a, l) => a + l.sum, 0) + (giftOn() ? GIFT : 0) + (dl ? DEL : 0), lines: L.map(l => ({ item: l.it.id, size: l.z.id, qty: l.q })) });
+      if (navigator.sendBeacon && navigator.sendBeacon('/api/order', new Blob([body], { type: 'text/plain;charset=UTF-8' }))) return;
+      fetch('/api/order', { method: 'POST', body, headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(() => {});
+    } catch (e) {}
+  }
+  $('sendWa').addEventListener('click', e => { const p = problem(); if (!p) { saveCust(); keepOrder(); try { localStorage.setItem('vofa-last', JSON.stringify({ cart })); } catch (e) {} setTimeout(() => showDone(true), 300); return; } if (p) { e.preventDefault(); $('err').textContent = p; const f = !$('custName').value.trim() ? $('custName') : !/^05\d{8}$/.test(normPhone($('custPhone').value)) ? $('custPhone') : (ful() === 'delivery' && !$('addr').value.trim()) ? $('addr') : !date.value ? date : !tod() ? document.querySelector('input[name=tod]') : (sendFor() && $('rcpPhone').value.trim()) ? $('rcpPhone') : null; if (f) { f.focus(); f.scrollIntoView({ behavior: SB(), block: 'center' }); } } });
 
   let lastFocus = null;
   function openSheet() { fixDate(); lastFocus = document.activeElement; showDone(false); $('sheet').hidden = false; $('closeSheet').focus(); }
@@ -929,8 +959,9 @@ body.has-bar{padding-bottom:76px}
 
   // remembered details
   if (cust.name) $('custName').value = cust.name;
+  if (cust.phone) $('custPhone').value = cust.phone;
   if (cust.addr) $('addr').value = cust.addr;
-  ['custName', 'addr'].forEach(id => $(id).addEventListener('change', saveCust));
+  ['custName', 'custPhone', 'addr'].forEach(id => $(id).addEventListener('change', saveCust));
 
   // after sending
   function showDone(show) { $('orderForm').hidden = show; $('done').hidden = !show; if (show) { $('doneMsg').textContent = decodeURIComponent($('sendWa').href.split('text=')[1] || '').replace(/\*/g, ''); $('reopenWa').href = $('sendWa').href; $('done').querySelector('h3').focus?.(); } }
@@ -938,7 +969,7 @@ body.has-bar{padding-bottom:76px}
   $('newOrder').addEventListener('click', () => { cart = {}; save(); ref = ''; try { localStorage.removeItem('vofa-draft'); } catch (e) {} showDone(false); $('giftOpt').checked = false; $('giftBox').hidden = true; $('giftMsg').value = ''; $('rcpName').value = ''; $('rcpPhone').value = ''; $('trayOpt').checked = false; $('trayNote').hidden = true; $('sendFor').checked = false; $('note').value = ''; document.querySelectorAll('input[name=tod]').forEach(r => r.checked = false); drawAll(); closeSheet(); });
 
   // order again
-  $('againBtn').addEventListener('click', () => { const lo = lastOrder(); if (!lo) return; cart = {}; Object.entries(lo.cart).forEach(([k, q]) => { const [i, z] = k.split(':').map(Number); if (items[i] && items[i].sizes[z] && q > 0) cart[k] = q; }); save(); drawAll(); toast(tr('رجّعنا طلبك السابق للسلة', 'Your last order is back in the basket')); openSheet(); });
+  $('againBtn').addEventListener('click', () => { const lo = lastOrder(); if (!lo) return; cart = {}; Object.entries(lo.cart).forEach(([k, q]) => { const [i, z] = pk(k); if (items[i] && items[i].sizes[z] && q > 0) cart[k] = q; }); save(); drawAll(); toast(tr('رجّعنا طلبك السابق للسلة', 'Your last order is back in the basket')); openSheet(); });
 
   // customer messages
   const REVS = [{"q": "تسلم يدك خيال مرررره العجوة لينه والحشوة راهية… ادمننننت، بطلب قريب مره ثانيه ان شاءالله", "t": "dates"}, {"q": "شكراً على الشغل الحلو صنيه العجوه المحشيه والسكري… نحتاج طلبيه عجوه محشيه مثل اللي طلبت منك المره السابقه", "t": "dates"}, {"q": "كل نوع يفتح النفس اكثر من الثاني، اتقان تبارك الله والمذاق خيييالي، يعتمد للمناسبات المهمة 😍", "t": "mix"}, {"q": "صدق شي يوووواجه لذيذ ومرتب ماقصرررتي، الله يسعد قلبك 🤍", "t": "event"}, {"q": "اعجبتهم البقلاوه ماشاءالله حبة ورا الثانية 😍😍😋", "t": "baklava"}, {"q": "واوك يالذاذه 😋 والصينية كبيره ماشاءالله", "t": "basbousa"}, {"q": "بسبوسه وبقلاوة بالبرتقال… وهاذي ليالي لبنان حكاااايه", "t": "layali"}, {"q": "بس الطعم فنان حبه ورا حبه 🥹👏 مرررره لذيذ، وانا اي شي فيه نكهة برتقال اعشقه 🍊", "t": "baklava"}, {"q": "انا ذايقه البقلاوه بالبرتقال والعجوه المحشيه خيااااال خيال ماشاء الله", "t": "baklava_dates"}, {"q": "ذقت العجوة بشبكتها كان خياالي، تسلم يدينك", "t": "dates"}, {"q": "لذيذ بصراحه كل النوعين، وسألوني عنه زميلاتي وعلمتهم عطيتهم حسابك", "t": "mix"}, {"q": "عجوة ڤوفا في السفر والترحال 😋", "t": "dates"}, {"q": "تسلم الايادي المبدعة، شي فاخر 💓", "t": "tray"}, {"q": "الف شكر حبيبتي، البقلاوة امس لذيييذه تسلم يدينك 😘", "t": "baklava"}, {"q": "انا جربت العجوا لذيييييذه مره", "t": "dates"}, {"q": "يجنن التمر اليوم تبارك الله، تسلم يدينك", "t": "dates"}, {"q": "تسلمين ما شاء الله تبارك الرحمن، الله يعطيك العافيه، ما قصرتي", "t": "dates"}, {"q": "ماشاء الله تبارك الله، تسلم يدك 😍😍", "t": "dates"}, {"q": "شكرًا ياقلبي مررره لذيذ كل الاثنين، الله يوفقك تستاهلين كل خير ❤️", "t": "mix"}, {"q": "تسلم يدددينك لذييذه ماشاءالله وطعمها غريب 🤤", "t": "mix"}, {"q": "روعه روعه تبارك الرحمن، كل شي الذ من الثاني", "t": "mix"}, {"q": "ماقصرتي، يمدحونه ويتشكرون منك", "t": "mix"}, {"q": "واو الطعم خيال، تسلم يدينك", "t": "mix"}];

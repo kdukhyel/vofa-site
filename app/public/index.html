@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>فريق ڤوفا</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" sizes="64x64" href="/icon-64.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="فريق ڤوفا">
+<meta name="theme-color" content="#FFF5E1">
+<link rel="preload" href="/fonts/Arsenica-sub.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Regina.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Arsenica;src:url(/fonts/Arsenica-sub.woff2) format("woff2"),url(/fonts/Arsenica-Demibold.ttf) format("truetype");font-weight:400 700;font-display:swap;unicode-range:U+0020-002C,U+002E-002F,U+003A-0040,U+005B-0060,U+007B-007E,U+00A0,U+00A9,U+00AB,U+00B7,U+2212,U+00BB,U+00D7,U+2010-2027,U+0600-065F,U+066A-06EF,U+06FA-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:Regina;src:url(/fonts/Regina.woff2) format("woff2"),url(/fonts/Regina.otf) format("opentype");font-display:swap;unicode-range:U+0030-0039,U+0041-005A,U+0061-007A,U+002D,U+0040,U+002E,U+0026,U+005F,U+002C,U+0027}
+:root{color-scheme:light;--cream:#FFF5E1;--brown:#33211A;--olive:#6B6B3A;--gold:#FFE1A6;--line:color-mix(in srgb,#33211A 14%,transparent);--soft:color-mix(in srgb,#33211A 60%,#FFF5E1);--tab:64px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--brown);font:17px/1.6 Arsenica,Regina,"Geeza Pro",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea,select{font-size:17px} /* 16px+ stops iOS zooming into fields */
+a{color:inherit}
+[hidden]{display:none!important}
+.num,.ltr{direction:ltr;unicode-bidi:isolate;font-family:Regina,Arsenica,sans-serif}
+:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 20px;border-radius:999px;border:1.5px solid transparent;background:var(--brown);color:var(--cream);font-size:16px;cursor:pointer;text-decoration:none;white-space:nowrap;transition:transform .12s}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.olive{background:var(--olive)}
+.btn.olive:hover{background:#5a5a30}
+.btn.gold{background:var(--gold);color:var(--brown)}
+.btn.line{background:transparent;color:var(--brown);border-color:var(--brown)}
+.btn.ghost{background:transparent;color:var(--brown);border-color:var(--line)}
+.btn.small{min-height:40px;padding:4px 14px;font-size:15px}
+.btn.wide{width:100%}
+.btn svg{width:20px;height:20px;flex:none}
+
+/* login */
+.login{min-height:100dvh;display:grid;place-items:center;padding:calc(24px + var(--safe-t)) 22px calc(24px + var(--safe-b))}
+.login .box{width:100%;max-width:380px;display:grid;gap:14px;text-align:center}
+.login .logo{width:150px;height:auto;margin:0 auto 6px;color:var(--brown);overflow:visible}
+.login h1{margin:0 0 6px;font-weight:400;font-size:22px}
+.or{display:flex;align-items:center;gap:12px;color:var(--soft);font-size:15px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.fld{display:grid;gap:6px;text-align:start}
+.fld label{font-size:15px;color:var(--soft)}
+.in{width:100%;min-height:50px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--cream);color:var(--brown)}
+.in:focus{outline:none;border-color:var(--olive)}
+textarea.in{min-height:96px;resize:vertical;line-height:1.6}
+.in.code{letter-spacing:.3em;text-align:center;font-size:24px}
+.err{color:var(--brown);background:var(--gold);border-radius:12px;padding:8px 12px;font-size:15px;margin:0}
+.hint{font-size:14px;color:var(--soft);margin:0}
+.linkbtn{background:none;border:0;padding:8px;color:var(--brown);text-decoration:underline;text-underline-offset:4px;cursor:pointer;font-size:15px}
+
+/* app shell */
+.app{min-height:100dvh;padding-bottom:calc(var(--tab) + var(--safe-b) + 16px)}
+.head{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--cream) 94%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:var(--safe-t)}
+.head .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:0 16px;max-width:900px;margin:0 auto}
+.head h2{margin:0;font-size:22px;font-weight:400}
+.head .mini{width:auto;height:40px;color:var(--brown);overflow:visible}
+.wrap{max-width:900px;margin:0 auto;padding:14px 16px}
+.tabs{position:fixed;inset-inline:0;bottom:0;z-index:6;background:var(--brown);color:var(--cream);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:var(--safe-b)}
+.tabs button{background:none;border:0;color:inherit;min-height:var(--tab);display:grid;place-items:center;gap:0;padding:6px 0;cursor:pointer;font-size:14px;opacity:.75}
+.tabs button svg{width:24px;height:24px}
+.tabs button[aria-selected=true]{color:var(--gold);opacity:1}
+.tabs .dot{position:absolute;margin-top:-30px;margin-inline-start:26px;min-width:20px;height:20px;border-radius:99px;background:var(--gold);color:var(--brown);font-size:12px;line-height:20px;padding:0 6px;font-family:Regina,sans-serif}
+.tabs button{position:relative}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:4px 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-size:15px;color:var(--brown)}
+.chip[aria-pressed=true]{background:var(--brown);border-color:var(--brown);color:var(--cream)}
+.chip .n{font-family:Regina,sans-serif;margin-inline-start:6px;opacity:.8}
+
+.card{border:1.5px solid var(--line);border-radius:18px;padding:14px;background:var(--cream)}
+.list{display:grid;gap:12px}
+.day{margin:14px 2px 2px;font-size:15px;color:var(--olive)}
+.ocard{display:grid;gap:6px;text-align:start;width:100%;cursor:pointer}
+.ocard .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ocard .nm{font-size:19px}
+.ocard .meta{font-size:15px;color:var(--soft)}
+.ocard .bot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ocard.unc{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+.tag{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;font-size:13px;white-space:nowrap;border:1.5px solid transparent}
+.st-new{background:var(--gold);color:var(--brown)}
+.st-preparing{background:var(--olive);color:var(--cream)}
+.st-ready{background:var(--brown);color:var(--cream)}
+.st-picked_up{border-color:var(--olive);color:var(--olive)}
+.st-delivered{border-color:var(--line);color:var(--soft)}
+.tg-paid{background:var(--olive);color:var(--cream)}
+.tg-unpaid{border-color:var(--brown)}
+.tg-unc{background:var(--gold);color:var(--brown)}
+.tg-soft{border-color:var(--line);color:var(--soft)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.total{font-size:18px}
+.empty{text-align:center;color:var(--soft);padding:40px 10px}
+.empty svg{width:46px;height:52px;color:var(--olive);opacity:.6;display:block;margin:0 auto 10px}
+
+/* sheets (full screen panels) */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--cream);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.sheet .head .row{min-height:60px}
+.sheet .wrap{padding-bottom:calc(40px + var(--safe-b))}
+.back{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:8px 4px;min-height:44px;cursor:pointer;font-size:17px;color:var(--brown)}
+.back svg{width:18px;height:18px}
+.sec{margin:22px 0 10px;font-size:15px;color:var(--olive);font-weight:400}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.kv dt{color:var(--soft);font-size:15px}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.lines{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lines li{display:flex;justify-content:space-between;gap:10px}
+.lines .sub{white-space:nowrap}
+.sumrow{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:10px;font-size:18px}
+.steps{display:grid;gap:8px}
+.steps button{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 14px;border-radius:14px;border:1.5px solid var(--line);background:transparent;cursor:pointer;text-align:start;font-size:17px;color:var(--brown)}
+.steps button .b{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;flex:none;font-family:Regina,sans-serif;font-size:13px}
+.steps button.done .b{background:var(--olive);border-color:var(--olive);color:var(--cream)}
+.steps button.cur{border-color:var(--brown);background:var(--brown);color:var(--cream)}
+.steps button.cur .b{background:var(--gold);border-color:var(--gold);color:var(--brown)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.acts .btn{flex:1 1 140px}
+
+/* store */
+.icard{display:grid;grid-template-columns:76px 1fr auto;gap:14px;align-items:center}
+.arch{position:relative;aspect-ratio:4/5;border-radius:999px 999px 10px 10px;overflow:hidden;background:var(--olive);-webkit-mask-image:-webkit-radial-gradient(white,black);isolation:isolate}
+.arch img{width:100%;height:100%;object-fit:cover;display:block}
+.icard .arch{outline:1.5px solid var(--gold);outline-offset:3px;margin:4px}
+.icard h3{margin:0;font-size:18px;font-weight:400;line-height:1.4}
+.icard .p{font-size:15px;color:var(--soft)}
+.pen{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line);background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--brown)}
+.pen svg{width:22px;height:22px}
+.mv{display:grid;gap:6px}
+.mv button{width:44px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center}
+.mv button svg{width:18px;height:18px}
+.mv button[disabled]{opacity:.3}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;cursor:pointer}
+.sw .t{display:grid}
+.sw .t small{color:var(--soft);font-size:14px}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;width:54px;height:32px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;margin:0}
+.sw input::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;border-radius:50%;background:var(--cream);box-shadow:0 1px 3px color-mix(in srgb,var(--brown) 30%,transparent);transition:inset-inline-start .2s}
+.sw input:checked{background:var(--olive)}
+.sw input:checked::after{inset-inline-start:25px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+.price{display:flex;align-items:center;gap:10px}
+.price .in{max-width:140px;text-align:center}
+.price .cur{color:var(--soft)}
+.photos{display:flex;gap:14px;overflow-x:auto;padding:6px 4px 10px;scroll-snap-type:x proximity}
+.ph{flex:0 0 120px;display:grid;gap:8px;scroll-snap-align:start}
+.ph .arch{cursor:pointer;outline:1.5px solid var(--gold);outline-offset:3px;margin:4px}
+.ph .arch img{transition:none}
+.ph .ctl{display:flex;justify-content:space-between;gap:4px}
+.ph .ctl button{flex:1;height:38px;border-radius:10px;border:1.5px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--brown)}
+.ph .ctl button svg{width:17px;height:17px}
+.ph .ctl button[disabled]{opacity:.3}
+.ph .first{position:absolute;top:auto;bottom:8px;inset-inline:0;text-align:center;font-size:12px}
+.ph .first span{background:var(--gold);color:var(--brown);border-radius:99px;padding:1px 8px}
+.addph{flex:0 0 120px;aspect-ratio:4/5;margin:4px;border-radius:999px 999px 10px 10px;border:1.5px dashed var(--olive);display:grid;place-items:center;align-content:center;gap:4px;cursor:pointer;color:var(--olive);background:transparent;text-align:center;font-size:14px;padding:10px}
+.addph svg{width:28px;height:28px}
+.zoomer{max-width:320px;margin:0 auto;display:grid;gap:16px}
+.zoomer .arch{touch-action:none;cursor:grab;outline:1.5px solid var(--gold);outline-offset:5px}
+.zoomer input[type=range]{width:100%;accent-color:var(--olive);height:36px}
+.savebar{position:sticky;bottom:0;z-index:4;background:var(--cream);border-top:1px solid var(--line);padding:12px 16px calc(12px + var(--safe-b));display:flex;gap:10px;justify-content:center}
+.savebar .btn{flex:1;max-width:420px}
+.ok-ic{width:22px;height:22px}
+
+.toast{position:fixed;inset-inline:16px;bottom:calc(var(--tab) + var(--safe-b) + 14px);z-index:40;margin:0 auto;max-width:420px;background:var(--brown);color:var(--cream);border-radius:14px;padding:12px 16px;text-align:center;font-size:16px;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.dlg{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,var(--brown) 45%,transparent);display:grid;place-items:center;padding:20px}
+.dlg .in-box{background:var(--cream);border-radius:20px;padding:22px;max-width:380px;width:100%;display:grid;gap:14px;text-align:center}
+.dlg h3{margin:0;font-weight:400;font-size:20px}
+.dlg p{margin:0;color:var(--soft)}
+.logl{list-style:none;margin:0;padding:0;display:grid}
+.logl li{padding:10px 0;border-bottom:1px solid var(--line);display:grid;gap:2px}
+.logl small{color:var(--soft);font-size:13px}
+.spin{width:20px;height:20px;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="vlogo" viewBox="-8 -8 271.12 259.14"><path d="M50.49,184.13l-6.7,6.58c-1.87-14.9-5.18-31.79-9.91-50.67-4.08-16.07-7.23-26.48-9.45-31.24-2.23-4.75-5.12-7.13-8.68-7.13-6.14,0-10.57,4.69-13.28,14.06-1.73-.37-2.55-1.31-2.46-2.81.14-2.9,1.92-7.07,5.34-12.51,4.12-6.56,9.37-9.84,15.74-9.84,5.25,0,9.32,2.38,12.23,7.13,2.9,4.76,6.25,14.54,10.05,29.34,4.2,16.63,7.53,31.48,10,44.55,20.5-28.72,30.76-48.72,30.76-60.01,0-4.4-1.78-7.61-5.34-9.63l10.33-11.38c4.68,2.62,7.03,6.68,7.03,12.16,0,6.93-5.65,19.37-16.94,37.32l-7.94,12.23-5.76,9.07c-.33.52-1.48,2.48-3.44,5.9l-3.23,5.69c-.07.11-.14.25-.23.41-2.14,3.99-4.89,7.62-8.11,10.79h0Z"/><path d="M128.89,187.9c-18.57,0-33.68-17.42-33.68-38.86s15.11-39.01,33.68-39.01,33.68,17.42,33.68,39.01-15.11,38.86-33.68,38.86h0ZM151.78,142.85c-5.04-18.85-19.43-31.23-32.1-27.92-12.52,3.45-18.71,21.45-13.67,40.16,5.04,18.85,19.29,31.23,31.95,27.92,12.67-3.45,18.85-21.45,13.82-40.16Z"/><path d="M181.28,117.15h15.69c1.35,0,2.45,1.1,2.45,2.45h-18.14v56.08c0,7.05.14,10.79,4.03,10.79.43,0,.72.29.72.72s-.29.72-.72.72h-17.85c-.43,0-.72-.29-.72-.72s.29-.72.72-.72c3.74,0,3.89-3.74,3.89-10.79v-56.08h-3.89c-1.35,0-2.45-1.1-2.45-2.45h6.33c0-.61,0-8.31,0-8.89.08-17.73,5.64-21.1,14.98-21.1h1.01c7.98,0,12.22.8,14.55,2.34,1.81,1.2,2.47,2.85,2.84,4.94.23,1.27.31,2.55.31,3.84v2.17s.06,2.89,0,3.85c-.1,1.79-2.95,2.52-4.17,2.59-7.97.47-4.03-17.56-12.52-17.27-7.76.27-6.89,8.78-7.02,18.58,0,.57-.02,8.25-.03,8.82v.14h0Z"/><path d="M239.57,121.84c-1.15-5.33-4.32-9.07-13.53-9.36-8.24-.23-10.02,4.78-11.17,9.61-.73,3.05-1.17,6.08-2.94,7.53-1.98,1.63-4.74,1.14-4.74,1.14-1.58-.14-2.45-1.01-2.59-2.59,0,0-.32-6.5,0-8.64.66-4.32,4.89-9.5,21.16-9.5h.86c18.86,0,24.32,3.74,23.75,24.18v41.45c0,7.05.14,10.79,4.03,10.79.29,0,.72.29.72.72s-.43.72-.72.72h-8.64c-3.17-.14-5.04-3.17-5.33-8.78v-4.32c-.86,1.58-1.73,2.88-2.73,4.17-4.61,5.9-11.08,8.64-17.42,8.92-15.98,1.15-24.9-6.48-26.48-16.98-2.16-15.11,6.91-23.46,19.29-27.78,6.19-2.16,16.26-3.17,20.29-7.77,3.31-3.89,5.9-6.33,6.19-13.53v.02ZM240.29,131.05c-4.17,10.94-14.97,11.95-23.89,16.98-20.29,11.37-14.11,38.43,3.74,37.42,5.76-.29,11.37-2.73,15.69-8.06,1.87-2.45,3.45-5.33,4.61-9.07v-34.11c0-1.15,0-2.16-.14-3.17h-.01Z"/><path d="M181.74,11.03c-1.55-1.88-2.94-3.43-4.15-4.65-.4.34-.79.69-1.17,1.06-1.1,1.07-2.09,2.27-2.98,3.6,1.45,1.74,2.98,3.4,4.6,4.98,1.45-1.83,2.81-3.34,4.08-4.53-.13-.16-.25-.31-.38-.46h0ZM185.02,3.35c-.6-.72-1.18-1.39-1.76-2.01-.43-.47-.86-.92-1.28-1.34-.88.73-1.69,1.58-2.41,2.54-.3.39-.57.79-.84,1.22,1.19,1.49,2.4,2.81,3.64,3.96.12-.16.24-.31.36-.46.95-1.21,1.91-2.27,2.9-3.18-.21-.25-.41-.5-.61-.74h0ZM186.52,6.51c-1.57,1.32-2.96,2.87-4.15,4.66,1.45,1.74,2.98,3.4,4.6,4.98,1.45-1.83,2.81-3.34,4.08-4.53-1.7-2.09-3.21-3.79-4.53-5.11h0Z"/><path d="M108.11,6.51c-1.57,1.32-2.96,2.87-4.15,4.66,1.45,1.74,2.98,3.4,4.6,4.98,1.45-1.83,2.81-3.34,4.08-4.53-1.7-2.09-3.21-3.79-4.53-5.11Z"/><path d="M120.96,42.86c0-.7-.03-1.39-.07-2.08-.05-.84-.04-7.08-.02-11.94.01-3.79-1.45-7.44-4.06-10.18l-.98-1.02c-.1,2.61-.92,3.77-2.02,5.07-.2.23-.41.47-.62.72-1.72,1.97-6.04,2.4-8.69,3.33-2.36.82-4.44,1.99-5.94,3.6-1.86,2.01-2.84,4.7-2.32,8.3.52,3.46,2.91,6.2,7.11,7.04.05,0,.09.02.14.03,1.21.23,2.58.31,4.09.2,2.71-.12,5.48-1.29,7.46-3.82.43-.56.8-1.11,1.17-1.79v1.85c.08,1.6-.59,6.56-3.6,7.53-3.74,1.21-9.6,1.7-17.55,1.7h-5.92c-.78-.1-1.93-.05-4.49-.58-.51-.1-1.53-.57-1.9-.85-1.19-.91-1.94-2.33-2.02-3.88-.11-2.23-.22-7.68-.13-10.3.11-3.1.21-11.03.26-13.63.08-7.62-.27-12.77-1.06-15.44-.21-.72-.5-1.38-.84-1.96-.92-1.55-2.75-2.57-4.59-3.06-3.07-.83-6.94.08-9.77,2.71-2.35,2.18-3.75,3.96-4.19,5.34-.24.71.03,1.27.82,1.67,2.52-4.17,5.26-5.86,8.22-5.06,1.71.46,2.81,1.98,3.27,4.56.09.53.18,1.19.25,1.96.1,1.05.84,8.79.97,10.93.19,3.25.28,11.1.28,14.41v12.61c0,2.38.58,4.5,1.75,6.38.08.14.17.27.26.41,1.34,1.98,3.41,2.97,6.21,2.97h10.54c9.92,0,17.06-1.51,21.44-4.53,3.66-2.53,5.79-5.9,6.4-10.12.06-.41.1-.83.13-1.27.03-.43.05-.87.05-1.31v-.48l-.04-.02ZM115.87,35.97c0,1.45-.35,2.9-1.06,4.16-.27.47-.56.9-.87,1.31-1.81,2.23-4.16,3.26-6.57,3.38-7.48.42-10.07-10.92-1.57-15.69,3.74-2.11,8.26-2.53,10.02-7.11.06.42.06.84.06,1.33v12.62h-.01Z"/><path d="M194.81,42.86c0-.7-.03-1.39-.07-2.08-.05-.84-.04-7.08-.02-11.94,0-3.79-1.45-7.44-4.06-10.18l-.98-1.02c-.1,2.61-.92,3.77-2.02,5.07-.2.23-.41.47-.62.72-1.72,1.97-6.04,2.4-8.69,3.33-2.36.82-4.44,1.99-5.94,3.6-1.86,2.01-2.84,4.7-2.32,8.3.52,3.46,2.91,6.2,7.11,7.04.05,0,.09.02.14.03,1.21.23,2.58.31,4.09.2,2.71-.12,5.48-1.29,7.46-3.82.43-.56.8-1.11,1.17-1.79v1.85c.08,1.6-.59,6.56-3.6,7.53-3.74,1.21-9.6,1.82-17.55,1.82h-13.23c-.34-3.36-.63-6.47-1.78-9.32s-2.13-5.13-3.85-6.83-3.58-2.55-5.58-2.55c-2.12,0-4.06.74-5.81,2.23-1.74,1.49-3.1,3.46-4.08,5.94-.98,2.47-1.47,5.08-1.47,7.85,0,3.83.96,6.74,2.87,8.74.21.22.45.44.69.63.67.54,1.46.99,2.38,1.34,1.72.68,3.87,1.02,6.44,1.02h6.46c1.14,0,1.66,1.43.78,2.16-1.35,1.13-2.86,2.18-3.24,2.38-1.77.93-4.73,2.32-7.37,2.81-3.91.72-6.92.39-8.94.2-.32-.03-4.29-.89-4.63-1-.81-.26-1.77-.98-2.22-.31-.11.16-.28.57-.08.75.11.1.47.36.47.36l.26.2c.15.12,1.72,1.03,2.44,1.44,2.69,1.51,7.31,3.81,11.8,4.48,2.74.41,8.32-.41,10.66-3,2.34-2.6,3.4-6.09,4.08-10.47h10.86c9.92,0,17.06-1.51,21.44-4.53,3.66-2.53,5.79-5.9,6.4-10.12.06-.41.1-.83.13-1.27.03-.43.05-.87.05-1.31v-.48h-.03ZM189.72,35.97c0,1.45-.35,2.9-1.06,4.16-.27.47-.56.9-.87,1.31-1.81,2.23-4.16,3.26-6.57,3.38-7.48.42-10.07-10.92-1.57-15.69,3.74-2.11,8.26-2.53,10.02-7.11.06.42.06.84.06,1.33v12.62h0ZM148.24,52.54c-.67.18-1.35.28-2.03.31-1.83.1-6.14-1.14-8.73-4.43-.28-.35-.7-1.29-1.03-2.11-.43-1.04-.42-2.24.1-3.24.07-.13.14-.25.23-.36.56-.74,1.31-1.35,2.25-1.84.35-.18.71-.33,1.08-.44.62-.19,1.28-.29,1.96-.29,1.42,0,2.85.4,4.28,1.19,1.44.78,2.73,2.1,3.87,3.94.86,1.37,1.53,3.05,2.01,5.02-1.2,1.13-2.57,1.85-4,2.23v.02Z"/><path d="M42.29,237.33c-.57,3.14-5.44,5.8-9.7,5.75-1.76.08-3.34-.04-4.74-.29-2.19-.45-3.91-1.31-5.05-2.49-1.18-1.18-1.8-2.73-1.84-4.53,0-.82.09-1.67.35-2.61l3.03.41c-1.71,3.67-.09,7.55,3.95,8.49,3.42.78,7.37.53,9.79-2.16,1.27-1.43,1.84-3.35.92-5.18-1.05-2.2-4.35-3.31-7.64-4.41-4.61-1.51-10.49-3.59-10.01-9.18.4-5.1,5.18-6.61,9.88-6.57.97,0,1.93.12,2.9.37,1.14.29,2.24.73,3.2,1.39.04.04.13.08.17.12.7.41,1.05-.08,1.19-1.55,0-.12.09-.2.22-.2s.22.08.26.2v4.73c0,1.43-.88,1.06-.92.78-1.89-4.65-5.58-5.14-7.16-5.1-1.23,0-2.46.2-3.56.61-.31.12-.57.24-.83.37-2.55,1.31-3.42,3.92-2.5,6.41,1.14,3.06,5.14,3.96,8.25,4.98,5.4,1.8,10.89,3.63,9.83,9.67h.01Z"/><path d="M93.03,214.76c0,.12-.09.2-.22.2-.83.2-1.45,1.31-1.84,3.26v-.04l-5.66,24.94h-3.03l-5.53-25.38c0-.12-.04-.29-.09-.41-.09.24-.13.57-.17.9v-.04l-4.39,24.94h-3.03l-5.53-25.34c-.4-1.67-.97-2.61-1.71-2.82-.13,0-.22-.08-.22-.2s.13-.2.26-.2h5.31c.13,0,.22.08.22.2s-.13.2-.26.2c-.66.16-.92.86-.7,2.04l5.27,24.2,4.21-24.2c.09-.73.04-1.26-.18-1.59-.22-.24-.44-.37-.7-.45h.04c-.13-.04-.18-.12-.22-.2,0-.12.09-.2.22-.2h4.04l5.84,26.85,5.53-24.41c.18-1.18-.04-1.88-.75-2.04-.09,0-.22-.08-.22-.2s.09-.2.22-.2h3.03c.13,0,.26.08.26.2h0Z"/><path d="M131.27,214.56v7.88c0,.12-.13.24-.26.24s-.26-.12-.26-.24c-1.01-4.65-2.28-7.02-5.57-7.18h-6.98v13.22h4.26c3.29-.08,5.27-.57,5.58-3.63,0-.12.13-.16.26-.16s.26.04.26.16v8c0,.12-.13.16-.26.16s-.26-.04-.26-.16c-.31-3.06-2.28-3.55-5.58-3.63h-4.26v13.22h6.98c3.29-.16,4.57-2.53,5.57-7.18,0-.12.13-.24.26-.24s.26.12.26.24v7.88h-17.34c-.13,0-.22-.08-.22-.2s.09-.2.22-.2c1.18,0,1.18-1.06,1.23-3.06v-21.63c-.04-2-.04-3.06-1.23-3.06-.13,0-.22-.08-.22-.2s.09-.2.22-.2h17.34v-.03Z"/><path d="M170.99,214.56v7.88c0,.12-.13.24-.26.24s-.26-.12-.26-.24c-1.01-4.65-2.28-7.02-5.57-7.18h-6.98v13.22h4.26c3.29-.08,5.27-.57,5.58-3.63,0-.12.13-.16.26-.16s.26.04.26.16v8c0,.12-.13.16-.26.16s-.26-.04-.26-.16c-.31-3.06-2.28-3.55-5.58-3.63h-4.26v13.22h6.98c3.29-.16,4.57-2.53,5.57-7.18,0-.12.13-.24.26-.24s.26.12.26.24v7.88h-17.34c-.13,0-.22-.08-.22-.2s.09-.2.22-.2c1.18,0,1.18-1.06,1.23-3.06v-21.63c-.04-2-.04-3.06-1.23-3.06-.13,0-.22-.08-.22-.2s.09-.2.22-.2h17.34v-.03Z"/><path d="M210.54,214.56v7.88c0,.12-.13.24-.26.24s-.26-.12-.26-.24c-1.01-4.65-2.28-7.02-5.58-7.18h-1.45v24.41c0,2,.04,3.06,1.19,3.06.13,0,.26.08.26.2s-.13.2-.26.2h-5.44c-.09,0-.22-.08-.22-.2s.13-.2.22-.2c1.19,0,1.23-1.06,1.23-3.06v-24.41h-1.45c-3.29.16-4.57,2.53-5.57,7.18,0,.12-.13.24-.26.24s-.26-.12-.26-.24v-7.88h18.13-.02Z"/><path d="M252.95,237.33c-.57,3.14-5.44,5.8-9.7,5.75-1.76.08-3.34-.04-4.74-.29-2.19-.45-3.91-1.31-5.05-2.49-1.18-1.18-1.8-2.73-1.84-4.53,0-.82.09-1.67.35-2.61l3.03.41c-1.71,3.67-.09,7.55,3.95,8.49,3.42.78,7.37.53,9.79-2.16,1.27-1.43,1.84-3.35.92-5.18-1.05-2.2-4.35-3.31-7.64-4.41-4.61-1.51-10.49-3.59-10.01-9.18.4-5.1,5.18-6.61,9.88-6.57.97,0,1.93.12,2.9.37,1.14.29,2.24.73,3.2,1.39.04.04.13.08.17.12.7.41,1.05-.08,1.19-1.55,0-.12.09-.2.22-.2s.22.08.26.2v4.73c0,1.43-.88,1.06-.92.78-1.89-4.65-5.58-5.14-7.16-5.1-1.23,0-2.46.2-3.56.61-.31.12-.57.24-.83.37-2.55,1.31-3.42,3.92-2.5,6.41,1.14,3.06,5.14,3.96,8.25,4.98,5.4,1.8,10.89,3.63,9.83,9.67h.01Z"/></symbol><path id="m" d="M154.88,87.52l16.74-34.18h-31.23l9.6-34.54h-33l1.99-18.8h-56.61l2.22,18.8H31.81l9.63,34.54H10.17l17.15,34.18c-11.03-.17-27.33,0-27.33,0l90.85,117.37,91.41-117.37h-27.39ZM90.72,158.28L72.32,8.48h36.72l-18.32,149.8ZM79.77,146.62L42.44,27.94h23.82l13.51,118.67ZM103.54,140.4c1.8-39.66,7.66-74.37,11.87-112.45h23.8l-35.67,112.45ZM71.28,151.08L22.96,61.69h21.45l26.87,89.39ZM112.37,147.37l25.09-85.68h20.88l-45.97,85.68ZM59.56,150.89L10.17,93.89h16.65l32.74,57.01ZM121.92,151.11l31.79-57.22h17.6l-49.39,57.22Z"/></defs></svg>
+
+<!-- sign in -->
+<main class="login" id="login" hidden>
+  <div class="box">
+    <svg class="logo" viewBox="0 0 271.12 259.14" aria-label="ڤوفا"><use href="#vlogo"/></svg>
+    <h1>تطبيق الفريق</h1>
+    <div id="lgStep1" class="box" style="gap:14px">
+      <button type="button" class="btn olive wide" id="fidBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1.5M15 9v1.5M12 9v4h-1M9.5 16s1 1 2.5 1 2.5-1 2.5-1"/></svg>الدخول بـ Face ID</button>
+      <div class="or">أو برمز يصل على بريدك</div>
+      <div class="fld"><label for="lgEmail">البريد الإلكتروني</label><input class="in ltr" id="lgEmail" type="email" inputmode="email" autocomplete="username" dir="ltr" placeholder="name@example.com"></div>
+      <button type="button" class="btn wide" id="lgSend">أرسل رمز الدخول</button>
+    </div>
+    <div id="lgStep2" class="box" style="gap:14px" hidden>
+      <p class="hint" id="lgSent"></p>
+      <div class="fld"><label for="lgCode">رمز الدخول</label><input class="in code ltr" id="lgCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="000000"></div>
+      <button type="button" class="btn wide" id="lgGo">دخول</button>
+      <button type="button" class="linkbtn" id="lgBack">العودة</button>
+    </div>
+    <p class="err" id="lgErr" role="alert" hidden></p>
+  </div>
+</main>
+
+<!-- app -->
+<div class="app" id="app" hidden>
+  <section id="vOrders">
+    <header class="head"><div class="row"><h2>الطلبات</h2><svg class="mini" viewBox="0 0 271.12 259.14" aria-hidden="true"><use href="#vlogo"/></svg></div></header>
+    <div class="wrap">
+      <div class="chips" role="group" aria-label="عرض الطلبات" id="oFilter"></div>
+      <div id="oList" class="list"></div>
+    </div>
+  </section>
+  <section id="vStore" hidden>
+    <header class="head"><div class="row"><h2>المتجر</h2><button type="button" class="btn ghost small" id="sOrderBtn">ترتيب القائمة</button></div></header>
+    <div class="wrap">
+      <div class="card" id="sSettings"></div>
+      <h3 class="sec">الأصناف</h3>
+      <div id="sList" class="list"></div>
+      <p class="hint" style="margin-top:14px">الأكثر طلبًا يظهر أولاً في الموقع دائماً.</p>
+    </div>
+  </section>
+  <section id="vMe" hidden>
+    <header class="head"><div class="row"><h2>الحساب</h2></div></header>
+    <div class="wrap" id="meBody"></div>
+  </section>
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" data-v="vOrders" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>الطلبات<span class="dot" id="oDot" hidden></span></button>
+    <button type="button" role="tab" data-v="vStore" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2"/></svg>المتجر</button>
+    <button type="button" role="tab" data-v="vMe" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>الحساب</button>
+  </nav>
+</div>
+
+<div id="sheets"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N = n => `<span class="num">${esc(n)}</span>`;
+const SAR = n => `${N(n)} ر.س`;
+const ICON = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>',
+  ok: '<svg class="ok-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  fan: '<svg viewBox="0 0 182.26 204.89" aria-hidden="true" fill="currentColor"><use href="#m"/></svg>'
+};
+const STAT = [['new', 'جديد'], ['preparing', 'قيد التحضير'], ['ready', 'جاهز'], ['picked_up', 'استلمه المندوب'], ['delivered', 'تم التسليم']];
+const stName = s => (STAT.find(x => x[0] === s) || [, s])[1];
+
+let toastT = 0;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2400); }
+
+async function api(path, opts = {}) {
+  const o = { method: opts.method || 'GET', headers: {}, credentials: 'same-origin' };
+  if (opts.body instanceof FormData) o.body = opts.body;
+  else if (opts.body !== undefined) { o.body = JSON.stringify(opts.body); o.headers['Content-Type'] = 'application/json'; }
+  let r;
+  try { r = await fetch(path, o); } catch (e) { throw new Error('offline'); }
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && !path.startsWith('/api/auth/')) { showLogin(); throw new Error('signed_out'); }
+  if (!r.ok) { const e = new Error(d.error || 'server'); e.status = r.status; throw e; }
+  return d;
+}
+const ERR = { offline: 'لا يوجد اتصال بالإنترنت. حاول مرة ثانية.', bad_code: 'الرمز غير صحيح أو انتهت صلاحيته.', too_many: 'محاولات كثيرة. انتظر ربع ساعة ثم حاول.', passkey_failed: 'ما نجح الدخول بـ Face ID.', unknown_passkey: 'هذا الـ Face ID غير مسجّل. ادخل بالرمز أولاً.', expired: 'انتهت المهلة. حاول مرة ثانية.', need_photo: 'لازم تبقى صورة واحدة على الأقل.', bad_price: 'اكتب السعر بالأرقام.', bad_image: 'نوع الصورة غير مدعوم.', no_storage: 'تخزين الصور غير مفعّل بعد.' };
+const errText = e => ERR[e.message] || (String(e.message).startsWith('empty') ? 'لا تترك خانة فاضية.' : 'صار خطأ. حاول مرة ثانية.');
+
+// ---------- base64url + passkeys ----------
+const b2u = b => { const a = new Uint8Array(b); let s = ''; for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const u2b = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); s += '='.repeat((4 - s.length % 4) % 4); const r = atob(s), a = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
+const hasPK = () => !!(window.PublicKeyCredential && navigator.credentials);
+let loginOpts = null, loginOptsAt = 0;
+async function prepLogin() { if (!hasPK()) return; try { loginOpts = await api('/api/auth/passkey/login-options', { method: 'POST' }); loginOptsAt = Date.now(); } catch (e) { loginOpts = null; } }
+async function faceIdLogin() {
+  if (!hasPK()) return lgErr('هذا الجهاز لا يدعم Face ID في المتصفح.');
+  if (!loginOpts || Date.now() - loginOptsAt > 240000) await prepLogin();
+  const o = loginOpts; loginOpts = null; if (!o) return lgErr(ERR.offline);
+  let c;
+  try { c = await navigator.credentials.get({ publicKey: { challenge: u2b(o.challenge), rpId: o.rpId, timeout: o.timeout, userVerification: o.userVerification, allowCredentials: [] } }); }
+  catch (e) { prepLogin(); return; }
+  const cred = { id: c.id, rawId: b2u(c.rawId), type: c.type, authenticatorAttachment: c.authenticatorAttachment, clientExtensionResults: c.getClientExtensionResults ? c.getClientExtensionResults() : {},
+    response: { clientDataJSON: b2u(c.response.clientDataJSON), authenticatorData: b2u(c.response.authenticatorData), signature: b2u(c.response.signature), userHandle: c.response.userHandle ? b2u(c.response.userHandle) : undefined } };
+  try { await api('/api/auth/passkey/login', { method: 'POST', body: { credential: cred } }); start(); }
+  catch (e) { lgErr(errText(e)); prepLogin(); }
+}
+let regOpts = null;
+async function prepRegister() { regOpts = null; if (!hasPK()) return; try { regOpts = await api('/api/auth/passkey/register-options', { method: 'POST' }); } catch (e) {} }
+async function addFaceId() {
+  const o = regOpts; regOpts = null;
+  if (!o) { toast('حاول مرة ثانية.'); prepRegister(); return false; }
+  let c;
+  try {
+    c = await navigator.credentials.create({ publicKey: { ...o, challenge: u2b(o.challenge), user: { ...o.user, id: u2b(o.user.id) }, excludeCredentials: (o.excludeCredentials || []).map(x => ({ ...x, id: u2b(x.id) })) } });
+  } catch (e) { prepRegister(); if (e && e.name === 'InvalidStateError') toast('Face ID مفعّل على هذا الجهاز من قبل.'); return false; }
+  const cred = { id: c.id, rawId: b2u(c.rawId), type: c.type, authenticatorAttachment: c.authenticatorAttachment, clientExtensionResults: c.getClientExtensionResults ? c.getClientExtensionResults() : {},
+    response: { clientDataJSON: b2u(c.response.clientDataJSON), attestationObject: b2u(c.response.attestationObject), transports: c.response.getTransports ? c.response.getTransports() : [] } };
+  try { await api('/api/auth/passkey/register', { method: 'POST', body: { credential: cred, label: deviceName() } }); toast('تم تفعيل Face ID على هذا الجهاز'); return true; }
+  catch (e) { toast(errText(e)); prepRegister(); return false; }
+}
+const deviceName = () => /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'جهاز';
+
+// ---------- sign in ----------
+let lgMail = '';
+function lgErr(t) { const e = $('lgErr'); e.textContent = t || ''; e.hidden = !t; }
+function showLogin() {
+  stopPoll(); $('app').hidden = true; $('sheets').innerHTML = ''; $('login').hidden = false;
+  $('lgStep1').hidden = false; $('lgStep2').hidden = true; lgErr('');
+  $('fidBtn').hidden = !hasPK(); $('fidBtn').nextElementSibling.textContent = hasPK() ? 'أو برمز يصل على بريدك' : 'ادخل برمز يصل على بريدك';
+  try { $('lgEmail').value = localStorage.getItem('vofa-app-mail') || ''; } catch (e) {}
+  prepLogin();
+}
+$('fidBtn').addEventListener('click', faceIdLogin);
+async function sendCode() {
+  const m = $('lgEmail').value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return lgErr('اكتب البريد الإلكتروني كاملاً.');
+  lgErr(''); const b = $('lgSend'); b.disabled = true;
+  try { await api('/api/auth/start', { method: 'POST', body: { email: m } }); lgMail = m; try { localStorage.setItem('vofa-app-mail', m); } catch (e) {}
+    $('lgSent').innerHTML = `إذا كان البريد مسجّلاً في الفريق، يصلك رمز من 6 أرقام على <span class="ltr">${esc(m)}</span>`;
+    $('lgStep1').hidden = true; $('lgStep2').hidden = false; $('lgCode').value = ''; $('lgCode').focus(); }
+  catch (e) { lgErr(errText(e)); }
+  b.disabled = false;
+}
+$('lgSend').addEventListener('click', sendCode);
+$('lgEmail').addEventListener('keydown', e => { if (e.key === 'Enter') sendCode(); });
+async function checkCode() {
+  const c = $('lgCode').value.trim(); if (c.length < 6) return lgErr('اكتب الرمز كاملاً (6 أرقام).');
+  lgErr(''); const b = $('lgGo'); b.disabled = true;
+  try { await api('/api/auth/verify', { method: 'POST', body: { email: lgMail, code: c } }); await start(true); }
+  catch (e) { lgErr(errText(e)); }
+  b.disabled = false;
+}
+$('lgGo').addEventListener('click', checkCode);
+$('lgCode').addEventListener('input', () => { if ($('lgCode').value.replace(/\D/g, '').length === 6) checkCode(); });
+$('lgBack').addEventListener('click', () => { $('lgStep1').hidden = false; $('lgStep2').hidden = true; lgErr(''); });
+
+// ---------- shell ----------
+let me = null;
+async function start(afterCode) {
+  try { me = await api('/api/me'); } catch (e) { if (e.message !== 'signed_out') { $('login').hidden = false; lgErr(errText(e)); } return; }
+  $('login').hidden = true; $('app').hidden = false;
+  show(location.hash.startsWith('#s') ? 'vStore' : location.hash === '#me' ? 'vMe' : 'vOrders');
+  loadOrders(); loadStore(); startPoll(); registerSW();
+  if (afterCode && !me.passkeys && hasPK()) offerFaceId();
+}
+function show(v) {
+  ['vOrders', 'vStore', 'vMe'].forEach(id => $(id).hidden = id !== v);
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
+  if (v === 'vMe') renderMe();
+  window.scrollTo(0, 0);
+}
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) show(b.dataset.v); });
+
+// sheets: full-screen panels with «العودة»
+function openSheet(title, body, opts = {}) {
+  const s = document.createElement('section'); s.className = 'sheet'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', title);
+  s.innerHTML = `<header class="head"><div class="row"><button type="button" class="back" data-close>العودة</button><h2 style="font-size:19px">${esc(title)}</h2><span style="width:70px">${opts.right || ''}</span></div></header><div class="wrap">${body}</div>${opts.foot || ''}`;
+  $('sheets').appendChild(s); document.body.style.overflow = 'hidden';
+  s.close = () => { if (opts.beforeClose && opts.beforeClose() === false) return; s.remove(); if (!$('sheets').children.length) document.body.style.overflow = ''; if (opts.onClose) opts.onClose(); };
+  s.addEventListener('click', e => { if (e.target.closest('[data-close]')) s.close(); });
+  return s;
+}
+function ask(title, text, yes, no = 'العودة', danger) {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'dlg'; d.setAttribute('role', 'alertdialog');
+    d.innerHTML = `<div class="in-box"><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}<button type="button" class="btn ${danger ? '' : 'olive'} wide" data-y>${esc(yes)}</button><button type="button" class="btn ghost wide" data-n>${esc(no)}</button></div>`;
+    document.body.appendChild(d); d.querySelector('[data-y]').focus();
+    d.addEventListener('click', e => { if (e.target.closest('[data-y]')) { d.remove(); res(true); } else if (e.target.closest('[data-n]') || e.target === d) { d.remove(); res(false); } });
+  });
+}
+async function offerFaceId() {
+  await prepRegister();
+  if (await ask('تفعيل الدخول بـ Face ID؟', 'المرة القادمة تدخل بلمسة، بدون رمز.', 'فعّل Face ID', 'لاحقاً')) addFaceId();
+}
+
+// ---------- orders ----------
+let orders = new Map(), since = 0, oFilter = 'now', pollT = 0, firstLoad = true;
+const FILTERS = [['now', 'الحالية'], ['unc', 'بانتظار التأكيد'], ['done', 'المسلّمة'], ['all', 'الكل'], ['del', 'المحذوفة']];
+const fltr = { now: o => !o.deleted && o.status !== 'delivered', unc: o => !o.deleted && !o.confirmed, done: o => !o.deleted && o.status === 'delivered', all: o => !o.deleted, del: o => o.deleted };
+async function loadOrders() {
+  try {
+    const d = await api('/api/orders' + (since ? '?since=' + since : ''));
+    let fresh = 0;
+    d.orders.forEach(o => { if (!orders.has(o.id) && !firstLoad && !o.deleted) fresh++; orders.set(o.id, o); });
+    since = d.now - 2000; firstLoad = false;
+    if (fresh) toast(fresh === 1 ? 'وصل طلب جديد' : `وصلت ${fresh} طلبات جديدة`);
+    renderOrders();
+    const op = $('sheets').querySelector('.sheet[data-order]'); if (op && d.orders.some(o => o.id === +op.dataset.order)) fillOrder(op, orders.get(+op.dataset.order));
+    if (location.hash.startsWith('#o') && !op) { const o = orders.get(+location.hash.slice(2)); if (o) { history.replaceState(null, '', '#'); openOrder(o.id); } }
+  } catch (e) {}
+}
+function startPoll() { stopPoll(); pollT = setInterval(() => { if (document.visibilityState === 'visible') loadOrders(); }, 8000); }
+function stopPoll() { clearInterval(pollT); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me) loadOrders(); });
+navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.open) { const u = new URL(e.data.open); if (u.hash.startsWith('#o')) { loadOrders().then(() => openOrder(+u.hash.slice(2))); } } });
+
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+function dayName(v) {
+  if (!v) return 'بدون يوم';
+  const t = new Date(), tm = new Date(t.getTime() + 864e5);
+  if (v === ymd(t)) return 'اليوم'; if (v === ymd(tm)) return 'بكرة';
+  const [y, m, d] = v.split('-').map(Number);
+  try { return new Date(y, m - 1, d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return v; }
+}
+const when = ms => { const d = new Date(ms); try { return d.toLocaleString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ymd(d); } };
+const tHour = t => { const m = String(t || '').match(/(\d+)/); if (!m) return 99; let h = +m[1]; if (/م|PM/i.test(t) && h < 12) h += 12; return h; };
+
+function renderOrders() {
+  const all = [...orders.values()];
+  $('oFilter').innerHTML = FILTERS.map(([k, l]) => { const n = all.filter(fltr[k]).length; return k === 'del' && !n ? '' : `<button type="button" class="chip" data-f="${k}" aria-pressed="${oFilter === k}">${l}${k === 'all' || k === 'done' ? '' : `<span class="n">${n}</span>`}</button>`; }).join('');
+  const unc = all.filter(fltr.unc).length; $('oDot').hidden = !unc; $('oDot').textContent = unc;
+  let L = all.filter(fltr[oFilter]);
+  if (oFilter === 'now' || oFilter === 'unc') L.sort((a, b) => (a.day || '9').localeCompare(b.day || '9') || tHour(a.time) - tHour(b.time) || a.created_at - b.created_at);
+  else L.sort((a, b) => b.created_at - a.created_at);
+  if (!L.length) { $('oList').innerHTML = `<div class="empty">${ICON.fan}${oFilter === 'now' ? 'لا توجد طلبات حالية' : 'لا توجد طلبات هنا'}</div>`; return; }
+  let lastDay = null, h = '';
+  for (const o of L) {
+    if ((oFilter === 'now' || oFilter === 'unc') && o.day !== lastDay) { h += `<h3 class="day">${esc(dayName(o.day))}</h3>`; lastDay = o.day; }
+    h += `<button type="button" class="card ocard${o.confirmed ? '' : ' unc'}" data-o="${o.id}">
+      <span class="top"><span class="nm">${esc(o.name)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
+      <span class="meta">${N(o.ref)} · ${o.method === 'delivery' ? 'توصيل' : 'استلام'}${o.time ? ' · ' + esc(o.time) : ''}${oFilter === 'now' || oFilter === 'unc' ? '' : ' · ' + esc(dayName(o.day))}</span>
+      <span class="bot"><span class="tags">${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}<span class="tag ${o.paid ? 'tg-paid' : 'tg-unpaid'}">${o.paid ? 'مدفوع' : 'غير مدفوع'}</span>${o.gift ? '<span class="tag tg-soft">هدية</span>' : ''}${o.tray ? '<span class="tag tg-soft">تعبئة صواني</span>' : ''}</span><span class="total">${SAR(o.total)}</span></span>
+    </button>`;
+  }
+  $('oList').innerHTML = h;
+}
+$('oFilter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; oFilter = b.dataset.f; renderOrders(); });
+$('oList').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) openOrder(+b.dataset.o); });
+
+const waLink = p => 'https://wa.me/966' + String(p).replace(/^0/, '');
+function openOrder(id) {
+  const o = orders.get(id); if (!o) return;
+  const s = openSheet('طلب ' + o.ref, '<div class="ob"></div>'); s.dataset.order = id; fillOrder(s, o);
+}
+function fillOrder(s, o) {
+  const si = STAT.findIndex(x => x[0] === o.status), dl = o.method === 'delivery';
+  const rows = [['الاسم', esc(o.name)], ['الجوال', o.phone ? `<span class="ltr">${esc(o.phone)}</span>` : '—'], ['الطريقة', dl ? 'توصيل' : 'استلام من حي الملقا']];
+  if (dl && o.address) rows.push(['العنوان', esc(o.address)]);
+  rows.push(['اليوم', esc(dayName(o.day))], ['الوقت', esc(o.time || '—')]);
+  if (o.tray) rows.push(['تعبئة الصواني', 'نعم (السعر يُتفق عليه)']);
+  if (o.gift) rows.push(['تغليف هدية', 'نعم']);
+  if (o.gift_msg) rows.push(['عبارة البطاقة', esc(o.gift_msg)]);
+  if (o.send_for) rows.push(['المستلم', esc([o.rcp_name, o.rcp_phone].filter(Boolean).join('، ') || 'نعم')]);
+  if (o.note) rows.push(['ملاحظات', esc(o.note)]);
+  rows.push(['وصل', esc(when(o.created_at))], ['لغة الطلب', o.lang === 'en' ? 'الإنجليزية' : 'العربية']);
+  s.querySelector('.ob').innerHTML = `
+    ${o.deleted ? '<p class="err">هذا الطلب محذوف.</p>' : !o.confirmed ? '<p class="err">بانتظار التأكيد: تأكد أن العميل أرسل الطلب على واتساب، ثم اضغط «تأكيد الطلب».</p>' : ''}
+    <h3 class="sec">الأصناف</h3>
+    <div class="card"><ul class="lines">${o.lines.map(l => `<li><span>${l.size_id === 'k' ? `${esc(l.name)} · ${N(l.qty)} كيلو × ${N(l.unit)}` : `${N(l.qty)} × ${esc(l.name)}`}</span><span class="sub">${SAR(l.sum)}</span></li>`).join('')}
+      ${o.gift ? `<li><span>تغليف هدية مع بطاقة</span><span class="sub">${SAR(15)}</span></li>` : ''}${dl ? `<li><span>التوصيل داخل الرياض</span><span class="sub">${SAR(40)}</span></li>` : ''}</ul>
+      <div class="sumrow"><span>المجموع</span><span>${SAR(o.total)}</span></div>
+      ${o.client_total != null && o.client_total !== o.total ? `<p class="hint" style="margin-top:8px">المبلغ في رسالة العميل ${SAR(o.client_total)}. راجعه معه.</p>` : ''}</div>
+    <h3 class="sec">التفاصيل</h3>
+    <div class="card"><dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+      ${o.phone ? `<div class="acts" style="margin-top:14px"><a class="btn olive small" href="${waLink(o.phone)}" target="_blank" rel="noopener">واتساب العميل</a><a class="btn line small" href="tel:${esc(o.phone)}">اتصال</a></div>` : ''}</div>
+    ${o.deleted ? `<div class="acts" style="margin-top:22px"><button type="button" class="btn olive" data-act="restore">استرجاع الطلب</button></div>` : `
+    <h3 class="sec">الحالة</h3>
+    <div class="steps">${STAT.map(([k, l], i) => `<button type="button" data-st="${k}" class="${i < si ? 'done' : i === si ? 'cur' : ''}" aria-pressed="${i === si}"><span class="b">${i < si ? '✓' : i + 1}</span>${l}</button>`).join('')}</div>
+    <h3 class="sec">الدفع</h3>
+    <label class="card sw"><span class="t">مدفوع<small>${o.paid ? 'تم الدفع' : 'لم يُدفع بعد'}</small></span><input type="checkbox" data-act="paid" ${o.paid ? 'checked' : ''}></label>
+    <div class="acts" style="margin-top:22px">${o.confirmed ? '' : '<button type="button" class="btn olive" data-act="confirm">تأكيد الطلب</button>'}<button type="button" class="btn ghost" data-act="delete">حذف الطلب</button></div>`}`;
+  if (!s.wired) { s.wired = true; s.addEventListener('click', e => orderAct(s, e)); s.addEventListener('change', e => { if (e.target.dataset.act === 'paid') setOrder(+s.dataset.order, { paid: e.target.checked }); }); }
+}
+async function orderAct(s, e) {
+  const id = +s.dataset.order, b = e.target.closest('[data-st],[data-act]'); if (!b || b.type === 'checkbox') return;
+  if (b.dataset.st) return setOrder(id, { status: b.dataset.st });
+  const a = b.dataset.act;
+  if (a === 'confirm') return setOrder(id, { confirmed: true });
+  if (a === 'restore') return setOrder(id, { deleted: false });
+  if (a === 'delete' && await ask('حذف هذا الطلب؟', 'يختفي من القائمة، ويمكن استرجاعه من «المحذوفة».', 'احذف الطلب', 'العودة', true)) { await setOrder(id, { deleted: true }); s.close(); }
+}
+async function setOrder(id, ch) {
+  const o = orders.get(id), old = { ...o };
+  Object.assign(o, Object.fromEntries(Object.entries(ch).map(([k, v]) => [k, typeof v === 'boolean' ? (v ? 1 : 0) : v])));
+  if (ch.status && ch.status !== 'new') o.confirmed = 1;
+  renderOrders(); const sh = $('sheets').querySelector(`.sheet[data-order="${id}"]`); if (sh) fillOrder(sh, o);
+  try { await api('/api/orders/' + id, { method: 'PUT', body: ch }); if (ch.status) toast('الحالة: ' + stName(ch.status)); else if ('paid' in ch) toast(ch.paid ? 'سُجّل الطلب مدفوعاً' : 'سُجّل الطلب غير مدفوع'); else if (ch.confirmed) toast('تم تأكيد الطلب'); }
+  catch (e) { orders.set(id, old); renderOrders(); if (sh) fillOrder(sh, old); toast(errText(e)); }
+}
+
+// ---------- store ----------
+let store = null, ordering = false;
+const SITE = () => (store && store.site) || (me && me.site) || '';
+const src = p => /^m\//.test(p) ? '/' + p : SITE() + '/' + p;
+const cardSrc = p => p.card ? src(p.card) : /^m\//.test(p.full) ? '/' + p.full.replace(/\.(jpg|webp)$/, '-600.$1') : src(p.full);
+const imgStyle = p => `object-position:${p.fx}% ${p.fy}%;transform-origin:${p.fx}% ${p.fy}%;transform:scale(${p.zoom})`;
+async function loadStore() { try { store = await api('/api/store'); renderStore(); } catch (e) {} }
+function priceLine(it) {
+  return it.sizes.map(z => z.kg ? (it.sizes.length > 1 ? esc(z.label_ar) + ' ' : '') + it.tiers.map(t => N(t.price)).join(' / ') + ' ر.س' : (it.sizes.length > 1 ? esc(z.label_ar) + ' ' : '') + SAR(z.price)).join(' · ');
+}
+function renderStore() {
+  if (!store) return;
+  $('sSettings').innerHTML = `<label class="sw"><span class="t">كتابة عبارة بطاقة الهدية<small>عند التشغيل تظهر خانة العبارة في السلة</small></span><input type="checkbox" id="setMsg" ${store.settings.msg_on === '1' ? 'checked' : ''}></label>`;
+  $('sOrderBtn').textContent = ordering ? 'تم' : 'ترتيب القائمة';
+  $('sOrderBtn').className = ordering ? 'btn olive small' : 'btn ghost small';
+  $('sList').innerHTML = store.items.map((it, i) => { const p = it.photos[0]; return `<div class="card icard" data-id="${it.id}">
+    <div class="arch">${p ? `<img src="${esc(cardSrc(p))}" alt="" loading="lazy" style="${imgStyle(p)}">` : ''}</div>
+    <div><h3>${esc(it.name_ar)}</h3><div class="p">${priceLine(it)}</div><div class="tags" style="margin-top:6px">${it.hidden ? '<span class="tag tg-unc">مخفي من الموقع</span>' : ''}${it.best ? '<span class="tag tg-paid">الأكثر طلبًا</span>' : ''}</div></div>
+    ${ordering ? `<div class="mv"><button type="button" data-mv="-1" aria-label="أعلى" ${i ? '' : 'disabled'}>${ICON.up}</button><button type="button" data-mv="1" aria-label="أسفل" ${i < store.items.length - 1 ? '' : 'disabled'}>${ICON.down}</button></div>`
+      : `<button type="button" class="pen" data-edit aria-label="تعديل ${esc(it.name_ar)}">${ICON.pen}</button>`}
+  </div>`; }).join('');
+}
+$('sSettings').addEventListener('change', async e => {
+  if (e.target.id !== 'setMsg') return; const v = e.target.checked;
+  try { await api('/api/settings', { method: 'PUT', body: { msg_on: v } }); store.settings.msg_on = v ? '1' : '0'; toast(v ? 'خانة العبارة تظهر الآن في الموقع' : 'خانة العبارة مخفية الآن في الموقع'); }
+  catch (er) { e.target.checked = !v; toast(errText(er)); }
+});
+$('sOrderBtn').addEventListener('click', async () => {
+  if (ordering) { try { await api('/api/store/order', { method: 'PUT', body: { order: store.items.map(it => it.id) } }); toast('حُفظ الترتيب'); } catch (e) { toast(errText(e)); loadStore(); } }
+  ordering = !ordering; renderStore();
+});
+$('sList').addEventListener('click', e => {
+  const c = e.target.closest('.icard'); if (!c) return;
+  const mv = e.target.closest('[data-mv]');
+  if (mv) { const i = store.items.findIndex(x => x.id === c.dataset.id), j = i + +mv.dataset.mv; [store.items[i], store.items[j]] = [store.items[j], store.items[i]]; renderStore(); return; }
+  if (e.target.closest('[data-edit]')) editItem(c.dataset.id);
+});
+
+function editItem(id) {
+  const orig = store.items.find(x => x.id === id); if (!orig) return;
+  const it = JSON.parse(JSON.stringify(orig));
+  const snap = () => JSON.stringify([it.name_ar, it.short_en, it.name_en, it.desc_ar, it.desc_en, it.best, it.hidden, it.sizes, it.tiers, it.photos.map(p => [p.id, p.zoom, p.fx, p.fy])]);
+  const start0 = snap(); let saving = false, uploads = 0;
+  const multi = it.sizes.length > 1;
+  const body = `
+    <h3 class="sec" style="margin-top:6px">الصور</h3>
+    <p class="hint">الصورة الأولى تظهر في بطاقة المنتج. اضغط على الصورة لتكبيرها أو تحريكها.</p>
+    <div class="photos" id="ePh"></div>
+    <h3 class="sec">الاسم والوصف</h3>
+    <div class="list">
+      <div class="fld"><label for="eNa">الاسم بالعربي</label><input class="in" id="eNa" dir="rtl"></div>
+      <div class="fld"><label for="eNe">الاسم بالإنجليزي (في الموقع الإنجليزي)</label><input class="in ltr" id="eNe" dir="ltr"></div>
+      <div class="fld"><label for="eSe">السطر الإنجليزي الصغير تحت الاسم العربي</label><input class="in ltr" id="eSe" dir="ltr"></div>
+      <div class="fld"><label for="eDa">الوصف بالعربي</label><textarea class="in" id="eDa" dir="rtl"></textarea></div>
+      <div class="fld"><label for="eDe">الوصف بالإنجليزي</label><textarea class="in ltr" id="eDe" dir="ltr"></textarea></div>
+    </div>
+    <h3 class="sec">السعر</h3>
+    <div class="list" id="ePr"></div>
+    <h3 class="sec">العرض</h3>
+    <div class="card list" style="gap:0">
+      <label class="sw"><span class="t">ظاهر في الموقع<small>إذا أطفأته يختفي الصنف من القائمة</small></span><input type="checkbox" id="eVis"></label>
+      <label class="sw" style="border-top:1px solid var(--line)"><span class="t">الأكثر طلبًا<small>شارة «الأكثر طلبًا» ويظهر أولاً (صنف واحد فقط)</small></span><input type="checkbox" id="eBest"></label>
+    </div>`;
+  const s = openSheet(orig.name_ar, body, {
+    foot: `<div class="savebar"><button type="button" class="btn olive" id="eSave">${ICON.ok}حفظ ونشر</button></div>`,
+    beforeClose: () => { if (saving) return false; if (snap() !== start0 || uploads) { ask('تخرج بدون حفظ؟', 'التعديلات اللي ما حفظتها بتضيع.', 'اخرج بدون حفظ', 'العودة', true).then(y => { if (y) { s.remove(); if (!$('sheets').children.length) document.body.style.overflow = ''; } }); return false; } }
+  });
+  const q = sel => s.querySelector(sel);
+  q('#eNa').value = it.name_ar; q('#eNe').value = it.name_en; q('#eSe').value = it.short_en; q('#eDa').value = it.desc_ar; q('#eDe').value = it.desc_en;
+  q('#eVis').checked = !it.hidden; q('#eBest').checked = !!it.best;
+  const bind = (sel, k, f = v => v) => q(sel).addEventListener('input', e => { it[k] = f(e.target.value); });
+  bind('#eNa', 'name_ar'); bind('#eNe', 'name_en'); bind('#eSe', 'short_en'); bind('#eDa', 'desc_ar'); bind('#eDe', 'desc_en');
+  q('#eVis').addEventListener('change', e => it.hidden = e.target.checked ? 0 : 1);
+  q('#eBest').addEventListener('change', e => it.best = e.target.checked ? 1 : 0);
+
+  q('#ePr').innerHTML = it.sizes.map((z, k) => z.kg
+    ? `<div class="card list"><div>${multi ? esc(z.label_ar) + ': ' : ''}سعر الكيلو حسب مجموع الكيلوات في السلة</div>${it.tiers.map((t, j) => `<div class="price"><label for="eT${j}" style="min-width:110px">${t.kg === it.tiers[it.tiers.length - 1].kg && j ? N(t.kg) + ' كيلو فأكثر' : N(t.kg) + ' كيلو'}</label><input class="in num" id="eT${j}" data-t="${j}" inputmode="numeric" value="${t.price}"><span class="cur">ر.س للكيلو</span></div>`).join('')}</div>`
+    : `<div class="card list">${multi ? `<div class="grid2"><div class="fld"><label>اسم الحجم بالعربي</label><input class="in" data-zl="${k}" data-k="label_ar" value="${esc(z.label_ar)}"></div><div class="fld"><label>بالإنجليزي</label><input class="in ltr" dir="ltr" data-zl="${k}" data-k="label_en" value="${esc(z.label_en)}"></div></div>` : ''}<div class="price"><label for="eZ${k}" style="min-width:110px">السعر</label><input class="in num" id="eZ${k}" data-z="${k}" inputmode="numeric" value="${z.price}"><span class="cur">ر.س</span></div></div>`).join('');
+  const toInt = v => { v = String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); return v ? +v : ''; };
+  q('#ePr').addEventListener('input', e => { const t = e.target;
+    if (t.dataset.t != null) it.tiers[+t.dataset.t].price = toInt(t.value);
+    if (t.dataset.z != null) it.sizes[+t.dataset.z].price = toInt(t.value);
+    if (t.dataset.zl != null) it.sizes[+t.dataset.zl][t.dataset.k] = t.value; });
+
+  const drawPh = () => {
+    q('#ePh').innerHTML = it.photos.map((p, i) => `<div class="ph" data-p="${i}"><div class="arch" data-zoom role="button" tabindex="0" aria-label="تكبير الصورة ${i + 1}"><img src="${esc(i === 0 ? cardSrc(p) : src(p.full))}" alt="" style="${imgStyle(p)}">${i === 0 ? '<span class="first"><span>الأولى</span></span>' : ''}</div>
+      <div class="ctl"><button type="button" data-pm="-1" aria-label="قبل" ${i ? '' : 'disabled'}>${ICON.right}</button><button type="button" data-pd aria-label="حذف">${ICON.trash}</button><button type="button" data-pm="1" aria-label="بعد" ${i < it.photos.length - 1 ? '' : 'disabled'}>${ICON.left}</button></div></div>`).join('')
+      + `<label class="addph">${uploads ? '<span class="spin"></span>جارٍ الرفع…' : ICON.plus + 'إضافة صور'}<input type="file" accept="image/*" multiple hidden id="eFile"></label>`;
+  };
+  drawPh();
+  q('#ePh').addEventListener('click', async e => {
+    const ph = e.target.closest('.ph'); if (!ph) return; const i = +ph.dataset.p;
+    const m = e.target.closest('[data-pm]');
+    if (m) { const j = i + +m.dataset.pm; [it.photos[i], it.photos[j]] = [it.photos[j], it.photos[i]]; drawPh(); return; }
+    if (e.target.closest('[data-pd]')) { if (it.photos.length < 2) return toast(ERR.need_photo); if (await ask('حذف هذه الصورة؟', 'تُحذف من الموقع بعد «حفظ ونشر».', 'احذف الصورة', 'العودة', true)) { it.photos.splice(i, 1); drawPh(); } return; }
+    if (e.target.closest('[data-zoom]')) zoomPhoto(it.photos[i], i === 0, drawPh);
+  });
+  q('#ePh').addEventListener('change', async e => {
+    if (e.target.id !== 'eFile') return; const files = [...e.target.files]; if (!files.length) return;
+    uploads += files.length; drawPh();
+    for (const f of files) {
+      try { const fd = await resize(f); const r = await api(`/api/items/${id}/photos`, { method: 'POST', body: fd }); it.photos.push(r.photo); }
+      catch (er) { toast(er.message === 'decode' ? 'ما قدرنا نقرأ الصورة.' : errText(er)); }
+      uploads--; drawPh();
+    }
+  });
+  q('#eSave').addEventListener('click', async () => {
+    if (uploads) return toast('انتظر حتى ينتهي رفع الصور.');
+    const bad = [...it.sizes.filter(z => !z.kg).map(z => z.price), ...it.tiers.map(t => t.price)].some(p => !p);
+    if (bad) return toast(ERR.bad_price);
+    if (!it.name_ar.trim() || !it.name_en.trim() || !it.short_en.trim() || !it.desc_ar.trim() || !it.desc_en.trim()) return toast('لا تترك خانة فاضية.');
+    saving = true; const b = q('#eSave'); b.disabled = true; b.innerHTML = '<span class="spin"></span>جارٍ الحفظ…';
+    try {
+      const r = await api('/api/items/' + id, { method: 'PUT', body: { name_ar: it.name_ar, name_en: it.name_en, short_en: it.short_en, desc_ar: it.desc_ar, desc_en: it.desc_en, best: !!it.best, hidden: !!it.hidden,
+        sizes: it.sizes.map(z => ({ id: z.id, price: z.price, label_ar: z.label_ar, label_en: z.label_en })), tiers: it.tiers.map(t => ({ kg: t.kg, price: t.price })), photos: it.photos.map(p => ({ id: p.id, zoom: p.zoom, fx: p.fx, fy: p.fy })) } });
+      saving = false; s.remove(); if (!$('sheets').children.length) document.body.style.overflow = '';
+      toast(r.changed ? 'حُفظ. يظهر في الموقع خلال ثوانٍ' : 'ما فيه تغيير'); loadStore();
+    } catch (e) { saving = false; b.disabled = false; b.innerHTML = ICON.ok + 'حفظ ونشر'; toast(errText(e)); }
+  });
+}
+
+// photo zoom and position (as it shows in the product card)
+function zoomPhoto(p, first, done) {
+  const w = { zoom: p.zoom, fx: p.fx, fy: p.fy };
+  const s = openSheet('تكبير الصورة', `<div class="zoomer"><div class="arch" id="zA"><img src="${esc(first ? cardSrc(p) : src(p.full))}" alt="" draggable="false"></div>
+    <p class="hint" style="text-align:center">اسحب الصورة لتحريكها داخل الإطار</p>
+    <div class="fld"><label for="zR">التكبير</label><input type="range" id="zR" min="1" max="3" step="0.01"></div>
+    <button type="button" class="btn olive wide" id="zOk">${ICON.ok}تم</button><button type="button" class="btn ghost wide" id="zReset">رجّعها كما كانت أول</button></div>`);
+  const img = s.querySelector('img'), A = s.querySelector('#zA'), R = s.querySelector('#zR');
+  const draw = () => { img.setAttribute('style', imgStyle(w)); R.value = w.zoom; };
+  draw();
+  R.addEventListener('input', () => { w.zoom = +R.value; draw(); });
+  let drag = null;
+  A.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, fx: w.fx, fy: w.fy }; A.setPointerCapture(e.pointerId); });
+  A.addEventListener('pointermove', e => { if (!drag) return; const r = A.getBoundingClientRect(), k = 100 / w.zoom;
+    w.fx = Math.min(100, Math.max(0, drag.fx - (e.clientX - drag.x) / r.width * k)); w.fy = Math.min(100, Math.max(0, drag.fy - (e.clientY - drag.y) / r.height * k)); draw(); });
+  ['pointerup', 'pointercancel'].forEach(ev => A.addEventListener(ev, () => drag = null));
+  s.querySelector('#zReset').addEventListener('click', () => { w.zoom = 1; w.fx = 50; w.fy = 50; draw(); });
+  s.querySelector('#zOk').addEventListener('click', () => { Object.assign(p, w); s.remove(); done(); });
+}
+
+// resize on the phone before upload: large (1600 px) and card size (covers 600 × 750)
+function resize(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = async () => {
+      URL.revokeObjectURL(url);
+      const out = async (scale, q) => { const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * scale); c.height = Math.round(im.naturalHeight * scale);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return new Promise(r => c.toBlob(r, 'image/jpeg', q)); };
+      const W = im.naturalWidth, H = im.naturalHeight;
+      const big = await out(Math.min(1, 1600 / Math.max(W, H)), .86), card = await out(Math.min(1, Math.max(600 / W, 750 / H)), .82);
+      if (!big || !card) return rej(new Error('decode'));
+      const fd = new FormData(); fd.append('full', big, 'full.jpg'); fd.append('card', card, 'card.jpg'); res(fd);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode')); };
+    im.src = url;
+  });
+}
+
+// ---------- account ----------
+const LOGT = { login: 'دخل التطبيق', passkey_add: 'فعّل Face ID', item_edit: 'عدّل صنفاً', items_order: 'غيّر ترتيب القائمة', settings: 'غيّر الإعدادات', order: 'حدّث طلباً' };
+const FIELD = { name_ar: 'الاسم بالعربي', name_en: 'الاسم بالإنجليزي', short_en: 'السطر الإنجليزي', desc_ar: 'الوصف بالعربي', desc_en: 'الوصف بالإنجليزي', best: 'الأكثر طلبًا', hidden: 'الإخفاء', photos_added: 'أضاف صوراً', photos_removed: 'حذف صوراً', photos_order: 'رتّب الصور', photos_zoom: 'كبّر صورة', msg_on: 'عبارة البطاقة', status: 'الحالة', paid: 'الدفع', confirmed: 'التأكيد', deleted: 'الحذف' };
+function logLine(r) {
+  let d = {}; try { d = JSON.parse(r.detail || '{}') || {}; } catch (e) {}
+  const it = store && store.items.find(x => x.id === r.target);
+  let what = LOGT[r.action] || r.action;
+  if (r.action === 'item_edit') what = 'عدّل ' + (it ? it.name_ar : r.target) + ': ' + Object.keys(d).map(k => k.startsWith('price:') ? `السعر ${d[k][0]} ← ${d[k][1]}` : k.startsWith('tier:') ? `سعر ${k.slice(5)} كيلو ${d[k][0]} ← ${d[k][1]}` : FIELD[k] || k).join('، ');
+  if (r.action === 'order') what = `الطلب ${r.target}: ` + Object.entries(d).map(([k, v]) => k === 'status' ? stName(v[1]) : k === 'paid' ? (v[1] ? 'مدفوع' : 'غير مدفوع') : k === 'confirmed' ? (v[1] ? 'تأكيد' : 'إلغاء التأكيد') : k === 'deleted' ? (v[1] ? 'حذف' : 'استرجاع') : k).join('، ');
+  if (r.action === 'login') what = r.target === 'faceid' ? 'دخل بـ Face ID' : 'دخل برمز البريد';
+  if (r.action === 'settings' && d.msg_on) what = d.msg_on[1] === '1' ? 'شغّل عبارة بطاقة الهدية' : 'أطفأ عبارة بطاقة الهدية';
+  return `<li><span>${esc(r.user_name || '')} · ${esc(what)}</span><small>${esc(when(r.at))}</small></li>`;
+}
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function renderMe() {
+  if (!me) return;
+  const push = 'PushManager' in window && 'serviceWorker' in navigator && me.pushKey;
+  $('meBody').innerHTML = `
+    <div class="card"><div style="font-size:20px">${esc(me.name)}</div><div class="hint ltr" style="text-align:start">${esc(me.email)}</div></div>
+    <h3 class="sec">Face ID</h3>
+    <div class="card list"><p class="hint">${me.passkeys ? `مفعّل على ${N(me.passkeys)} ${me.passkeys === 1 ? 'جهاز' : 'أجهزة'}.` : 'غير مفعّل. فعّله لتدخل بلمسة بدون رمز.'}</p>${hasPK() ? '<button type="button" class="btn olive" id="meFid">تفعيل Face ID على هذا الجهاز</button>' : ''}</div>
+    <h3 class="sec">التنبيهات</h3>
+    <div class="card list">${!standalone() && /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? '<p class="hint">على الآيفون والآيباد: أضف التطبيق للشاشة الرئيسية أولاً (زر المشاركة ← «إضافة إلى الشاشة الرئيسية»)، ثم افتحه من هناك وفعّل التنبيهات.</p>' : ''}
+      ${push ? `<button type="button" class="btn olive" id="mePush">${Notification.permission === 'granted' ? 'تجربة تنبيه' : 'تفعيل تنبيه الطلبات الجديدة'}</button>` : '<p class="hint">التنبيهات غير متاحة هنا بعد.</p>'}</div>
+    <h3 class="sec">الموقع</h3>
+    <div class="card"><a class="btn line wide" href="${esc(SITE())}" target="_blank" rel="noopener">فتح موقع العملاء</a></div>
+    <h3 class="sec">سجل التغييرات</h3>
+    <div class="card"><ul class="logl" id="meLog"><li class="hint">جارٍ التحميل…</li></ul></div>
+    <div style="margin-top:22px"><button type="button" class="btn ghost wide" id="meOut">تسجيل الخروج</button></div>`;
+  prepRegister();
+  api('/api/log').then(d => { const el = $('meLog'); if (el) el.innerHTML = d.log.map(logLine).join('') || '<li class="hint">لا يوجد شيء بعد.</li>'; }).catch(() => {});
+}
+$('meBody').addEventListener('click', async e => {
+  if (e.target.closest('#meFid')) { if (await addFaceId()) { me.passkeys++; renderMe(); } }
+  if (e.target.closest('#mePush')) enablePush();
+  if (e.target.closest('#meOut') && await ask('تسجيل الخروج؟', '', 'خروج')) { try { await api('/api/auth/logout', { method: 'POST' }); } catch (er) {} me = null; showLogin(); }
+});
+
+// ---------- notifications ----------
+let swReg = null;
+function registerSW() { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').then(r => swReg = r).catch(() => {}); }
+async function enablePush() {
+  try {
+    if (Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') return toast('ما سمحت بالتنبيهات. تقدر تفعّلها من الإعدادات.'); }
+    const reg = swReg || await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u2b(me.pushKey) });
+    await api('/api/push', { method: 'POST', body: sub.toJSON() });
+    await api('/api/push/test', { method: 'POST' });
+    toast('أرسلنا تنبيه تجربة'); renderMe();
+  } catch (e) { toast('ما نجح تفعيل التنبيهات.'); }
+}
+
+start();
+}
+</script>
+</body>
+</html>

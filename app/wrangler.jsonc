@@ -1,0 +1,36 @@
+// Vofa team app: https://app.vofasweets.com
+// Test copy (own database, own photo storage): `npx wrangler deploy --env test`
+//   -> https://vofa-app-test.vofasweets.workers.dev
+{
+  "name": "vofa-app",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "app.vofasweets.com", "custom_domain": true }],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/m/*"],
+    "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "vofa-db", "database_id": "dc67d8d4-5204-427a-b6d3-4c24e74d5ca8", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "vofa-media" }],
+  "send_email": [{ "name": "MAIL" }],
+  "vars": { "SITE": "https://vofasweets.com", "RP_ID": "app.vofasweets.com", "MAIL_FROM": "app@vofasweets.com" },
+  // Secret (set with `wrangler secret put VAPID_JWK`, never in this file): VAPID_JWK for notifications
+  "observability": { "enabled": true },
+
+  "env": {
+    "test": {
+      "name": "vofa-app-test",
+      "workers_dev": true,
+      "routes": [],
+      "d1_databases": [{ "binding": "DB", "database_name": "vofa-db-test", "database_id": "025d120e-5c5d-4b3d-9a28-46cf3d737707", "migrations_dir": "migrations" }],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "vofa-media-test" }],
+      "send_email": [{ "name": "MAIL" }],
+      "vars": { "SITE": "https://vofa-test.vofasweets.workers.dev", "RP_ID": "vofa-app-test.vofasweets.workers.dev", "MAIL_FROM": "app@vofasweets.com" }
+    }
+  }
+}

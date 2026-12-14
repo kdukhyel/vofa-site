@@ -100,7 +100,7 @@ Read this whole file before any work in this repo. It holds every brand rule and
 - Social: **@vofa_sa** on Instagram, TikTok (tiktok.com/@vofa_sa), Snapchat (snapchat.com/add/vofa_sa).
 - Pickup: Al Malqa, Riyadh. Map: https://www.google.com/maps?q=24.8096608,46.6127744. **Never name the shop at that location.**
 - Delivery inside Riyadh: **40 SAR**, shown in the basket only.
-- Gift wrap with gift card: **15 SAR**. Writing a card message is **switched off** (`MSG_ON = false` in the site script) until Khalid says.
+- Gift wrap with gift card: **15 SAR**. Writing a card message is **switched off** until Khalid says (today `MSG_ON` in the site script; from the team app launch, the «كتابة عبارة بطاقة الهدية» switch in the app's store page).
 - Tray filling (تعبئة الصواني): price agreed per tray size on WhatsApp, **never shown as a number**.
 - Orders at least **one day ahead**. Time slots **12:00 PM – 10:00 PM**.
 - Order number format: **`V-MMDD-123`** (month, day, 3 random digits), kept until «طلب جديد».
@@ -116,7 +116,8 @@ Read this whole file before any work in this repo. It holds every brand rule and
 | ليالي لبنان | Layali Lubnan | 160 |
 | تشيز كيك التمر | Date cheesecake | 100 |
 
-- Menu data lives today in the `items` array inside `public/index.html` (Arabic `ar`/`d`, English `ne`/`de`, `sizes`, gallery `g`, `best:true` on Ajwa, `tiers:true` for the kilo pricing). The basket stores lines by **item index : size index** (`"5:1"`) in localStorage, so if the menu moves to a database, keep stable ids and migrate old baskets (see the existing `vofa-v` migration flag; current value 3).
+- Menu data lives today in the `items` array inside `public/index.html` (Arabic `ar`/`d`, English `ne`/`de`, `sizes`, gallery `g`, `best:true` on Ajwa, `tiers:true` for the kilo pricing). The basket stores lines by **item index : size index** (`"5:1"`) in localStorage (`vofa-v` = 3).
+- **On branch `claude/wonderful-maxwell-unxtd6` (team app, not live yet):** the menu comes from the app's database (D1), injected by the worker into `#menu-data`; the built-in list (`BUILTIN`, with fixed ids `basbousa, galash, baklava, layali, cheesecake, ajwa`; sizes `s`, `h`, `k`) is the fallback. Basket keys become **item id : size id** (`"ajwa:k"`), migrated once (`vofa-v` = 4). Never reuse or rename an item id.
 - localStorage keys in use: `vofa-cart`, `vofa-cust`, `vofa-draft`, `vofa-lang`, `vofa-last`, `vofa-v`. Wrap every read/write in try/catch.
 
 ## 12. Site decisions (don't undo)
@@ -144,6 +145,7 @@ Read this whole file before any work in this repo. It holds every brand rule and
 
 ## 14. Technical setup
 
+- Team app (branch, not live): `app/` is a second Worker **"vofa-app"** (D1 `vofa-db`, R2 `vofa-media`, email sending). The site worker reaches it only through the `APP` service binding (`Site` entrypoint): menu, `POST /api/order`, photos at `/m/...`. Deploy `app/` before the site. Test copies: `vofa-test` / `vofa-app-test` on workers.dev with `vofa-db-test` (`--env test`). The redirect is driven by the `CANON` var (empty in the test copy).
 - Cloudflare Worker **"vofa"** (`wrangler.jsonc`, `src/index.js`) serves `./public` on vofasweets.com and www (www and vofa.vofasweets.workers.dev redirect to vofasweets.com, **except `/ig/`**, which scheduled Instagram posts fetch from the workers.dev address — keep `/ig/` files and that exception).
 - Cloudflare Workers Builds deploys **every push to `main`** automatically. `public/version.txt` shows the last deploy.
 - Security headers and 30-day image/font caching are set in the worker; keep them.
@@ -156,14 +158,15 @@ Read this whole file before any work in this repo. It holds every brand rule and
 Full plan: `docs/vofa-app-spec.md`. Key decisions:
 - Installable PWA on iPhone/iPad (Arabic RTL, brand fonts and colours, brown/cream icon with the olive door and cream logo like the site's icons).
 - **Exactly three users, all with full access** (store editor, orders, posting, stock and accounts). Nobody else.
-- Login: phone number + one-time code via **WhatsApp Business API** (Khalid has it), only the three numbers allowed; optional Face ID (passkey) after the first login.
+- Login (Khalid, 14 Dec 2026): **there is no WhatsApp Business API.** First login with a 6-digit **code sent by email** (only the three team emails, which must be verified destination addresses in Cloudflare Email Routing), then **Face ID (passkey)**. The code email's wording needs Khalid's approval before the first real send.
 - Stages: 1 store editor (pencil → edit → ✓ → live in seconds), 2 orders (live, statuses جديد / قيد التحضير / جاهز / استلمه المندوب / تم التسليم, paid flag, message to customer), 3 posting, 4 stock and accounts.
-- Order messages to customers go from Vofa's number through the API using **Meta-approved templates whose wording Khalid approves**.
+- Order messages to customers (later, needs a WhatsApp Business API): from Vofa's number using **Meta-approved templates whose wording Khalid approves**. Until then the order page has «واتساب العميل» (opens a chat, no ready text) and «اتصال».
+- Customer mobile field in the order form: approved by Khalid (14 Dec 2026); built as required, «رقم الجوال», 05xxxxxxxx; label wording to be confirmed.
 - Proposed stack: Worker + D1 (data) + R2 (photos). Secrets (API tokens) go in Cloudflare secrets, never in the repo or chat.
 
 ## 16. Open items to remind Khalid about
 
-Customer phone field in the order form (needed for order messages) · WhatsApp API provider and number · the three team phone numbers · servings per item · stuffed-fig add-on price · payment provider then Apple Pay · seasonal banner · FAQ · days off · allergen line (most items contain nuts) · last order time · occasion boxes · box choice · licensed Arsenica · gift-card pocket choice · gift-card message switch.
+The three team emails (and names) for the app · sender address for login codes (proposed app@vofasweets.com) · enable R2 in Cloudflare · a Cloudflare API token to deploy the test copy · WhatsApp API (none yet) · servings per item · stuffed-fig add-on price · payment provider then Apple Pay · seasonal banner · FAQ · days off · allergen line (most items contain nuts) · last order time · occasion boxes · box choice · licensed Arsenica · gift-card pocket choice · gift-card message switch.
 
 ## 17. Docs in this repo
 

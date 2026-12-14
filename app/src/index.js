@@ -1,0 +1,406 @@
+// Vofa team app (app.vofasweets.com): store editor and orders.
+// Public pages come from ./public; everything under /api needs a signed-in team member.
+// The customer site talks to this Worker only through the `Site` RPC entrypoint (service binding),
+// which the internet cannot reach.
+import { WorkerEntrypoint } from 'cloudflare:workers';
+import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
+import { loadMenu, siteShape, priceLines, GIFT, DEL } from './menu.js';
+import { sendPush, vapidPublic, b64u } from './push.js';
+
+const DAY = 864e5;
+const SESSION_DAYS = 30;
+const COOKIE = '__Host-vs';
+const STATUSES = ['new', 'preparing', 'ready', 'picked_up', 'delivered'];
+const enc = new TextEncoder();
+
+const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } });
+const fail = (code, status = 400) => json({ error: code }, status);
+const sha256 = async s => b64u.enc(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+const token = (n = 32) => b64u.enc(crypto.getRandomValues(new Uint8Array(n)));
+const str = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : '';
+const int = (v, lo, hi) => { const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : null; };
+
+export function normPhone(v) {
+  v = String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[\s\-()]/g, '');
+  if (/^\+?9665\d{8}$/.test(v)) v = '0' + v.replace(/^\+?966/, ''); else if (/^009665\d{8}$/.test(v)) v = '0' + v.slice(5); else if (/^5\d{8}$/.test(v)) v = '0' + v;
+  return v;
+}
+
+async function log(env, user, action, target, detail) {
+  await env.DB.prepare('INSERT INTO log (at, user_id, user_name, action, target, detail) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(Date.now(), user ? user.id : null, user ? user.name : null, action, target || null, detail == null ? null : JSON.stringify(detail)).run();
+}
+
+// ---------- sessions ----------
+function cookieOf(req, name) { const m = (req.headers.get('Cookie') || '').match(new RegExp('(?:^|; )' + name.replace(/[$^]/g, '\\$&') + '=([^;]+)')); return m ? m[1] : null; }
+const setCookie = (name, value, maxAge) => `${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`;
+
+async function currentUser(req, env) {
+  const t = cookieOf(req, COOKIE); if (!t) return null;
+  const row = await env.DB.prepare('SELECT s.id sid, s.challenge, u.id, u.name, u.email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at > ? AND u.active = 1')
+    .bind(await sha256(t), Date.now()).first();
+  return row || null;
+}
+async function newSession(env, userId) {
+  const t = token(), now = Date.now();
+  await env.DB.prepare('INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)').bind(await sha256(t), userId, now, now + SESSION_DAYS * DAY).run();
+  return setCookie(COOKIE, t, SESSION_DAYS * 86400);
+}
+
+// Face ID is tied to the app's own address; APP_ORIGIN is only set for local testing
+const rp = (req, env) => { const rpID = env.RP_ID || new URL(req.url).hostname; return { rpID, origin: env.APP_ORIGIN || 'https://' + rpID }; };
+
+// ---------- login by email code ----------
+async function authStart(req, env) {
+  const { email } = await req.json().catch(() => ({}));
+  const addr = str(email, 200).toLowerCase();
+  const user = addr && await env.DB.prepare('SELECT * FROM users WHERE email = ? AND active = 1').bind(addr).first();
+  // Same answer whether or not the address is on the team, so nobody can probe for addresses.
+  if (!user) return json({ ok: true });
+  const now = Date.now();
+  const recent = await env.DB.prepare('SELECT COUNT(*) n FROM login_codes WHERE user_id = ? AND created_at > ?').bind(user.id, now - 15 * 6e4).first();
+  if (recent.n >= 3) return fail('too_many', 429);
+  const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+  await env.DB.prepare('UPDATE login_codes SET used = 1 WHERE user_id = ? AND used = 0').bind(user.id).run();
+  await env.DB.prepare('INSERT INTO login_codes (user_id, code_hash, created_at, expires_at) VALUES (?, ?, ?, ?)').bind(user.id, await sha256(user.id + ':' + code), now, now + 10 * 6e4).run();
+  await sendCode(env, user, code);
+  return json({ ok: true });
+}
+
+// Wording to be approved by Khalid before the first real send.
+export function codeEmail(code) {
+  return {
+    subject: `رمز الدخول لتطبيق ڤوفا: ${code}`,
+    text: `رمز الدخول: ${code}\nصالح لمدة 10 دقائق.\nإذا لم تطلب هذا الرمز فتجاهل هذه الرسالة.\n\nVofa Sweets`
+  };
+}
+async function sendCode(env, user, code) {
+  const m = codeEmail(code);
+  if (!env.MAIL || env.DEV_SHOW_CODE === '1') { console.log(`[dev] login code for ${user.email}: ${code}`); if (!env.MAIL) return; }
+  await env.MAIL.send({ from: { email: env.MAIL_FROM, name: 'Vofa Sweets' }, to: user.email, subject: m.subject, text: m.text });
+}
+
+async function authVerify(req, env) {
+  const { email, code } = await req.json().catch(() => ({}));
+  const user = await env.DB.prepare('SELECT * FROM users WHERE email = ? AND active = 1').bind(str(email, 200).toLowerCase()).first();
+  if (!user) return fail('bad_code', 401);
+  const row = await env.DB.prepare('SELECT * FROM login_codes WHERE user_id = ? AND used = 0 AND expires_at > ? ORDER BY id DESC LIMIT 1').bind(user.id, Date.now()).first();
+  if (!row || row.tries >= 5) return fail('bad_code', 401);
+  const c = String(code || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
+  if (await sha256(user.id + ':' + c) !== row.code_hash) {
+    await env.DB.prepare('UPDATE login_codes SET tries = tries + 1 WHERE id = ?').bind(row.id).run();
+    return fail('bad_code', 401);
+  }
+  await env.DB.prepare('UPDATE login_codes SET used = 1 WHERE id = ?').bind(row.id).run();
+  await log(env, user, 'login', 'email');
+  return json({ ok: true, user: { name: user.name } }, 200, { 'Set-Cookie': await newSession(env, user.id) });
+}
+
+// ---------- Face ID (passkeys) ----------
+async function passkeyRegOptions(req, env, user) {
+  const { rpID } = rp(req, env);
+  const existing = await env.DB.prepare('SELECT id, transports FROM passkeys WHERE user_id = ?').bind(user.id).all();
+  const opts = await generateRegistrationOptions({
+    rpName: 'Vofa', rpID, userName: user.email, userDisplayName: user.name, userID: enc.encode('u' + user.id),
+    attestationType: 'none',
+    excludeCredentials: existing.results.map(c => ({ id: c.id, transports: c.transports ? JSON.parse(c.transports) : undefined })),
+    authenticatorSelection: { residentKey: 'required', userVerification: 'required' }
+  });
+  await env.DB.prepare('UPDATE sessions SET challenge = ? WHERE id = ?').bind(opts.challenge, user.sid).run();
+  return json(opts);
+}
+async function passkeyRegister(req, env, user) {
+  const body = await req.json().catch(() => null);
+  if (!body || !user.challenge) return fail('bad_request');
+  const { rpID, origin } = rp(req, env);
+  let v;
+  try { v = await verifyRegistrationResponse({ response: body.credential, expectedChallenge: user.challenge, expectedOrigin: origin, expectedRPID: rpID, requireUserVerification: true }); }
+  catch (e) { console.log('passkey register', e && e.message); return fail('passkey_failed'); }
+  await env.DB.prepare('UPDATE sessions SET challenge = NULL WHERE id = ?').bind(user.sid).run();
+  if (!v.verified) return fail('passkey_failed');
+  const c = v.registrationInfo.credential;
+  await env.DB.prepare('INSERT OR REPLACE INTO passkeys (id, user_id, public_key, counter, transports, label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(c.id, user.id, b64u.enc(c.publicKey), c.counter, JSON.stringify(c.transports || []), str(body.label, 60) || null, Date.now()).run();
+  await log(env, user, 'passkey_add');
+  return json({ ok: true });
+}
+async function passkeyLoginOptions(req, env) {
+  const { rpID } = rp(req, env);
+  const opts = await generateAuthenticationOptions({ rpID, userVerification: 'required' });
+  const id = token(16);
+  await env.DB.prepare('DELETE FROM challenges WHERE expires_at < ?').bind(Date.now()).run();
+  await env.DB.prepare('INSERT INTO challenges (id, challenge, expires_at) VALUES (?, ?, ?)').bind(id, opts.challenge, Date.now() + 5 * 6e4).run();
+  return json(opts, 200, { 'Set-Cookie': setCookie('__Host-vc', id, 300) });
+}
+async function passkeyLogin(req, env) {
+  const body = await req.json().catch(() => null);
+  const cid = cookieOf(req, '__Host-vc');
+  const ch = cid && await env.DB.prepare('SELECT * FROM challenges WHERE id = ? AND expires_at > ?').bind(cid, Date.now()).first();
+  if (!body || !ch) return fail('expired', 401);
+  await env.DB.prepare('DELETE FROM challenges WHERE id = ?').bind(cid).run();
+  const cred = await env.DB.prepare('SELECT p.*, u.name, u.email, u.active FROM passkeys p JOIN users u ON u.id = p.user_id WHERE p.id = ?').bind(str(body.credential && body.credential.id, 400)).first();
+  if (!cred || !cred.active) return fail('unknown_passkey', 401);
+  const { rpID, origin } = rp(req, env);
+  let v;
+  try {
+    v = await verifyAuthenticationResponse({ response: body.credential, expectedChallenge: ch.challenge, expectedOrigin: origin, expectedRPID: rpID, requireUserVerification: true,
+      credential: { id: cred.id, publicKey: b64u.dec(cred.public_key), counter: cred.counter, transports: cred.transports ? JSON.parse(cred.transports) : undefined } });
+  } catch (e) { return fail('passkey_failed', 401); }
+  if (!v.verified) return fail('passkey_failed', 401);
+  await env.DB.prepare('UPDATE passkeys SET counter = ?, last_used_at = ? WHERE id = ?').bind(v.authenticationInfo.newCounter, Date.now(), cred.id).run();
+  const user = { id: cred.user_id, name: cred.name };
+  await log(env, user, 'login', 'faceid');
+  return json({ ok: true, user: { name: cred.name } }, 200, { 'Set-Cookie': [await newSession(env, cred.user_id)].join() });
+}
+
+// ---------- store editor ----------
+async function getStore(env) {
+  const menu = await loadMenu(env.DB, { includeHidden: true });
+  return json({ items: menu.items, settings: menu.settings, site: env.SITE });
+}
+
+async function saveItem(req, env, user, id) {
+  const b = await req.json().catch(() => null);
+  const it = await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(id).first();
+  if (!it || !b) return fail('not_found', 404);
+  const sizes = (await env.DB.prepare('SELECT * FROM sizes WHERE item_id = ? ORDER BY pos').bind(id).all()).results;
+  const tiers = (await env.DB.prepare('SELECT * FROM tiers WHERE item_id = ? ORDER BY kg').bind(id).all()).results;
+  const photos = (await env.DB.prepare('SELECT * FROM photos WHERE item_id = ?').bind(id).all()).results;
+  const changes = {}, stmts = [], now = Date.now();
+
+  const F = { name_ar: 120, short_en: 120, name_en: 120, desc_ar: 600, desc_en: 600 };
+  const upd = {};
+  for (const [k, max] of Object.entries(F)) if (k in b) { const v = str(b[k], max); if (!v) return fail('empty_' + k); if (v !== it[k]) { upd[k] = v; changes[k] = [it[k], v]; } }
+  for (const k of ['best', 'hidden']) if (k in b) { const v = b[k] ? 1 : 0; if (v !== it[k]) { upd[k] = v; changes[k] = [it[k], v]; } }
+  if (Object.keys(upd).length) stmts.push(env.DB.prepare(`UPDATE items SET ${Object.keys(upd).map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...Object.values(upd), now, id));
+  if (upd.best === 1) stmts.push(env.DB.prepare('UPDATE items SET best = 0 WHERE id != ?').bind(id)); // one best seller
+
+  if (Array.isArray(b.sizes)) for (const s of b.sizes) {
+    const z = sizes.find(x => x.id === s.id); if (!z) continue;
+    if (!z.kg) { const p = int(s.price, 1, 100000); if (p == null) return fail('bad_price'); if (p !== z.price) { changes['price:' + z.id] = [z.price, p]; stmts.push(env.DB.prepare('UPDATE sizes SET price = ? WHERE item_id = ? AND id = ?').bind(p, id, z.id)); } }
+    for (const [k, max] of [['label_ar', 60], ['label_en', 60]]) if (k in s && sizes.length > 1) { const v = str(s[k], max); if (!v) return fail('empty_label'); if (v !== z[k]) { changes[k + ':' + z.id] = [z[k], v]; stmts.push(env.DB.prepare(`UPDATE sizes SET ${k} = ? WHERE item_id = ? AND id = ?`).bind(v, id, z.id)); } }
+  }
+  if (Array.isArray(b.tiers)) for (const t of b.tiers) {
+    const row = tiers.find(x => x.kg === t.kg); const p = int(t.price, 1, 100000); if (!row) continue; if (p == null) return fail('bad_price');
+    if (p !== row.price) { changes['tier:' + row.kg] = [row.price, p]; stmts.push(env.DB.prepare('UPDATE tiers SET price = ? WHERE item_id = ? AND kg = ?').bind(p, id, row.kg)); }
+  }
+  if (Array.isArray(b.photos)) { // full list in the new order: [{id, zoom, fx, fy}]
+    const keep = b.photos.filter(p => photos.some(x => x.id === p.id));
+    if (!keep.length) return fail('need_photo');
+    const gone = photos.filter(x => !keep.some(p => p.id === x.id) && !x.draft);
+    if (gone.length) changes.photos_removed = gone.length;
+    const added = keep.filter(p => photos.find(x => x.id === p.id).draft).length; if (added) changes.photos_added = added;
+    const old = photos.filter(x => !x.draft).sort((a, c) => a.pos - c.pos).map(x => x.id).join(), now2 = keep.filter(p => !photos.find(x => x.id === p.id).draft).map(p => p.id).join();
+    if (!added && !gone.length && old !== now2) changes.photos_order = 1;
+    keep.forEach((p, pos) => {
+      const x = photos.find(y => y.id === p.id), zoom = Math.min(3, Math.max(1, Number(p.zoom) || 1)), fx = Math.min(100, Math.max(0, Number(p.fx))), fy = Math.min(100, Math.max(0, Number(p.fy)));
+      if (!x.draft && (Math.abs(zoom - x.zoom) > .001 || Math.abs(fx - x.fx) > .01 || Math.abs(fy - x.fy) > .01)) changes.photos_zoom = 1;
+      stmts.push(env.DB.prepare('UPDATE photos SET pos = ?, zoom = ?, fx = ?, fy = ?, draft = 0 WHERE id = ?').bind(pos, zoom, isNaN(fx) ? 50 : fx, isNaN(fy) ? 50 : fy, p.id));
+    });
+    for (const x of photos.filter(x => !keep.some(p => p.id === x.id))) stmts.push(env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(x.id));
+    // the files of removed uploads stay in storage for now (old baskets and caches may still point at them)
+  }
+  if (!stmts.length) return json({ ok: true, changed: false });
+  await env.DB.batch(stmts);
+  await log(env, user, 'item_edit', id, changes);
+  return json({ ok: true, changed: true });
+}
+
+async function uploadPhoto(req, env, user, id) {
+  if (!env.MEDIA) return fail('no_storage', 503);
+  const it = await env.DB.prepare('SELECT id FROM items WHERE id = ?').bind(id).first();
+  if (!it) return fail('not_found', 404);
+  const form = await req.formData().catch(() => null);
+  const full = form && form.get('full'), card = form && form.get('card');
+  const ok = f => f && typeof f === 'object' && /^image\/(jpeg|webp)$/.test(f.type) && f.size > 0 && f.size < 6e6;
+  if (!ok(full) || !ok(card)) return fail('bad_image');
+  const ext = full.type === 'image/webp' ? 'webp' : 'jpg', key = id + '-' + Date.now().toString(36) + token(4);
+  await env.MEDIA.put(`${key}.${ext}`, full.stream(), { httpMetadata: { contentType: full.type, cacheControl: 'public, max-age=31536000, immutable' } });
+  await env.MEDIA.put(`${key}-600.${ext}`, card.stream(), { httpMetadata: { contentType: card.type, cacheControl: 'public, max-age=31536000, immutable' } });
+  const pos = (await env.DB.prepare('SELECT COALESCE(MAX(pos), -1) + 1 p FROM photos WHERE item_id = ?').bind(id).first()).p;
+  const r = await env.DB.prepare('INSERT INTO photos (item_id, pos, full, draft, created_at) VALUES (?, ?, ?, 1, ?) RETURNING *').bind(id, pos, `m/${key}.${ext}`, Date.now()).first();
+  return json({ ok: true, photo: r });
+}
+
+async function moveItems(req, env, user) {
+  const { order } = await req.json().catch(() => ({}));
+  if (!Array.isArray(order)) return fail('bad_request');
+  const ids = (await env.DB.prepare('SELECT id FROM items').all()).results.map(r => r.id);
+  if (order.length !== ids.length || !ids.every(id => order.includes(id))) return fail('bad_request');
+  await env.DB.batch(order.map((id, pos) => env.DB.prepare('UPDATE items SET pos = ? WHERE id = ?').bind(pos, id)));
+  await log(env, user, 'items_order', null, order);
+  return json({ ok: true });
+}
+
+async function saveSettings(req, env, user) {
+  const b = await req.json().catch(() => ({}));
+  const allowed = { msg_on: v => v ? '1' : '0' };
+  const stmts = [], changes = {};
+  const cur = Object.fromEntries((await env.DB.prepare('SELECT key, value FROM settings').all()).results.map(r => [r.key, r.value]));
+  for (const [k, f] of Object.entries(allowed)) if (k in b) { const v = f(b[k]); if (v !== cur[k]) { changes[k] = [cur[k], v]; stmts.push(env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, v)); } }
+  if (stmts.length) { await env.DB.batch(stmts); await log(env, user, 'settings', null, changes); }
+  return json({ ok: true });
+}
+
+// ---------- orders ----------
+async function listOrders(req, env) {
+  const u = new URL(req.url), since = Number(u.searchParams.get('since')) || 0;
+  const rows = since
+    ? await env.DB.prepare('SELECT * FROM orders WHERE updated_at > ? ORDER BY created_at DESC LIMIT 500').bind(since).all()
+    : await env.DB.prepare('SELECT * FROM orders WHERE (deleted = 0 AND status != ?) OR created_at > ? ORDER BY created_at DESC LIMIT 500').bind('delivered', Date.now() - 120 * DAY).all();
+  const orders = rows.results;
+  if (orders.length) {
+    const ids = orders.map(o => o.id);
+    const lines = (await env.DB.prepare(`SELECT * FROM order_lines WHERE order_id IN (${ids.map(() => '?').join(',')}) ORDER BY order_id, pos`).bind(...ids).all()).results;
+    orders.forEach(o => { o.lines = lines.filter(l => l.order_id === o.id); delete o.ip_hash; });
+  }
+  return json({ orders, now: Date.now() });
+}
+
+async function updateOrder(req, env, user, id) {
+  const b = await req.json().catch(() => ({}));
+  const o = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first();
+  if (!o) return fail('not_found', 404);
+  const upd = {}, changes = {};
+  if ('status' in b) { if (!STATUSES.includes(b.status)) return fail('bad_status'); if (b.status !== o.status) upd.status = b.status; }
+  for (const k of ['paid', 'confirmed', 'deleted']) if (k in b) { const v = b[k] ? 1 : 0; if (v !== o[k]) upd[k] = v; }
+  if (upd.status && upd.status !== 'new' && !o.confirmed && !('confirmed' in upd)) upd.confirmed = 1; // moving it forward confirms it
+  if (!Object.keys(upd).length) return json({ ok: true });
+  for (const k in upd) changes[k] = [o[k], upd[k]];
+  await env.DB.prepare(`UPDATE orders SET ${Object.keys(upd).map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...Object.values(upd), Date.now(), id).run();
+  await log(env, user, 'order', o.ref, changes);
+  return json({ ok: true });
+}
+
+// Saves an order sent from the customer site. Prices are worked out again here from the menu.
+export async function saveOrder(env, p, ipHash) {
+  if (!p || typeof p !== 'object') return { error: 'bad_request' };
+  const ref = str(p.ref, 20);
+  if (!/^V-\d{4}-\d{3}$/.test(ref)) return { error: 'bad_ref' };
+  const name = str(p.name, 80), phone = normPhone(str(p.phone, 30)), method = p.method === 'delivery' ? 'delivery' : 'pickup';
+  if (!name || !/^05\d{8}$/.test(phone)) return { error: 'bad_customer' };
+  const now = Date.now();
+  if (ipHash) { const r = await env.DB.prepare('SELECT COUNT(*) n FROM orders WHERE ip_hash = ? AND created_at > ?').bind(ipHash, now - 10 * 6e4).first(); if (r.n >= 8) return { error: 'too_many' }; }
+  const raw = Array.isArray(p.lines) ? p.lines.slice(0, 30) : [];
+  const want = raw.map(l => ({ item: str(l && l.item, 40), size: str(l && l.size, 10), qty: int(l && l.qty, 1, 99) })).filter(l => l.item && l.size && l.qty);
+  const lang = p.lang === 'en' ? 'en' : 'ar';
+  const menu = await loadMenu(env.DB, { includeHidden: true });
+  const lines = priceLines(menu, want, lang);
+  if (!lines.length) return { error: 'empty' };
+  const gift = p.gift ? 1 : 0, sendFor = gift && method === 'delivery' && p.sendFor ? 1 : 0;
+  const total = lines.reduce((a, l) => a + l.sum, 0) + (gift ? GIFT : 0) + (method === 'delivery' ? DEL : 0);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(p.day || '') ? p.day : null;
+  const vals = {
+    lang, name, phone, method, address: method === 'delivery' ? str(p.address, 300) : null, day, time: str(p.time, 30) || null,
+    tray: p.tray ? 1 : 0, gift, send_for: sendFor, rcp_name: sendFor ? str(p.rcpName, 80) || null : null, rcp_phone: sendFor ? normPhone(str(p.rcpPhone, 30)) || null : null,
+    gift_msg: gift ? str(p.giftMsg, 200) || null : null, note: str(p.note, 600) || null, total, client_total: int(p.total, 0, 1e7)
+  };
+  // The same order number from the same mobile within two days is the same order sent again (edited): update it.
+  const prev = await env.DB.prepare('SELECT id, status FROM orders WHERE ref = ? AND phone = ? AND deleted = 0 AND created_at > ? ORDER BY id DESC LIMIT 1').bind(ref, phone, now - 2 * DAY).first();
+  let id, isNew = false;
+  if (prev && prev.status === 'new') {
+    id = prev.id;
+    await env.DB.batch([
+      env.DB.prepare(`UPDATE orders SET ${Object.keys(vals).map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...Object.values(vals), now, id),
+      env.DB.prepare('DELETE FROM order_lines WHERE order_id = ?').bind(id)
+    ]);
+  } else {
+    const r = await env.DB.prepare(`INSERT INTO orders (ref, created_at, updated_at, ip_hash, ${Object.keys(vals).join(', ')}) VALUES (?, ?, ?, ?, ${Object.keys(vals).map(() => '?').join(', ')}) RETURNING id`)
+      .bind(ref, now, now, ipHash || null, ...Object.values(vals)).first();
+    id = r.id; isNew = true;
+  }
+  await env.DB.batch(lines.map(l => env.DB.prepare('INSERT INTO order_lines (order_id, pos, item_id, size_id, name, qty, unit, sum) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, l.pos, l.item_id, l.size_id, l.name, l.qty, l.unit, l.sum)));
+  return { ok: true, id, isNew, ref, name, total };
+}
+
+async function notifyTeam(env, data) {
+  if (!env.VAPID_JWK) return;
+  const jwk = JSON.parse(env.VAPID_JWK);
+  const subs = (await env.DB.prepare('SELECT * FROM push_subs').all()).results;
+  await Promise.all(subs.map(async s => {
+    try { const st = await sendPush(s, data, jwk, 'mailto:hello@vofasweets.com'); if (st === 404 || st === 410) await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(s.endpoint).run(); }
+    catch (e) { console.log('push failed', e && e.message); }
+  }));
+}
+
+// ---------- router ----------
+async function api(req, env, ctx, path) {
+  const m = req.method;
+  // Sign-in routes
+  if (path === '/api/auth/start' && m === 'POST') return authStart(req, env);
+  if (path === '/api/auth/verify' && m === 'POST') return authVerify(req, env);
+  if (path === '/api/auth/passkey/login-options' && m === 'POST') return passkeyLoginOptions(req, env);
+  if (path === '/api/auth/passkey/login' && m === 'POST') return passkeyLogin(req, env);
+
+  const user = await currentUser(req, env);
+  if (!user) return fail('signed_out', 401);
+  if (path === '/api/me') {
+    const pk = await env.DB.prepare('SELECT COUNT(*) n FROM passkeys WHERE user_id = ?').bind(user.id).first();
+    return json({ name: user.name, email: user.email, passkeys: pk.n, pushKey: env.VAPID_JWK ? vapidPublic(JSON.parse(env.VAPID_JWK)) : null, site: env.SITE });
+  }
+  if (path === '/api/auth/logout' && m === 'POST') { await env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(user.sid).run(); return json({ ok: true }, 200, { 'Set-Cookie': setCookie(COOKIE, '', 0) }); }
+  if (path === '/api/auth/passkey/register-options' && m === 'POST') return passkeyRegOptions(req, env, user);
+  if (path === '/api/auth/passkey/register' && m === 'POST') return passkeyRegister(req, env, user);
+
+  if (path === '/api/store' && m === 'GET') return getStore(env);
+  if (path === '/api/store/order' && m === 'PUT') return moveItems(req, env, user);
+  if (path === '/api/settings' && m === 'PUT') return saveSettings(req, env, user);
+  let r;
+  if ((r = path.match(/^\/api\/items\/([a-z0-9-]+)$/)) && m === 'PUT') return saveItem(req, env, user, r[1]);
+  if ((r = path.match(/^\/api\/items\/([a-z0-9-]+)\/photos$/)) && m === 'POST') return uploadPhoto(req, env, user, r[1]);
+
+  if (path === '/api/orders' && m === 'GET') return listOrders(req, env);
+  if ((r = path.match(/^\/api\/orders\/(\d+)$/)) && m === 'PUT') return updateOrder(req, env, user, +r[1]);
+
+  if (path === '/api/log' && m === 'GET') return json({ log: (await env.DB.prepare('SELECT * FROM log ORDER BY id DESC LIMIT 200').all()).results });
+
+  if (path === '/api/push' && m === 'POST') {
+    const s = await req.json().catch(() => null);
+    if (!s || !s.endpoint || !s.keys || !/^https:\/\//.test(s.endpoint)) return fail('bad_request');
+    await env.DB.prepare('INSERT OR REPLACE INTO push_subs (endpoint, user_id, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?)').bind(String(s.endpoint).slice(0, 1000), user.id, str(s.keys.p256dh, 200), str(s.keys.auth, 100), Date.now()).run();
+    return json({ ok: true });
+  }
+  if (path === '/api/push/test' && m === 'POST') { ctx.waitUntil(notifyTeam(env, { title: 'ڤوفا', body: 'التنبيهات تعمل', url: '/' })); return json({ ok: true }); }
+  return fail('not_found', 404);
+}
+
+async function media(env, key) {
+  if (!env.MEDIA || !/^[\w-]+\.(jpg|webp)$/.test(key)) return new Response('Not found', { status: 404 });
+  const obj = await env.MEDIA.get(key);
+  if (!obj) return new Response('Not found', { status: 404 });
+  const h = new Headers(); obj.writeHttpMetadata(h); h.set('ETag', obj.httpEtag); h.set('Cache-Control', 'public, max-age=31536000, immutable');
+  return new Response(obj.body, { headers: h });
+}
+
+const SEC = {
+  'Strict-Transport-Security': 'max-age=31536000', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'X-Frame-Options': 'DENY'
+};
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url), path = url.pathname;
+    let res;
+    if (path.startsWith('/api/')) {
+      // Mutating calls must come from the app's own pages.
+      if (req.method !== 'GET' && req.headers.get('Origin') !== url.origin) res = fail('bad_origin', 403);
+      else { try { res = await api(req, env, ctx, path); } catch (e) { console.log(e && e.stack || e); res = fail('server', 500); } }
+    } else if (path.startsWith('/m/')) res = await media(env, path.slice(3));
+    else res = await env.ASSETS.fetch(req);
+    const h = new Headers(res.headers);
+    for (const [k, v] of Object.entries(SEC)) h.set(k, v);
+    if (/\.(woff2|otf|ttf|png)$/i.test(path)) h.set('Cache-Control', 'public, max-age=2592000');
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+  }
+};
+
+// Called by the customer site Worker over its service binding (not reachable from the internet).
+export class Site extends WorkerEntrypoint {
+  async menu() { return siteShape(await loadMenu(this.env.DB)); }
+  async media(key) { return media(this.env, key); }
+  async order(payload, ip) {
+    const r = await saveOrder(this.env, payload, ip ? await sha256('ip:' + ip) : null);
+    if (r.ok && r.isNew) this.ctx.waitUntil(notifyTeam(this.env, { title: 'طلب جديد ' + r.ref, body: `${r.name} · ${r.total} ر.س`, url: '/#o' + r.id }));
+    return r.ok ? { ok: true } : { error: r.error };
+  }
+}

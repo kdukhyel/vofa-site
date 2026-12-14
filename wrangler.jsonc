@@ -13,5 +13,20 @@
     "binding": "ASSETS",
     "run_worker_first": true,
     "not_found_handling": "single-page-application"
+  },
+  "vars": { "CANON": "vofasweets.com" },
+  // Team app (app/): menu, saved orders and uploaded photos. Deploy app/ ("vofa-app") before this.
+  "services": [{ "binding": "APP", "service": "vofa-app", "entrypoint": "Site" }],
+
+  // Test copy: `npx wrangler deploy --env test` -> https://vofa-test.vofasweets.workers.dev
+  // (no redirect, own database through vofa-app-test, never touches the live site)
+  "env": {
+    "test": {
+      "name": "vofa-test",
+      "workers_dev": true,
+      "routes": [],
+      "vars": { "CANON": "" },
+      "services": [{ "binding": "APP", "service": "vofa-app-test", "entrypoint": "Site" }]
+    }
   }
 }
