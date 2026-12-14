@@ -269,6 +269,7 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
       <div id="hAlert"></div>
       <h3 class="sec">الخطوة التالية</h3>
       <div id="hList" class="list"></div>
+      <div id="hThx"></div>
     </div>
   </section>
   <section id="vOrders" hidden>
@@ -1000,7 +1001,7 @@ function logLine(r) {
   const it = store && store.items.find(x => x.id === r.target);
   let what = LOGT[r.action] || r.action;
   if (r.action === 'item_edit') what = 'عدّل ' + (it ? it.name_ar : r.target) + ': ' + Object.keys(d).map(k => k.startsWith('price:') ? `السعر ${d[k][0]} ← ${d[k][1]}` : k.startsWith('tier:') ? `سعر ${k.slice(5)} كيلو ${d[k][0]} ← ${d[k][1]}` : FIELD[k] || k).join('، ');
-  if (r.action === 'order') what = `الطلب ${r.target}: ` + Object.entries(d).map(([k, v]) => k === 'status' ? stName(v[1]) : k === 'paid' ? (v[1] ? 'مدفوع' : 'غير مدفوع') : k === 'confirmed' ? (v[1] ? 'تأكيد' : 'إلغاء التأكيد') : k === 'deleted' ? (v[1] ? 'حذف' : 'استرجاع') : k === 'total_adj' ? (v[1] == null ? 'أرجع المجموع المحسوب' : 'المجموع ' + v[1]) : k === 'tray_price' ? (v[1] == null ? 'أزال سعر الصواني' : 'سعر الصواني ' + v[1]) : k === 'adj_note' ? 'سبب التعديل' : k === 'tray_lines' ? 'تفصيل الصواني' : k === 'pay' ? 'الدفع' : k).join('، ');
+  if (r.action === 'order') what = `الطلب ${r.target}: ` + Object.entries(d).map(([k, v]) => k === 'status' ? stName(v[1]) : k === 'paid' ? (v[1] ? 'مدفوع' : 'غير مدفوع') : k === 'confirmed' ? (v[1] ? 'تأكيد' : 'إلغاء التأكيد') : k === 'deleted' ? (v[1] ? 'حذف' : 'استرجاع') : k === 'total_adj' ? (v[1] == null ? 'أرجع المجموع المحسوب' : 'المجموع ' + v[1]) : k === 'tray_price' ? (v[1] == null ? 'أزال سعر الصواني' : 'سعر الصواني ' + v[1]) : k === 'adj_note' ? 'سبب التعديل' : k === 'tray_lines' ? 'تفصيل الصواني' : k === 'pay' ? 'الدفع' : k === 'thanks' ? (v[1] === 1 ? 'أرسل رسالة الشكر' : v[1] === 2 ? 'تخطّى رسالة الشكر' : 'رجّع رسالة الشكر') : k).join('، ');
   if (r.action === 'order_new') what = `أضاف طلب واتساب ${r.target}: ${d.name || ''} ${d.total != null ? d.total + ' ر.س' : ''}`;
   if (r.action === 'template') { const t = tplOf(r.target); what = (d.reset ? 'استرجع النص المعتمد لرسالة: ' : 'عدّل رسالة: ') + (t ? t.label : r.target); }
   if (r.action === 'entry') what = d.add ? `أضاف ${d.kind === 'out' ? 'مصروفاً' : 'دخلاً'}: ${d.note || ''} ${(d.amount / 100).toLocaleString('en-US')} ر.س` : d.deleted ? (d.deleted[1] ? 'حذف قيداً: ' : 'استرجع قيداً: ') + (d.note || '') : 'عدّل قيداً: ' + (d.note || '');
@@ -1062,6 +1063,14 @@ function renderHome() {
   const open = [...orders.values()].filter(trayOpen);
   $('hAlert').innerHTML = open.map(o => `<button type="button" class="warn" data-htray="${o.id}"><span>تعبئة صواني بلا سعر: ${esc(o.name)} ${N(o.ref)}</span><span>سجّل السعر</span></button>`).join('');
   live.sort((a, b) => (a.day || '9').localeCompare(b.day || '9') || tHour(a.time) - tHour(b.time) || a.created_at - b.created_at);
+  // thank-you and review request: 24 hours after the order is finished, for 7 days (Khalid, 14 Dec 2026)
+  const now = Date.now(), thx = [...orders.values()].filter(o => !o.deleted && isDone(o) && !o.thanks && o.done_at && o.phone && now - o.done_at >= 864e5 && now - o.done_at < 7 * 864e5).sort((a, b) => a.done_at - b.done_at);
+  const ago = o => { const d = Math.floor((now - o.done_at) / 864e5); return d <= 1 ? 'اكتمل قبل يوم' : d === 2 ? 'اكتمل قبل يومين' : `اكتمل قبل ${N(d)} أيام`; };
+  $('hThx').innerHTML = !thx.length ? '' : '<h3 class="sec">رسالة شكر وطلب رأي</h3><div class="list">' + thx.map(o => { const link = tplOf('thanks') && msgLink(o, 'thanks');
+    return `<div class="card hcard"><button type="button" class="tap" data-o="${o.id}">
+      <span class="top" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:19px">${esc(o.name)}</span><span class="tag st-${o.status}">${ago(o)}</span></span>
+      <span class="meta" style="font-size:15px;color:var(--soft)">${o.method === 'delivery' ? 'توصيل' : 'استلام'} · ${esc(dayName(o.day))} · ${N(o.ref)}</span></button>
+      <div class="next">${link ? `<a class="btn olive" href="${esc(link)}"${waTarget()} data-hthx="${o.id}">أرسل رسالة الشكر</a>` : '<button type="button" class="btn olive" disabled>أرسل رسالة الشكر</button>'}<button type="button" class="btn ghost" data-hskip="${o.id}">تخطّي</button></div></div>`; }).join('') + '</div>';
   if (!live.length) { $('hList').innerHTML = `<div class="empty">${ICON.fan}لا توجد طلبات حالية</div>`; return; }
   $('hList').innerHTML = live.map(o => {
     const nx = (NEXT[o.method] || {})[o.status], link = nx && nx[0] && msgLink(o, nx[0]);
@@ -1085,6 +1094,8 @@ $('vHome').addEventListener('click', e => {
   if (nb) { const o = orders.get(+nb.dataset.hnext), nx = o && NEXT[o.method][o.status]; if (!nx) return;
     // the link opens WhatsApp first; the status follows a moment later
     if (nb.tagName === 'A') setTimeout(() => setOrder(o.id, { status: nx[1] }), 400); else setOrder(o.id, { status: nx[1] }); return; }
+  const tx = e.target.closest('[data-hthx]'); if (tx) { const id = +tx.dataset.hthx; setTimeout(() => setOrder(id, { thanks: 1 }).then(renderHome), 400); return; }
+  const sk = e.target.closest('[data-hskip]'); if (sk) return setOrder(+sk.dataset.hskip, { thanks: 2 }).then(renderHome);
   const db = e.target.closest('[data-hdrv]'); if (db) return copyText(fillTpl(tplOf('driver').ar, orders.get(+db.dataset.hdrv), 'ar'), 'نُسخت معلومات التوصيل. الصقها في محادثة المندوب.');
   const c = e.target.closest('[data-o]'); if (c) openOrder(+c.dataset.o);
 });

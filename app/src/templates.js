@@ -20,6 +20,9 @@ export const TEMPLATES = [
   { key: 'delivery_done', method: 'delivery', status: 'delivered', label: 'توصيل: تم التوصيل',
     ar: 'أهلاً [الاسم]،\nتم توصيل طلبكم رقم [رقم الطلب].\nتشرفنا بخدمتكم، ونتمنى أن ينال إعجابكم.\nشكراً لثقتكم بـ ڤوفا.',
     en: 'Hello [name],\nYour order no. [order] has been delivered.\nIt was our honour to serve you, and we hope you enjoy it.\nThank you for trusting Vofa.' },
+  { key: 'thanks', method: null, status: null, label: 'شكر وطلب رأي (بعد 24 ساعة من اكتمال الطلب)',
+    ar: 'أهلاً [الاسم]،\nأتمنى الطلب راق لذائقتك الكريمة.🤎\nيسعدني أسمع رأيك، فرأيك يهمني ويساعدني أقدّم لك الأفضل.🙏🏻\nشكراً لثقتك بـ ڤوفا.🌴',
+    en: 'Hello [name],\nI hope the order was to your liking.🤎\nI would love to hear what you think; your opinion matters to me and helps me serve you better.🙏🏻\nThank you for trusting Vofa.🌴' },
   { key: 'driver', method: 'delivery', status: null, label: 'معلومات التوصيل للمندوب (نسخ)',
     ar: 'طلب ڤوفا رقم [رقم الطلب]\nالمستلم: [اسم المستلم]\nالجوال: [جوال المستلم]\nالموقع: [رابط الموقع]\nالعنوان الوطني: [العنوان الوطني]\nموعد التوصيل: [الموعد]', en: null }
 ];

@@ -297,8 +297,11 @@ async function updateOrder(req, env, user, id) {
   }
   if (upd.status && upd.status !== 'new' && !o.confirmed && !('confirmed' in upd)) upd.confirmed = 1; // moving it forward confirms it
   if ('paid' in b && !o.pay_checked) upd.pay_checked = 1; // the paid question is answered
+  if ('thanks' in b) { const v = int(Number(b.thanks), 0, 2); if (v == null) return fail('bad_request'); if (v !== o.thanks) upd.thanks = v; }
   if (!Object.keys(upd).length) return json({ ok: true });
   for (const k in upd) changes[k] = [o[k], upd[k]];
+  // when the order reaches its last step, note the time: the thank-you message comes 24 hours later
+  if (upd.status) { const fin = s => s === 'delivered' || (o.method === 'pickup' && s === 'picked_up'); if (fin(upd.status) && !fin(o.status)) upd.done_at = Date.now(); else if (!fin(upd.status) && fin(o.status)) upd.done_at = null; }
   await env.DB.prepare(`UPDATE orders SET ${Object.keys(upd).map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...Object.values(upd), Date.now(), id).run();
   await log(env, user, 'order', o.ref, changes);
   return json({ ok: true });
