@@ -84,6 +84,8 @@ const css = `
 .ptg{background:var(--olive);color:var(--cream);border-radius:99px;padding:1px 10px;font-size:13px;flex:none}
 .ptg.gold{background:var(--gold);color:var(--brown)}.ptg.line{background:none;border:1.5px solid var(--line);color:var(--soft)}
 .qi{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.qi:last-child{border-bottom:0}
+.qi .thb{background:none;border:0;padding:0;flex:none;cursor:zoom-in;border-radius:8px}
+.pov.view .box{max-width:560px}.pov .vw{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;-webkit-overflow-scrolling:touch}.pov .vw>div{flex:0 0 100%;scroll-snap-align:center}.pov.view img,.pov.view video{max-height:78vh}
 .qi .th{width:54px;height:72px;border-radius:8px;object-fit:cover;flex:none;background:color-mix(in srgb,var(--brown) 10%,transparent)}
 .qi .t{flex:1;display:grid;gap:3px;background:none;border:0;padding:0;text-align:start;color:inherit;font:inherit;cursor:pointer}
 .qi .t small{color:var(--soft);font-size:13px}.qi .t .c{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -253,7 +255,7 @@ function renderQueue() {
   for (const s of asc) { if (!['post', 'carousel', 'reel'].includes(s.kind) || !s.tone) continue; if (prev && s.tone === prev) clash.add(s.id); prev = s.tone || prev; }
   const list = [...data.schedule].sort((a, b) => b.publish_at - a.publish_at);
   el.innerHTML = (list.length ? list.map(s => `<div class="qi">
-      ${s.thumb_key ? `<img class="th" alt="" src="${pubUrl(s.thumb_key)}">` : '<span class="th"></span>'}
+      ${s.thumb_key ? `<button type="button" class="thb" data-view="${s.id}" aria-label="عرض"><img class="th" alt="" src="${pubUrl(s.thumb_key)}"></button>` : '<span class="th"></span>'}
       <button type="button" class="t" data-open="${s.id}"><span>${esc(fmtAt(s.publish_at))}</span>
         <small>${KN[s.kind] || ''}${s.tone ? ' · ' + TS[s.tone] : ['post', 'carousel', 'reel'].includes(s.kind) ? ' · مميز' : ''}</small>
         ${s.caption ? `<span class="c">${esc(String(s.caption).split('\n')[0])}</span>` : ''}
@@ -262,6 +264,7 @@ function renderQueue() {
     : '<p class="hint" style="padding:6px 0">ما فيه منشورات مجدولة. ڤوفا ينزّل منشور كل يومين إلى ثلاثة.</p>') +
     (!data.ig ? '<p class="hint" style="margin-top:8px">النشر التلقائي يحتاج ربط إنستغرام بالتطبيق. لين ذاك يوصلك تنبيه وقت المنشور، وتنشره من هنا بضغطة.</p>' : data.igName === null ? '<p class="hint" style="margin-top:8px">مفتاح إنستغرام موجود بس ما قدرت أوصل للحساب. تأكد من المفتاح.</p>' : `<p class="hint" style="margin-top:8px">مربوط بإنستغرام${data.igName ? ' <span class="ltr">@' + esc(data.igName) + '</span>' : ''}: المجدول ينزل في وقته تلقائيًا.</p>`);
   el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const it = data.schedule.find(s => s.id === +b.dataset.open); if (it && !(it.media || []).length && it.kind !== 'review') readyItem(it); else openEditor({ item: it }); });
+  el.querySelectorAll('[data-view]').forEach(b => b.onclick = () => viewItem(data.schedule.find(s => s.id === +b.dataset.view)));
   el.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => publishScheduled(data.schedule.find(s => s.id === +b.dataset.pub)));
   el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     if (!await ask('حذف المنشور المجدول؟', 'تنحذف ملفاته من التطبيق.', 'حذف', 'العودة', true)) return;
@@ -382,6 +385,8 @@ function clamp() {
   st.x = Math.min(mu, Math.max(-mu, st.x)); st.y = Math.min(mv, Math.max(-mv, st.y));
 }
 // photo pyramid: halved copies with high-quality smoothing (never shrink more than 2x in one step)
+// iPhone photos are Display P3: keep their wider colours through to the finished JPEG (brand colours are sRGB and convert exactly)
+const P3 = { colorSpace: 'display-p3' };
 let levels = [];
 function buildLevels() {
   levels = []; if (!photo.naturalWidth) return;
@@ -390,7 +395,7 @@ function buildLevels() {
   while (w / 2 >= 700) {
     w = Math.round(w / 2); h = Math.round(h / 2);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    const x = c.getContext('2d', P3); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     x.drawImage(prev, 0, 0, w, h); levels.push({ img: c, w }); prev = c;
   }
 }
@@ -661,7 +666,7 @@ async function rebuildBlur() {
     t.getContext('2d').drawImage(c, X, Y, Wd, Ht, 0, 0, t.width, t.height);
     x.save(); x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, t.width, t.height, X, Y, Wd, Ht); x.restore();
   }
-  revBlob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .92)); revSaved = null;
+  revBlob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .97)); revSaved = null;
   restoring = true; pending = { st: { ...st }, adj: { ...adj } }; photo.src = URL.createObjectURL(revBlob);
 }
 function revSay(cls, t) { const p = document.createElement('p'); p.className = cls; p.textContent = t; $('revLog').appendChild(p); p.scrollIntoView({ block: 'nearest' }); }
@@ -708,7 +713,7 @@ function applyPending() {
 }
 
 // ---------- output files ----------
-const canvasBlob = (type = 'image/jpeg', q = .92) => new Promise(ok => { const g = showGrid; showGrid = false; draw(true); cv.toBlob(b => { showGrid = g; draw(); ok(b); }, type, q); });
+const canvasBlob = (type = 'image/jpeg', q = .97) => new Promise(ok => { const g = showGrid; showGrid = false; draw(true); cv.toBlob(b => { showGrid = g; draw(); ok(b); }, type, q); });
 function thumbBlob() {
   const go = () => { const m = coverAlt() ? MODES.reel.crop : M.crop, c = document.createElement('canvas'); c.width = 240; c.height = Math.round(240 * 1350 / 1012);
     if (!coverAlt()) draw(true); const sc = Math.max(c.width / m.w, c.height / m.h), w = m.w * sc, h = m.h * sc; c.getContext('2d').drawImage(cv, m.x, m.y, m.w, m.h, (c.width - w) / 2, (c.height - h) / 2, w, h); return c; };
@@ -722,14 +727,14 @@ function seekTo(t) { return new Promise(ok => { let done = false; const f = () =
 function covPreview() { const p = $('covPrev'), c = p.getContext('2d'), go = () => { const m = MODES.reel.crop; c.drawImage(cv, m.x, m.y, m.w, m.h, 0, 0, p.width, p.height); }; if (coverAlt()) withBasic(go); else { const m = M.crop; c.drawImage(cv, m.x, m.y, m.w, m.h, 0, 0, p.width, p.height); } }
 async function coverBlob() {
   const was = !vid.paused; vid.pause(); await seekTo(coverT || coverTime());
-  const b = coverAlt() ? await withBasic(() => new Promise(ok => cv.toBlob(ok, 'image/jpeg', .92))) : await canvasBlob();
+  const b = coverAlt() ? await withBasic(() => new Promise(ok => cv.toBlob(ok, 'image/jpeg', .97))) : await canvasBlob();
   if (was) vid.play().catch(() => {}); return b;
 }
 function originalPhotoBlob() {
   // Instagram and the editor need JPEG or PNG; anything else (HEIC) is converted at full size
   if (curFile && /^image\/(jpeg|png)$/.test(curFile.type)) return Promise.resolve(curFile);
   const w = photo.naturalWidth, h = photo.naturalHeight, sc = Math.min(1, 4096 / Math.max(w, h)), c = document.createElement('canvas');
-  c.width = Math.round(w * sc); c.height = Math.round(h * sc); c.getContext('2d').drawImage(photo, 0, 0, c.width, c.height);
+  c.width = Math.round(w * sc); c.height = Math.round(h * sc); c.getContext('2d', P3).drawImage(photo, 0, 0, c.width, c.height);
   return new Promise(ok => c.toBlob(ok, 'image/jpeg', .95));
 }
 
@@ -770,7 +775,7 @@ async function renderVideo(progress) {
   const fps = 30, H = M.H, sr = 48000, segs = keptSegs();
   const outDur = segs.reduce((s, g) => s + (g.b - g.a) / g.sp, 0), nF = Math.max(1, Math.round(outDur * fps));
   let vcfg = null;
-  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) { const c = { codec, width: W, height: H, bitrate: 12e6, framerate: fps, avc: { format: 'avc' } }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) { vcfg = c; break; } } catch (e) {} }
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) { const c = { codec, width: W, height: H, bitrate: 20e6, framerate: fps, avc: { format: 'avc' } }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) { vcfg = c; break; } } catch (e) {} }
   if (!vcfg) return recordFallback(progress);
   let acfg = null, mix = null;
   if (window.AudioEncoder && window.AudioData) {
@@ -782,6 +787,7 @@ async function renderVideo(progress) {
   let err = null;
   const venc = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: e => { err = e; } });
   venc.configure(vcfg);
+  const vcv = document.createElement('canvas'); vcv.width = W; vcv.height = H; const vctx = vcv.getContext('2d');
   const wasP = !vid.paused; vid.pause(); recording = true;
   try {
     // map output frame time to source time through the kept parts and their speeds
@@ -792,7 +798,8 @@ async function renderVideo(progress) {
       while (gi < segs.length - 1 && tOut >= acc + (segs[gi].b - segs[gi].a) / segs[gi].sp) { acc += (segs[gi].b - segs[gi].a) / segs[gi].sp; gi++; }
       const g = segs[gi], tSrc = Math.min(g.b - 0.001, g.a + (tOut - acc) * g.sp);
       await seekTo(tSrc); draw(true);
-      const fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+      vctx.drawImage(cv, 0, 0); // the encoder gets standard (sRGB) colours
+      const fr = new VideoFrame(vcv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
       venc.encode(fr, { keyFrame: i % (fps * 2) === 0 }); fr.close();
       while (venc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 4));
       progress(0.92 * (i + 1) / nF);
@@ -989,6 +996,17 @@ async function batchSchedule(files) {
   refresh();
 }
 // a ready-made post (no originals to edit, e.g. the Ramadan panoramas): preview it and change the time
+// full-size look at a scheduled post: the finished files, swipe for carousel slides
+function viewItem(it) {
+  if (!it) return;
+  const keys = (it.out_keys || []).length ? it.out_keys : [it.thumb_key];
+  const one = k => /\.(mp4|mov)$/.test(k) ? `<video src="${pubUrl(k)}" controls playsinline autoplay muted></video>` : `<img alt="" src="${pubUrl(k)}">`;
+  const d = overlay(`<div class="vw">${keys.map(k => `<div>${one(k)}</div>`).join('')}</div>
+    <p>${esc(fmtAt(it.publish_at))} · ${KN[it.kind] || ''}${keys.length > 1 ? ' · ' + keys.length + ' صور، اسحب لباقيها' : ''}</p>
+    <button type="button" class="btn ln" data-x>العودة</button>`);
+  d.classList.add('view');
+  d.querySelector('[data-x]').onclick = () => d.remove();
+}
 function readyItem(it) {
   const imgs = (it.out_keys || []).map(k => /\.(mp4|mov)$/.test(k) ? `<video src="${pubUrl(k)}" controls playsinline></video>` : `<img alt="" src="${pubUrl(k)}">`).join('');
   const d = overlay(`${imgs}<p>${esc(fmtAt(it.publish_at))} · ${KN[it.kind] || ''}${it.tone ? ' · ' + TS[it.tone] : ''}</p>${it.caption ? `<p style="white-space:pre-line;font-size:15px">${esc(it.caption)}</p>` : ''}
@@ -1166,7 +1184,7 @@ function closeEditor() { vid.pause(); aud.pause(); $('pEd').hidden = true; if (!
 
 // ---------- events ----------
 function wire() {
-  cv = $('cv'); ctx = cv.getContext('2d');
+  cv = $('cv'); ctx = cv.getContext('2d', P3);
   logo = logoImg('#FFF5E2'); logoB = logoImg('#33211A');
   photo = new Image(); vid = document.createElement('video');
   vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.loop = true; vid.muted = true; vid.preload = 'auto';
