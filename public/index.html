@@ -652,7 +652,7 @@ body.has-bar{padding-bottom:76px}
   let cart = {};
   try { cart = JSON.parse(localStorage.getItem('vofa-cart') || '{}') || {}; } catch (e) { cart = {}; }
   // Ajwa sizes changed (500 g / 800 g became half kilo / kilos): drop old Ajwa lines once
-  try { if (localStorage.getItem('vofa-v') !== '2') { const di = items.findIndex(it => it.tiers); const strip = o => { if (o) Object.keys(o).forEach(k => { if (+k.split(':')[0] === di) delete o[k]; }); return o; };
+  try { if (!(+localStorage.getItem('vofa-v') >= 2)) { const di = items.findIndex(it => it.tiers); const strip = o => { if (o) Object.keys(o).forEach(k => { if (+k.split(':')[0] === di) delete o[k]; }); return o; };
     strip(cart); localStorage.setItem('vofa-cart', JSON.stringify(cart)); const lo = JSON.parse(localStorage.getItem('vofa-last') || 'null'); if (lo && lo.cart) { strip(lo.cart); localStorage.setItem('vofa-last', JSON.stringify(lo)); } localStorage.setItem('vofa-v', '2'); } } catch (e) {}
   try { if (localStorage.getItem('vofa-v') === '2') { const di = items.findIndex(it => it.tiers); const fold = o => { if (!o) return o; [2, 3].forEach(z => { const q = o[di + ':' + z]; if (q) { o[di + ':1'] = (o[di + ':1'] || 0) + q * z; delete o[di + ':' + z]; } }); return o; };
     fold(cart); localStorage.setItem('vofa-cart', JSON.stringify(cart)); const lo = JSON.parse(localStorage.getItem('vofa-last') || 'null'); if (lo && lo.cart) { fold(lo.cart); localStorage.setItem('vofa-last', JSON.stringify(lo)); } localStorage.setItem('vofa-v', '3'); } } catch (e) {}
