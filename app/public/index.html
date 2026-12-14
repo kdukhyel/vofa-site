@@ -408,7 +408,8 @@ let me = null;
 async function start(afterCode) {
   try { me = await api('/api/me'); } catch (e) { if (e.message !== 'signed_out') { $('login').hidden = false; lgErr(errText(e)); } return; }
   $('login').hidden = true; $('app').hidden = false;
-  show(location.hash.startsWith('#s') ? 'vStore' : location.hash === '#me' ? 'vMe' : location.hash === '#orders' ? 'vOrders' : location.hash === '#acc' ? 'vAcc' : location.hash === '#post' ? 'vPost' : 'vHome');
+  show(location.hash.startsWith('#s') ? 'vStore' : location.hash === '#me' ? 'vMe' : location.hash === '#orders' ? 'vOrders' : location.hash === '#acc' ? 'vAcc' : location.hash === '#post' || location.hash.startsWith('#p') ? 'vPost' : 'vHome');
+  if (/^#p\d+$/.test(location.hash)) { const id = +location.hash.slice(2); history.replaceState(null, '', '#post'); openPostItem(id); }
   loadOrders(); loadStore(); loadTpls(); startPoll(); registerSW();
   if (afterCode && !me.passkeys && hasPK()) offerFaceId();
 }
@@ -475,7 +476,11 @@ async function loadOrders() {
 function startPoll() { stopPoll(); pollT = setInterval(() => { if (document.visibilityState === 'visible') loadOrders(); }, 8000); }
 function stopPoll() { clearInterval(pollT); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me) loadOrders(); });
-navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.open) { const u = new URL(e.data.open); if (u.hash.startsWith('#o')) { loadOrders().then(() => openOrder(+u.hash.slice(2))); } else if (u.hash === '#post') show('vPost'); } });
+navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.open) { const u = new URL(e.data.open); if (u.hash.startsWith('#o')) { loadOrders().then(() => openOrder(+u.hash.slice(2))); } else if (u.hash === '#post') show('vPost'); else if (/^#p\d+$/.test(u.hash)) { show('vPost'); openPostItem(+u.hash.slice(2)); } } });
+async function openPostItem(id) {
+  for (let i = 0; i < 50 && !window.VofaPost; i++) await new Promise(r => setTimeout(r, 200));
+  if (window.VofaPost && window.VofaPost.open) window.VofaPost.open(id);
+}
 
 // ---------- posting page «إنشر» (its code is in /post.js, loaded the first time the tab opens) ----------
 let postLoading = null;

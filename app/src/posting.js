@@ -375,7 +375,7 @@ export async function cron(event, env, notify) {
     } else {
       // no Instagram connection yet: tell the team it's time, they publish from the app
       await env.DB.prepare("UPDATE schedule SET status = 'due', notified = 1, updated_at = ? WHERE id = ?").bind(now, s.id).run();
-      await notify(env, { title: 'حان وقت المنشور', body: `${KN[s.kind]}${s.caption ? ': ' + firstLine(s.caption) : ''}`, url: '/#post', tag: 'post-' + s.id });
+      await notify(env, { title: 'حان وقت المنشور', body: `${KN[s.kind]}${s.caption ? ': ' + firstLine(s.caption) : ''}`, url: '/#p' + s.id, tag: 'post-' + s.id });
     }
   }
 }

@@ -1312,6 +1312,12 @@ window.VofaPost = {
     const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
     built = true; return refresh();
   },
-  refresh
+  refresh,
+  // from the «حان وقت المنشور» notification: open that post on «شارك إلى إنستغرام»
+  async open(id) {
+    await refresh();
+    const s = data && data.schedule.find(x => x.id === id);
+    if (s && s.status !== 'published') publishScheduled(s);
+  }
 };
 })();
