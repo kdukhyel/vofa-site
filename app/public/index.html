@@ -583,6 +583,7 @@ function fillOrder(s, o) {
       ${o.deleted ? '' : `<div class="row2"><button type="button" class="btn ghost small" data-act="total">تعديل المجموع</button>${o.tray ? `<button type="button" class="btn ghost small" data-act="tray">${o.tray_price == null ? 'سجّل سعر الصواني' : 'تعديل سعر الصواني'}</button>` : ''}</div>`}</div>
     ${o.deleted ? '' : `<h3 class="sec">الدفع</h3>
     <label class="card sw"><span class="t">مدفوع<small>${o.paid ? 'تم الدفع' : 'لم يُدفع بعد'}</small></span><input type="checkbox" data-act="paid" ${o.paid ? 'checked' : ''}></label>
+    ${o.paid ? '' : `<div class="card list">${bankBtns(o, '')}${o.bank_sent ? '<p class="hint">أُرسلت معلومات البنك لهذا الطلب.</p>' : ''}</div>`}
     <h3 class="sec">الحالة</h3>
     <div class="steps">${ST.map(([k, l], i) => `<button type="button" data-st="${k}" class="${i < si ? 'done' : i === si ? 'cur' : ''}" aria-pressed="${i === si}"><span class="b">${i < si ? '✓' : i + 1}</span>${l}</button>`).join('')}</div>
     ${o.phone ? msgSection(o) : ''}`}
@@ -593,6 +594,7 @@ function fillOrder(s, o) {
 async function orderAct(s, e) {
   const id = +s.dataset.order, mb = e.target.closest('[data-msg]');
   if (mb) { const o = orders.get(id); if (mb.dataset.msg.endsWith('_new') && o && o.status === 'new') setTimeout(() => setOrder(id, { status: 'preparing' }), 400); return; }
+  const bk = e.target.closest('[data-bank]'); if (bk) return bankAct(bk);
   const b = e.target.closest('[data-st],[data-act]'); if (!b || b.type === 'checkbox') return;
   if (b.dataset.act === 'driver') return copyText(fillTpl(tplOf('driver').ar, orders.get(id), 'ar'), 'نُسخت معلومات التوصيل. الصقها في محادثة المندوب.');
   if (b.dataset.st) return setOrder(id, { status: b.dataset.st });
@@ -843,13 +845,16 @@ function slot(o, lang) {
   if (t) t = lang === 'en' ? t.replace(/\s*م$/, ' PM').replace(/\s*ص$/, ' AM') : t.replace(/\s*PM$/i, ' م').replace(/\s*AM$/i, ' ص');
   return [d, t].filter(Boolean).join(lang === 'en' ? ', ' : '، ');
 }
+const riyal = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(2);
 // Fills the [bracket] words from the order; a line whose word has no value is left out.
 function fillTpl(text, o, lang) {
   const iso = v => v && lang !== 'en' ? '\u2066' + v + '\u2069' : v;
   const rcp = o.send_for && o.rcp_name ? o.rcp_name : o.name, rph = o.send_for && o.rcp_phone ? o.rcp_phone : o.phone;
   const V = { 'الاسم': o.name, name: o.name, 'رقم الطلب': iso(o.ref), order: o.ref, 'الموعد': slot(o, lang), time: slot(o, lang),
     'موقع الاستلام': PICKUP_MAP, 'pickup location': PICKUP_MAP, 'رابط الموقع': mapUrl(o.loc), location: mapUrl(o.loc),
-    'العنوان الوطني': iso(o.naddr), 'national address': o.naddr, 'اسم المستلم': rcp, 'جوال المستلم': iso(rph), 'الجوال': iso(o.phone) };
+    'العنوان الوطني': iso(o.naddr), 'national address': o.naddr, 'اسم المستلم': rcp, 'جوال المستلم': iso(rph), 'الجوال': iso(o.phone),
+    // the amount to transfer; left out while a tray price is still missing
+    'المجموع': trayOpen(o) ? '' : iso(riyal(finalT(o))), total: trayOpen(o) ? '' : riyal(finalT(o)) };
   return String(text || '').split('\n').map(line => { let gone = false; const out = line.replace(/\[([^\]]+)\]/g, (m, k) => { if (!(k in V)) return m; if (!V[k]) gone = true; return V[k] || ''; }); return gone ? null : out; })
     .filter(l => l != null).join('\n');
 }
@@ -866,13 +871,26 @@ function msgSection(o) {
       ${drv ? '<button type="button" class="btn ghost wide" data-act="driver">نسخ معلومات التوصيل للمندوب</button>' : ''}
       ${t ? `<p class="hint">تفتح محادثة العميل والرسالة مكتوبة${o.lang === 'en' ? ' بالإنجليزي' : ''}، وأنت تضغط إرسال.${o.status === 'new' && t.key.endsWith('_new') ? ' ويتحوّل الطلب إلى «قيد التحضير».' : ''}</p>` : ''}</div>`;
 }
+// «أرسل معلومات البنك» opens the customer's chat with the bank message; «نسخ معلومات البنك» is the spare (Khalid, 14 Dec 2026).
+function bankText(o) { const t = tplOf('bank'); return t ? fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang) : ''; }
+function bankBtns(o, where) {
+  if (!tplOf('bank')) return '';
+  const cls = where === 'h' ? 'btn olive" style="flex-basis:100%' : 'btn olive wide';
+  return (o.phone ? `<a class="${cls}" href="${esc(waMsg(o.phone, bankText(o)))}"${waTarget()} data-bank="send" data-id="${o.id}">أرسل معلومات البنك</a>` : '')
+    + `<button type="button" class="${where === 'h' ? 'btn ghost" style="flex-basis:100%' : 'btn ghost wide'}" data-bank="copy" data-id="${o.id}">نسخ معلومات البنك</button>`;
+}
+function bankAct(b) {
+  const id = +b.dataset.id, o = orders.get(id); if (!o) return;
+  if (b.dataset.bank === 'copy') return copyText(bankText(o), 'نُسخت معلومات البنك.');
+  if (!o.bank_sent) setTimeout(() => setOrder(id, { bank_sent: true }).then(renderHome), 400); // WhatsApp opens first
+}
 async function copyText(t, done) {
   try { await navigator.clipboard.writeText(t); }
   catch (e) { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); try { document.execCommand('copy'); } catch (er) {} a.remove(); }
   toast(done);
 }
-const TOK_AR = ['[الاسم]', '[رقم الطلب]', '[الموعد]', '[موقع الاستلام]', '[رابط الموقع]', '[العنوان الوطني]', '[اسم المستلم]', '[جوال المستلم]'];
-const TOK_EN = ['[name]', '[order]', '[time]', '[pickup location]', '[location]', '[national address]'];
+const TOK_AR = ['[الاسم]', '[رقم الطلب]', '[الموعد]', '[موقع الاستلام]', '[رابط الموقع]', '[العنوان الوطني]', '[اسم المستلم]', '[جوال المستلم]', '[المجموع]'];
+const TOK_EN = ['[name]', '[order]', '[time]', '[pickup location]', '[location]', '[national address]', '[total]'];
 function editTpl(k) {
   const t = tplOf(k); if (!t) return;
   const s = openSheet('تعديل الرسالة', `
@@ -1059,7 +1077,7 @@ function logLine(r) {
   const it = store && store.items.find(x => x.id === r.target);
   let what = LOGT[r.action] || r.action;
   if (r.action === 'item_edit') what = 'عدّل ' + (it ? it.name_ar : r.target) + ': ' + Object.keys(d).map(k => k.startsWith('price:') ? `السعر ${d[k][0]} ← ${d[k][1]}` : k.startsWith('tier:') ? `سعر ${k.slice(5)} كيلو ${d[k][0]} ← ${d[k][1]}` : FIELD[k] || k).join('، ');
-  if (r.action === 'order') what = `الطلب ${r.target}: ` + Object.entries(d).map(([k, v]) => k === 'status' ? stName(v[1]) : k === 'paid' ? (v[1] ? 'مدفوع' : 'غير مدفوع') : k === 'confirmed' ? (v[1] ? 'تأكيد' : 'إلغاء التأكيد') : k === 'deleted' ? (v[1] ? 'حذف' : 'استرجاع') : k === 'total_adj' ? (v[1] == null ? 'أرجع المجموع المحسوب' : 'المجموع ' + v[1]) : k === 'tray_price' ? (v[1] == null ? 'أزال سعر الصواني' : 'سعر الصواني ' + v[1]) : k === 'adj_note' ? 'سبب التعديل' : k === 'tray_lines' ? 'تفصيل الصواني' : k === 'pay' ? 'الدفع' : k === 'thanks' ? (v[1] === 1 ? 'أرسل رسالة الشكر' : v[1] === 2 ? 'تخطّى رسالة الشكر' : 'رجّع رسالة الشكر') : k).join('، ');
+  if (r.action === 'order') what = `الطلب ${r.target}: ` + Object.entries(d).map(([k, v]) => k === 'status' ? stName(v[1]) : k === 'paid' ? (v[1] ? 'مدفوع' : 'غير مدفوع') : k === 'confirmed' ? (v[1] ? 'تأكيد' : 'إلغاء التأكيد') : k === 'deleted' ? (v[1] ? 'حذف' : 'استرجاع') : k === 'total_adj' ? (v[1] == null ? 'أرجع المجموع المحسوب' : 'المجموع ' + v[1]) : k === 'tray_price' ? (v[1] == null ? 'أزال سعر الصواني' : 'سعر الصواني ' + v[1]) : k === 'adj_note' ? 'سبب التعديل' : k === 'tray_lines' ? 'تفصيل الصواني' : k === 'pay' ? 'الدفع' : k === 'bank_sent' ? 'أرسل معلومات البنك' : k === 'thanks' ? (v[1] === 1 ? 'أرسل رسالة الشكر' : v[1] === 2 ? 'تخطّى رسالة الشكر' : 'رجّع رسالة الشكر') : k).join('، ');
   if (r.action === 'order_new') what = `أضاف طلب واتساب ${r.target}: ${d.name || ''} ${d.total != null ? d.total + ' ر.س' : ''}`;
   if (r.action === 'template') { const t = tplOf(r.target); what = (d.reset ? 'استرجع النص المعتمد لرسالة: ' : 'عدّل رسالة: ') + (t ? t.label : r.target); }
   if (r.action === 'entry') what = d.add ? `أضاف ${d.kind === 'out' ? 'مصروفاً' : 'دخلاً'}: ${d.note || ''} ${(d.amount / 100).toLocaleString('en-US')} ر.س` : d.deleted ? (d.deleted[1] ? 'حذف قيداً: ' : 'استرجع قيداً: ') + (d.note || '') : 'عدّل قيداً: ' + (d.note || '');
@@ -1134,12 +1152,12 @@ function renderHome() {
     const nx = (NEXT[o.method] || {})[o.status], link = nx && nx[0] && msgLink(o, nx[0]);
     // a new site order: first «تأكيد الطلب», then «الطلب مدفوع؟», then the usual steps (Khalid, 14 Dec 2026)
     const btn = !o.confirmed ? `<button type="button" class="btn olive" data-hconf="${o.id}">تأكيد الطلب</button>`
-      : o.source !== 'wa' && o.status === 'new' && !o.paid && !o.pay_checked ? `<span class="paidq">الطلب مدفوع؟</span><button type="button" class="btn olive half" data-hpaid="${o.id}" data-v="1">مدفوع</button><button type="button" class="btn ghost half" data-hpaid="${o.id}" data-v="0">غير مدفوع</button>`
+      : o.source !== 'wa' && o.status === 'new' && !o.paid && !o.pay_checked ? `<span class="paidq">الطلب مدفوع؟</span><button type="button" class="btn olive half" data-hpaid="${o.id}" data-v="1">مدفوع</button><button type="button" class="btn ghost half" data-hpaid="${o.id}" data-v="0">غير مدفوع</button>${bankBtns(o, 'h')}`
       : !nx ? '' : nx[0] && !tpls.length ? `<button type="button" class="btn olive" disabled>${nx[2]}</button>` : link ? `<a class="btn olive" href="${esc(link)}"${waTarget()} data-hnext="${o.id}">${nx[2]}</a>` : `<button type="button" class="btn" data-hnext="${o.id}">${nx[2]}</button>`;
     return `<div class="card hcard"><button type="button" class="tap" data-o="${o.id}">
       <span class="top" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:19px">${esc(o.name)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
       <span class="meta" style="font-size:15px;color:var(--soft)">${o.method === 'delivery' ? 'توصيل' : 'استلام'} · ${esc(dayName(o.day))}${o.time ? ' ' + esc(o.time) : ''} · ${N(o.ref)}</span>
-      ${o.confirmed && !trayOpen(o) ? '' : `<span class="tags">${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}${trayOpen(o) ? '<span class="tag tg-unc">سعر الصواني ناقص</span>' : ''}</span>`}</button>
+      ${o.confirmed && !trayOpen(o) && !(o.bank_sent && !o.paid) ? '' : `<span class="tags">${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}${trayOpen(o) ? '<span class="tag tg-unc">سعر الصواني ناقص</span>' : ''}${o.bank_sent && !o.paid ? '<span class="tag tg-unc">أُرسلت معلومات البنك</span>' : ''}</span>`}</button>
       <div class="next">${btn}${o.method === 'delivery' && ['ready', 'picked_up'].includes(o.status) ? '<button type="button" class="btn ghost" data-hdrv="' + o.id + '">نسخ معلومات التوصيل للمندوب</button>' : ''}</div></div>`;
   }).join('');
 }
@@ -1154,6 +1172,7 @@ $('vHome').addEventListener('click', e => {
     if (nb.tagName === 'A') setTimeout(() => setOrder(o.id, { status: nx[1] }), 400); else setOrder(o.id, { status: nx[1] }); return; }
   const tx = e.target.closest('[data-hthx]'); if (tx) { const id = +tx.dataset.hthx; setTimeout(() => setOrder(id, { thanks: 1 }).then(renderHome), 400); return; }
   const sk = e.target.closest('[data-hskip]'); if (sk) return setOrder(+sk.dataset.hskip, { thanks: 2 }).then(renderHome);
+  const hb = e.target.closest('[data-bank]'); if (hb) return bankAct(hb);
   const db = e.target.closest('[data-hdrv]'); if (db) return copyText(fillTpl(tplOf('driver').ar, orders.get(+db.dataset.hdrv), 'ar'), 'نُسخت معلومات التوصيل. الصقها في محادثة المندوب.');
   const c = e.target.closest('[data-o]'); if (c) openOrder(+c.dataset.o);
 });

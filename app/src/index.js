@@ -285,7 +285,7 @@ async function updateOrder(req, env, user, id) {
   if (!o) return fail('not_found', 404);
   const upd = {}, changes = {};
   if ('status' in b) { if (!STATUSES.includes(b.status)) return fail('bad_status'); if (b.status !== o.status) upd.status = b.status; }
-  for (const k of ['paid', 'confirmed', 'deleted', 'pay_checked']) if (k in b) { const v = b[k] ? 1 : 0; if (v !== o[k]) upd[k] = v; }
+  for (const k of ['paid', 'confirmed', 'deleted', 'pay_checked', 'bank_sent']) if (k in b) { const v = b[k] ? 1 : 0; if (v !== o[k]) upd[k] = v; }
   if ('pay' in b) { if (b.pay && !PAYS[b.pay]) return fail('bad_pay'); if ((b.pay || null) !== o.pay) upd.pay = b.pay || null; }
   // total set by hand (SAR, null = worked out) and the tray-filling price, single or itemised
   if ('total_adj' in b) { const v = b.total_adj == null || b.total_adj === '' ? null : int(Math.round(Number(b.total_adj)), 0, 1e6); if (v == null && b.total_adj != null && b.total_adj !== '') return fail('bad_amount'); if (v !== o.total_adj) upd.total_adj = v; }

@@ -23,6 +23,9 @@ export const TEMPLATES = [
   { key: 'thanks', method: null, status: null, label: 'شكر وطلب رأي (بعد 24 ساعة من اكتمال الطلب)',
     ar: 'أهلاً [الاسم]،\nأتمنى الطلب راق لذائقتك الكريمة.🤎\nيسعدني أسمع رأيك، فرأيك يهمني ويساعدني أقدّم لك الأفضل.🙏🏻\nشكراً لثقتك بـ ڤوفا.🌴',
     en: 'Hello [name],\nI hope the order was to your liking.🤎\nI would love to hear what you think; your opinion matters to me and helps me serve you better.🙏🏻\nThank you for trusting Vofa.🌴' },
+  { key: 'bank', method: null, status: null, label: 'معلومات البنك للتحويل (قبل الدفع)',
+    ar: 'أهلاً [الاسم]،\nوصلنا طلبك رقم [رقم الطلب]، وشكراً لاختيارك ڤوفا.🤎\n\nلتأكيد الطلب، نأمل تحويل قيمته إلى الحساب التالي:\n\n💳 بيانات التحويل\nالمبلغ: [المجموع] ريال\nالبنك: الإنماء\nاسم المستفيد: وفاء عبدالرحمن\nالآيبان: SA8505000068201009063000\n\n📎 بعد التحويل، نرجو إرسال صورة الإيصال في هذه المحادثة.\n⏳ نبدأ بتجهيز طلبك فور تأكيد الدفع.\n\nشكراً لثقتك بـ ڤوفا، ونتمنى لك تجربة لذيذة.🌴',
+    en: 'Hello [name],\nWe have received your order no. [order], thank you for choosing Vofa.🤎\n\nTo confirm it, please transfer the order amount to this account:\n\n💳 Transfer details\nAmount: [total] SAR\nBank: Alinma Bank\nBeneficiary: Wafa Abdulrahman\nIBAN: SA8505000068201009063000\n\n📎 Once done, please send a photo of the transfer receipt in this chat.\n⏳ We will start preparing your order as soon as the payment is confirmed.\n\nThank you for trusting Vofa, we hope you enjoy every bite.🌴' },
   { key: 'driver', method: 'delivery', status: null, label: 'معلومات التوصيل للمندوب (نسخ)',
     ar: 'طلب ڤوفا رقم [رقم الطلب]\nالمستلم: [اسم المستلم]\nالجوال: [جوال المستلم]\nالموقع: [رابط الموقع]\nالعنوان الوطني: [العنوان الوطني]\nموعد التوصيل: [الموعد]', en: null }
 ];
