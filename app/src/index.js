@@ -7,6 +7,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { loadMenu, siteShape, priceLines, GIFT, DEL } from './menu.js';
 import { sendPush, vapidPublic, b64u } from './push.js';
+import { TEMPLATES, loadTemplates } from './templates.js';
 
 const DAY = 864e5;
 const SESSION_DAYS = 30;
@@ -243,6 +244,22 @@ async function saveSettings(req, env, user) {
   return json({ ok: true });
 }
 
+async function saveTemplate(req, env, user) {
+  const b = await req.json().catch(() => ({}));
+  const t = TEMPLATES.find(x => x.key === b.key); if (!t) return fail('bad_request');
+  const key = 'tpl:' + t.key;
+  const cur = await env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(key).first();
+  if (b.reset) { if (cur) { await env.DB.prepare('DELETE FROM settings WHERE key = ?').bind(key).run(); await log(env, user, 'template', t.key, { reset: true }); } return json({ ok: true }); }
+  const ar = str(b.ar, 1500), en = t.en == null ? null : str(b.en, 1500);
+  if (!ar || (t.en != null && !en)) return fail('empty');
+  const v = JSON.stringify(ar === t.ar && en === t.en ? null : { ar, en });
+  if (v === 'null') { if (cur) await env.DB.prepare('DELETE FROM settings WHERE key = ?').bind(key).run(); }
+  else if (!cur || cur.value !== v) await env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(key, v).run();
+  else return json({ ok: true, changed: false });
+  await log(env, user, 'template', t.key, {});
+  return json({ ok: true, changed: true });
+}
+
 // ---------- orders ----------
 async function listOrders(req, env) {
   const u = new URL(req.url), since = Number(u.searchParams.get('since')) || 0;
@@ -273,6 +290,11 @@ async function updateOrder(req, env, user, id) {
   return json({ ok: true });
 }
 
+// Map pin from the site ("lat,lng"), kept only if it is a real point.
+const normLoc = v => { const m = String(v || '').match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/); if (!m) return null; const a = +m[1], b = +m[2]; return Math.abs(a) <= 90 && Math.abs(b) <= 180 ? a.toFixed(6) + ',' + b.toFixed(6) : null; };
+// Saudi short national address: 4 letters + 4 digits (e.g. RRRD2929).
+const normNaddr = v => { const x = String(v || '').toUpperCase().replace(/[\s-]/g, ''); return /^[A-Z]{4}\d{4}$/.test(x) ? x : null; };
+
 // Saves an order sent from the customer site. Prices are worked out again here from the menu.
 export async function saveOrder(env, p, ipHash) {
   if (!p || typeof p !== 'object') return { error: 'bad_request' };
@@ -292,7 +314,8 @@ export async function saveOrder(env, p, ipHash) {
   const total = lines.reduce((a, l) => a + l.sum, 0) + (gift ? GIFT : 0) + (method === 'delivery' ? DEL : 0);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(p.day || '') ? p.day : null;
   const vals = {
-    lang, name, phone, method, address: method === 'delivery' ? str(p.address, 300) : null, day, time: str(p.time, 30) || null,
+    lang, name, phone, method, address: method === 'delivery' ? str(p.address, 300) || null : null, loc: method === 'delivery' ? normLoc(p.loc) : null,
+    naddr: method === 'delivery' ? normNaddr(p.naddr) : null, day, time: str(p.time, 30) || null,
     tray: p.tray ? 1 : 0, gift, send_for: sendFor, rcp_name: sendFor ? str(p.rcpName, 80) || null : null, rcp_phone: sendFor ? normPhone(str(p.rcpPhone, 30)) || null : null,
     gift_msg: gift ? str(p.giftMsg, 200) || null : null, note: str(p.note, 600) || null, total, client_total: int(p.total, 0, 1e7)
   };
@@ -346,6 +369,8 @@ async function api(req, env, ctx, path) {
   if (path === '/api/store' && m === 'GET') return getStore(env);
   if (path === '/api/store/order' && m === 'PUT') return moveItems(req, env, user);
   if (path === '/api/settings' && m === 'PUT') return saveSettings(req, env, user);
+  if (path === '/api/templates' && m === 'GET') return json({ templates: await loadTemplates(env.DB) });
+  if (path === '/api/templates' && m === 'PUT') return saveTemplate(req, env, user);
   let r;
   if ((r = path.match(/^\/api\/items\/([a-z0-9-]+)$/)) && m === 'PUT') return saveItem(req, env, user, r[1]);
   if ((r = path.match(/^\/api\/items\/([a-z0-9-]+)\/photos$/)) && m === 'POST') return uploadPhoto(req, env, user, r[1]);

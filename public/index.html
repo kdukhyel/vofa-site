@@ -412,6 +412,29 @@ body.has-bar{padding-bottom:76px}
 .times label{display:block}
 .where{margin:-6px 0 14px;font-size:15px;color:var(--olive)}
 .where[hidden],.fld[hidden]{display:none}
+.fld .lbl{font-size:15px}
+.fld .sub{font-size:14.5px;margin-top:6px}
+#naddr{text-transform:uppercase;font-family:Regina,Arsenica,serif;letter-spacing:.06em}
+#naddr::placeholder{letter-spacing:.06em;opacity:.5}
+.pinbtn{width:100%}
+.pinbtn[hidden],.pinok[hidden]{display:none}
+.pinok{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0;padding:12px 14px;border-radius:12px;border:1.5px solid var(--olive);color:var(--brown);font-size:15.5px}
+.pinok svg{width:20px;height:20px;color:var(--olive);flex:none}
+.pinok span{flex:1}
+.pinok a,.lnk{color:var(--olive);text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:4px 0;font:inherit;font-size:15px;cursor:pointer;min-height:32px}
+.mapv{position:fixed;inset:0;z-index:11;background:var(--cream);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.mapv[hidden]{display:none}
+.mapv header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,14px);border-bottom:1px solid var(--line)}
+.mapv h3{margin:0;font-size:20px;font-weight:400}
+.mapw{position:relative;min-height:0;overflow:hidden}
+#map{position:absolute;inset:0;background:#efe7d6}
+.mapv .pin{position:absolute;left:50%;top:50%;width:40px;height:52px;margin:-51px 0 0 -20px;z-index:500;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(51,33,26,.35))}
+.maphint{position:absolute;top:12px;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 24px);z-index:600;background:var(--brown);color:var(--cream);padding:8px 16px;border-radius:18px;font-size:14.5px;line-height:1.5;text-align:center;pointer-events:none}
+.maphint:empty{display:none}
+.mapbar{display:flex;gap:10px;padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.mapbar .btn{flex:1;padding-inline:12px}
+.mapv .leaflet-container{font:inherit}
+.mapv .leaflet-control-attribution{font-size:11px;background:rgba(255,245,225,.85)}
 .where a{color:var(--brown);font-weight:400}
 .btn-out{border:1.5px solid var(--brown);color:var(--brown);background:transparent}
 .giftbox{border:1.5px dashed var(--line);border-radius:16px;padding:14px;margin:-4px 0 14px;display:grid;gap:10px}
@@ -497,6 +520,11 @@ body.has-bar{padding-bottom:76px}
 .done pre{margin:4px 0;text-align:start;unicode-bidi:plaintext;white-space:pre-wrap;font:15px/1.7 Arsenica,Regina,Tahoma,sans-serif;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;max-height:34svh;overflow:auto}
 .done .btn{width:100%}
 </style>
+<div class="mapv" id="mapv" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+  <header><h3 id="mapTitle" data-en="Pin your location">حدد موقعك</h3><button type="button" class="x" id="mapClose" data-en="Back">العودة</button></header>
+  <div class="mapw"><div id="map" dir="ltr"></div><svg class="pin" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 50.5S3.5 31 3.5 19a16.5 16.5 0 0 1 33 0c0 12-16.5 31.5-16.5 31.5z" fill="#33211A" stroke="#FFF5E1" stroke-width="2"/><circle cx="20" cy="19" r="6.5" fill="#FFE1A6"/></svg><p class="maphint" id="mapHint" role="status"></p></div>
+  <div class="mapbar"><button type="button" class="btn btn-out" id="mapMe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12z"/><circle cx="12" cy="9" r="2.6"/></svg><span data-en="My location">موقعي الحالي</span></button><button type="button" class="btn btn-wa" id="mapOk"><span data-en="Confirm location">اعتمد الموقع</span></button></div>
+</div>
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-labelledby="lbTitle">
   <header><h3 class="ar" id="lbTitle"></h3><button type="button" class="x" id="lbClose" data-en="Back">العودة</button></header>
   <div class="track" id="track"></div>
@@ -532,8 +560,11 @@ body.has-bar{padding-bottom:76px}
     </fieldset>
     <p class="where" id="pickupInfo"><span data-en="Pickup from Al Malqa, Riyadh">الاستلام من حي الملقا، الرياض</span> · <a href="https://www.google.com/maps?q=24.8096608,46.6127744" data-en="View on map">الموقع على الخريطة</a></p>
     <div class="fld" id="addrBox" hidden>
-      <label for="addr" id="addrLbl">عنوان التوصيل (داخل الرياض)</label>
-      <textarea id="addr" rows="2" dir="auto" placeholder="الحي، الشارع، أو رابط الموقع" data-en-ph="District, street, or a location link"></textarea>
+      <span class="lbl" id="addrLbl">عنوان التوصيل (داخل الرياض)</span>
+      <button type="button" class="btn btn-out pinbtn" id="pinBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12z"/><circle cx="12" cy="9" r="2.6"/></svg><span data-en="Pin your location on the map">حدد موقعك على الخريطة</span></button>
+      <p class="pinok" id="pinOk" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span data-en="Location pinned">تم تحديد الموقع</span><a id="pinView" href="#" target="_blank" rel="noopener" data-en="View">عرض</a><button type="button" class="lnk" id="pinChange" data-en="Change">تغيير</button></p>
+      <label for="naddr" class="sub" data-en="Or type your short national address">أو اكتب العنوان الوطني المختصر</label>
+      <input id="naddr" dir="ltr" maxlength="9" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD1234">
     </div>
     <div class="fld">
       <label for="pickDate" id="dateLbl">يوم الاستلام</label>
@@ -641,6 +672,11 @@ body.has-bar{padding-bottom:76px}
   if (lang !== 'en') lang = 'ar';
   const EN = () => lang === 'en';
   const tr = (a, e) => EN() ? e : a;
+  // delivery location (see the map code further down)
+  let pinLoc = '', lmap = null, leafletP = null;
+  const NADDR = /^[A-Z]{4}\d{4}$/;
+  const nad = () => $('naddr').value.toUpperCase().replace(/[\s-]/g, '');
+  const mapLink = l => 'https://www.google.com/maps?q=' + l;
   const cur = n => tr(n + ' ر.س', n + ' SAR');
   const nm = it => tr(it.ar, it.ne);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -681,7 +717,7 @@ body.has-bar{padding-bottom:76px}
   const lastOrder = () => { try { const o = JSON.parse(localStorage.getItem('vofa-last') || 'null'); return o && o.cart && Object.keys(o.cart).some(k => { const [i, z] = pk(k); return items[i] && items[i].sizes[z]; }) ? o : null; } catch (e) { return null; } };
   let cust = {};
   try { cust = JSON.parse(localStorage.getItem('vofa-cust') || '{}') || {}; } catch (e) { cust = {}; }
-  const saveCust = () => { try { localStorage.setItem('vofa-cust', JSON.stringify({ name: $('custName').value, phone: $('custPhone').value, addr: $('addr').value })); } catch (e) {} };
+  const saveCust = () => { try { localStorage.setItem('vofa-cust', JSON.stringify({ name: $('custName').value, phone: $('custPhone').value, loc: pinLoc, naddr: $('naddr').value.trim() })); } catch (e) {} };
   let toastT = 0;
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
   const lineName = (it, z) => nm(it) + (z.l ? ' (' + tr(z.l, z.le) + ')' : '');
@@ -798,7 +834,7 @@ body.has-bar{padding-bottom:76px}
     if (!lines().length) return tr('السلة فارغة.', 'Your basket is empty.');
     if (!$('custName').value.trim()) return tr('اكتب اسمك.', 'Please enter your name.');
     if (!/^05\d{8}$/.test(normPhone($('custPhone').value))) return tr('اكتب رقم جوالك بهذا الشكل: 05xxxxxxxx', 'Please write your mobile number like this: 05xxxxxxxx');
-    if (ful() === 'delivery' && !$('addr').value.trim()) return tr('اكتب عنوان التوصيل.', 'Please enter the delivery address.');
+    if (ful() === 'delivery') { const na = nad(); if (na && !NADDR.test(na)) return tr('اكتب العنوان الوطني المختصر بهذا الشكل: ABCD1234', 'Please write the short national address like this: ABCD1234'); if (!pinLoc && !na) return tr('حدد موقعك على الخريطة أو اكتب العنوان الوطني المختصر.', 'Please pin your location on the map or type your short national address.'); }
     if (!date.value) return tr('اختر اليوم.', 'Please choose a day.');
     if (!tod()) return tr('اختر الوقت.', 'Please choose a time.');
     if (date.value < today()) return tr('هذا اليوم فات، اختر اليوم أو يوماً بعده.', 'That day has passed. Please choose today or a later day.');
@@ -824,7 +860,8 @@ body.has-bar{padding-bottom:76px}
     const n = $('custName').value.trim(); if (n) out.push((A ? 'الاسم: ' : 'Name: ') + n);
     const ph = normPhone($('custPhone').value.trim()); if (ph) out.push((A ? 'الجوال: ' : 'Mobile: ') + '\u2066' + ph + '\u2069');
     out.push(dl ? (A ? 'الطريقة: توصيل' : 'Method: delivery') : (A ? 'الطريقة: استلام من حي الملقا' : 'Method: pickup from Al Malqa'));
-    if (dl && $('addr').value.trim()) out.push((A ? 'العنوان: ' : 'Address: ') + $('addr').value.trim());
+    if (dl && pinLoc) out.push((A ? 'الموقع: ' : 'Location: ') + mapLink(pinLoc));
+    if (dl && NADDR.test(nad())) out.push((A ? 'العنوان الوطني: \u2066' + nad() + '\u2069' : 'National address: ' + nad()));
     if (date.value) out.push((A ? 'اليوم: ' : 'Day: ') + fmtDate(date.value));
     if (tod()) out.push((A ? 'الوقت: ' : 'Time: ') + tod());
     if ($('trayOpt').checked) out.push(A ? 'خدمة تعبئة الصواني: نعم' : 'Tray filling service: yes');
@@ -848,10 +885,10 @@ body.has-bar{padding-bottom:76px}
     $('addrBox').hidden = !dl; $('pickupInfo').hidden = dl;
     if (!dl) $('sendFor').checked = false;
     fulLabels();
-    $('err').textContent = ''; drawAll(); if (dl) $('addr').focus();
+    $('err').textContent = ''; drawAll();
   }));
   document.querySelectorAll('input[name=tod]').forEach(r => r.addEventListener('change', buildLink));
-  ['custName', 'custPhone', 'addr'].forEach(id => $(id).addEventListener('input', () => { $('err').textContent = ''; buildLink(); }));
+  ['custName', 'custPhone', 'naddr'].forEach(id => $(id).addEventListener('input', () => { $('err').textContent = ''; buildLink(); }));
   $('sendFor').addEventListener('change', () => { if ($('sendFor').checked && ful() !== 'delivery') { const d = document.querySelector('input[name=ful][value=delivery]'); d.checked = true; d.dispatchEvent(new Event('change')); } fulLabels(); drawAll(); if ($('sendFor').checked) $('rcpName').focus(); });
   $('giftOpt').addEventListener('change', () => { $('giftBox').hidden = !giftOn(); fulLabels(); drawAll(); if (giftOn() && MSG_ON) $('giftMsg').focus(); });
   ['rcpName', 'rcpPhone'].forEach(id => $(id).addEventListener('input', () => { $('err').textContent = ''; buildLink(); }));
@@ -897,10 +934,50 @@ body.has-bar{padding-bottom:76px}
   $('flipCard').addEventListener('click', () => { const b = $('gcard').querySelector('.fback'), f = $('gcard').querySelector('.ffront'); const toFront = !b.hidden; b.hidden = toFront; f.hidden = !toFront; $('flipCard').textContent = toFront ? tr('وجه الإهداء', 'Message side') : tr('اقلب البطاقة', 'Flip the card'); });
   $('closePrev').addEventListener('click', closePrev);
   $('prev').addEventListener('click', e => { if (e.target.id === 'prev') closePrev(); });
+  // ---- delivery location: a pin on the map (OpenStreetMap, loaded only when opened) or the short national address
+  const mapHint = t => { $('mapHint').textContent = t; };
+  function showPin() { $('pinBtn').hidden = !!pinLoc; $('pinOk').hidden = !pinLoc; if (pinLoc) $('pinView').href = mapLink(pinLoc); }
+  function loadLeaflet() {
+    if (window.L) return Promise.resolve();
+    if (!leafletP) leafletP = new Promise((res, rej) => {
+      const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '/vendor/leaflet/leaflet.css'; document.head.appendChild(c);
+      const sc = document.createElement('script'); sc.src = '/vendor/leaflet/leaflet.js'; sc.onload = res; sc.onerror = () => { leafletP = null; rej(); }; document.head.appendChild(sc);
+    });
+    return leafletP;
+  }
+  async function openMap() {
+    $('mapv').hidden = false; $('mapClose').focus();
+    mapHint(tr('حرّك الخريطة حتى يكون الدبوس على موقعك', 'Move the map until the pin is on your place'));
+    try { await loadLeaflet(); } catch (e) { mapHint(tr('تعذّر تحميل الخريطة. اكتب العنوان الوطني المختصر بدلاً منها.', 'The map could not load. Please type your short national address instead.')); return; }
+    const at = pinLoc ? pinLoc.split(',').map(Number) : null;
+    if (!lmap) {
+      lmap = L.map('map', { zoomControl: false }).setView(at || [24.7136, 46.6753], at ? 17 : 11);
+      lmap.attributionControl.setPrefix(false);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(lmap);
+    } else if (at) lmap.setView(at, 17);
+    setTimeout(() => lmap.invalidateSize(), 60);
+  }
+  function closeMap() { $('mapv').hidden = true; (pinLoc ? $('pinChange') : $('pinBtn')).focus(); }
+  $('pinBtn').addEventListener('click', openMap);
+  $('pinChange').addEventListener('click', openMap);
+  $('mapClose').addEventListener('click', closeMap);
+  $('mapMe').addEventListener('click', () => {
+    const fail = () => mapHint(tr('ما قدرنا نعرف موقعك. حرّك الخريطة إليه.', 'We couldn\u2019t find your location. Please move the map to it.'));
+    if (!navigator.geolocation) return fail();
+    mapHint(tr('جارٍ تحديد موقعك…', 'Finding your location…'));
+    navigator.geolocation.getCurrentPosition(p => { if (lmap) lmap.setView([p.coords.latitude, p.coords.longitude], 17); mapHint(tr('تأكد أن الدبوس على موقعك، ثم اعتمد.', 'Check the pin is on your place, then confirm.')); }, fail, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  });
+  $('mapOk').addEventListener('click', () => {
+    if (!lmap) return;
+    if (lmap.getZoom() < 15) { lmap.setView(lmap.getCenter(), 16); return mapHint(tr('قرّب الخريطة وتأكد أن الدبوس على موقعك بالضبط، ثم اعتمد.', 'Zoom in and check the pin is exactly on your place, then confirm.')); }
+    const c = lmap.getCenter(); pinLoc = c.lat.toFixed(6) + ',' + c.lng.toFixed(6);
+    showPin(); saveCust(); $('err').textContent = ''; buildLink(); closeMap();
+  });
+
   function keepOrder() { // copy for the team app; never blocks or changes the WhatsApp step
     try {
       const L = lines(), dl = ful() === 'delivery';
-      const body = JSON.stringify({ ref, lang, name: $('custName').value.trim(), phone: normPhone($('custPhone').value.trim()), method: dl ? 'delivery' : 'pickup', address: dl ? $('addr').value.trim() : '',
+      const body = JSON.stringify({ ref, lang, name: $('custName').value.trim(), phone: normPhone($('custPhone').value.trim()), method: dl ? 'delivery' : 'pickup', loc: dl ? pinLoc : '', naddr: dl && NADDR.test(nad()) ? nad() : '',
         day: date.value, time: tod() || '', tray: $('trayOpt').checked, gift: giftOn(), sendFor: sendFor(), rcpName: $('rcpName').value.trim(), rcpPhone: $('rcpPhone').value.trim(),
         giftMsg: giftOn() && MSG_ON ? $('giftMsg').value.trim() : '', note: $('note').value.trim(),
         total: L.reduce((a, l) => a + l.sum, 0) + (giftOn() ? GIFT : 0) + (dl ? DEL : 0), lines: L.map(l => ({ item: l.it.id, size: l.z.id, qty: l.q })) });
@@ -908,7 +985,7 @@ body.has-bar{padding-bottom:76px}
       fetch('/api/order', { method: 'POST', body, headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(() => {});
     } catch (e) {}
   }
-  $('sendWa').addEventListener('click', e => { const p = problem(); if (!p) { saveCust(); keepOrder(); try { localStorage.setItem('vofa-last', JSON.stringify({ cart })); } catch (e) {} setTimeout(() => showDone(true), 300); return; } if (p) { e.preventDefault(); $('err').textContent = p; const f = !$('custName').value.trim() ? $('custName') : !/^05\d{8}$/.test(normPhone($('custPhone').value)) ? $('custPhone') : (ful() === 'delivery' && !$('addr').value.trim()) ? $('addr') : !date.value ? date : !tod() ? document.querySelector('input[name=tod]') : (sendFor() && $('rcpPhone').value.trim()) ? $('rcpPhone') : null; if (f) { f.focus(); f.scrollIntoView({ behavior: SB(), block: 'center' }); } } });
+  $('sendWa').addEventListener('click', e => { const p = problem(); if (!p) { saveCust(); keepOrder(); try { localStorage.setItem('vofa-last', JSON.stringify({ cart })); } catch (e) {} setTimeout(() => showDone(true), 300); return; } if (p) { e.preventDefault(); $('err').textContent = p; const f = !$('custName').value.trim() ? $('custName') : !/^05\d{8}$/.test(normPhone($('custPhone').value)) ? $('custPhone') : (ful() === 'delivery' && ((nad() && !NADDR.test(nad())) || (!pinLoc && !nad()))) ? (nad() ? $('naddr') : $('pinBtn')) : !date.value ? date : !tod() ? document.querySelector('input[name=tod]') : (sendFor() && $('rcpPhone').value.trim()) ? $('rcpPhone') : null; if (f) { f.focus(); f.scrollIntoView({ behavior: SB(), block: 'center' }); } } });
 
   let lastFocus = null;
   function openSheet() { fixDate(); lastFocus = document.activeElement; showDone(false); $('sheet').hidden = false; $('closeSheet').focus(); }
@@ -916,7 +993,7 @@ body.has-bar{padding-bottom:76px}
   $('openSheet').addEventListener('click', openSheet);
   $('closeSheet').addEventListener('click', closeSheet);
   $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
-  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('lb').hidden) closeLb(); else if (!$('prev').hidden) closePrev(); else closeSheet(); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('mapv').hidden) closeMap(); else if (!$('lb').hidden) closeLb(); else if (!$('prev').hidden) closePrev(); else closeSheet(); });
 
   // gallery
   let lbItem = -1, lbLast = null, lbSrcs = [], lbTitle = () => '';
@@ -960,8 +1037,10 @@ body.has-bar{padding-bottom:76px}
   // remembered details
   if (cust.name) $('custName').value = cust.name;
   if (cust.phone) $('custPhone').value = cust.phone;
-  if (cust.addr) $('addr').value = cust.addr;
-  ['custName', 'custPhone', 'addr'].forEach(id => $(id).addEventListener('change', saveCust));
+  if (cust.loc && /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(cust.loc)) pinLoc = cust.loc;
+  if (cust.naddr) $('naddr').value = cust.naddr;
+  showPin();
+  ['custName', 'custPhone', 'naddr'].forEach(id => $(id).addEventListener('change', saveCust));
 
   // after sending
   function showDone(show) { $('orderForm').hidden = show; $('done').hidden = !show; if (show) { $('doneMsg').textContent = decodeURIComponent($('sendWa').href.split('text=')[1] || '').replace(/\*/g, ''); $('reopenWa').href = $('sendWa').href; $('done').querySelector('h3').focus?.(); } }

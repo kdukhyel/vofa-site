@@ -1,0 +1,32 @@
+// Ready-made WhatsApp messages the team opens from an order (wording approved by Khalid, 14 Dec 2026).
+// The team can edit them in the app («الحساب» → «رسائل العملاء»); saved copies live in settings as tpl:<key>.
+// Words in [brackets] are filled in from the order; a line whose bracket word has no value is left out.
+export const TEMPLATES = [
+  { key: 'pickup_new', method: 'pickup', status: 'new', label: 'استلام: تم استلام الطلب وهو قيد التحضير',
+    ar: 'أهلاً [الاسم]،\nوصلنا طلبكم رقم [رقم الطلب]، وهو الآن قيد التحضير.\nموعد الاستلام: [الموعد]\nشكراً لثقتكم بـ ڤوفا.',
+    en: 'Hello [name],\nWe have received your order no. [order], and it is now being prepared.\nPickup time: [time]\nThank you for trusting Vofa.' },
+  { key: 'pickup_ready', method: 'pickup', status: 'ready', label: 'استلام: الطلب جاهز وبانتظار المندوب',
+    ar: 'أهلاً [الاسم]،\nطلبكم رقم [رقم الطلب] جاهز، وبانتظار المندوب.\nموقع الاستلام: [موقع الاستلام]',
+    en: 'Hello [name],\nYour order no. [order] is ready and waiting for your driver.\nPickup location: [pickup location]' },
+  { key: 'pickup_picked', method: 'pickup', status: 'picked_up', label: 'استلام: تم تسليمه للمندوب',
+    ar: 'أهلاً [الاسم]،\nتم تسليم طلبكم رقم [رقم الطلب] للمندوب.\nتشرفنا بخدمتكم، ونتمنى أن ينال إعجابكم.\nشكراً لثقتكم بـ ڤوفا.',
+    en: 'Hello [name],\nYour order no. [order] has been handed to your driver.\nIt was our honour to serve you, and we hope you enjoy it.\nThank you for trusting Vofa.' },
+  { key: 'delivery_new', method: 'delivery', status: 'new', label: 'توصيل: تم استلام الطلب وهو قيد التحضير',
+    ar: 'أهلاً [الاسم]،\nوصلنا طلبكم رقم [رقم الطلب]، وهو الآن قيد التحضير.\nموعد التوصيل: [الموعد]\nشكراً لثقتكم بـ ڤوفا.',
+    en: 'Hello [name],\nWe have received your order no. [order], and it is now being prepared.\nDelivery time: [time]\nThank you for trusting Vofa.' },
+  { key: 'delivery_picked', method: 'delivery', status: 'picked_up', label: 'توصيل: مع المندوب في الطريق',
+    ar: 'أهلاً [الاسم]،\nطلبكم رقم [رقم الطلب] مع المندوب، وهو الآن في الطريق إليكم.',
+    en: 'Hello [name],\nYour order no. [order] is with our driver and on its way to you.' },
+  { key: 'delivery_done', method: 'delivery', status: 'delivered', label: 'توصيل: تم التوصيل',
+    ar: 'أهلاً [الاسم]،\nتم توصيل طلبكم رقم [رقم الطلب].\nتشرفنا بخدمتكم، ونتمنى أن ينال إعجابكم.\nشكراً لثقتكم بـ ڤوفا.',
+    en: 'Hello [name],\nYour order no. [order] has been delivered.\nIt was our honour to serve you, and we hope you enjoy it.\nThank you for trusting Vofa.' },
+  { key: 'driver', method: 'delivery', status: null, label: 'معلومات التوصيل للمندوب (نسخ)',
+    ar: 'طلب ڤوفا رقم [رقم الطلب]\nالمستلم: [اسم المستلم]\nالجوال: [جوال المستلم]\nالموقع: [رابط الموقع]\nالعنوان الوطني: [العنوان الوطني]\nموعد التوصيل: [الموعد]', en: null }
+];
+
+export async function loadTemplates(db) {
+  const rows = (await db.prepare("SELECT key, value FROM settings WHERE key LIKE 'tpl:%'").all()).results;
+  const saved = Object.fromEntries(rows.map(r => { try { return [r.key.slice(4), JSON.parse(r.value)]; } catch (e) { return [r.key.slice(4), {}]; } }));
+  return TEMPLATES.map(t => ({ ...t, ar: (saved[t.key] && saved[t.key].ar) || t.ar, en: t.en == null ? null : (saved[t.key] && saved[t.key].en) || t.en,
+    edited: !!saved[t.key], def_ar: t.ar, def_en: t.en }));
+}

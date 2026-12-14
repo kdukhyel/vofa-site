@@ -37,6 +37,7 @@ a{color:inherit}
 .btn.olive:hover{background:#5a5a30}
 .btn.gold{background:var(--gold);color:var(--brown)}
 .btn.line{background:transparent;color:var(--brown);border-color:var(--brown)}
+.btn.tplb{white-space:normal;text-align:center;line-height:1.4}
 .btn.ghost{background:transparent;color:var(--brown);border-color:var(--line)}
 .btn.small{min-height:40px;padding:4px 14px;font-size:15px}
 .btn.wide{width:100%}
@@ -353,7 +354,7 @@ async function start(afterCode) {
   try { me = await api('/api/me'); } catch (e) { if (e.message !== 'signed_out') { $('login').hidden = false; lgErr(errText(e)); } return; }
   $('login').hidden = true; $('app').hidden = false;
   show(location.hash.startsWith('#s') ? 'vStore' : location.hash === '#me' ? 'vMe' : 'vOrders');
-  loadOrders(); loadStore(); startPoll(); registerSW();
+  loadOrders(); loadStore(); loadTpls(); startPoll(); registerSW();
   if (afterCode && !me.passkeys && hasPK()) offerFaceId();
 }
 function show(v) {
@@ -449,6 +450,8 @@ function openOrder(id) {
 function fillOrder(s, o) {
   const si = STAT.findIndex(x => x[0] === o.status), dl = o.method === 'delivery';
   const rows = [['الاسم', esc(o.name)], ['الجوال', o.phone ? `<span class="ltr">${esc(o.phone)}</span>` : '—'], ['الطريقة', dl ? 'توصيل' : 'استلام من حي الملقا']];
+  if (dl && o.loc) rows.push(['الموقع', `<a href="${esc(mapUrl(o.loc))}" target="_blank" rel="noopener">افتح الموقع في الخريطة</a>`]);
+  if (dl && o.naddr) rows.push(['العنوان الوطني', `<span class="ltr">${esc(o.naddr)}</span>`]);
   if (dl && o.address) rows.push(['العنوان', esc(o.address)]);
   rows.push(['اليوم', esc(dayName(o.day))], ['الوقت', esc(o.time || '—')]);
   if (o.tray) rows.push(['تعبئة الصواني', 'نعم (السعر يُتفق عليه)']);
@@ -467,6 +470,7 @@ function fillOrder(s, o) {
     <h3 class="sec">التفاصيل</h3>
     <div class="card"><dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
       ${o.phone ? `<div class="acts" style="margin-top:14px"><a class="btn olive small" href="${waLink(o.phone)}" target="_blank" rel="noopener">واتساب العميل</a><a class="btn line small" href="tel:${esc(o.phone)}">اتصال</a></div>` : ''}</div>
+    ${!o.deleted && o.phone ? msgSection(o) : ''}
     ${o.deleted ? `<div class="acts" style="margin-top:22px"><button type="button" class="btn olive" data-act="restore">استرجاع الطلب</button></div>` : `
     <h3 class="sec">الحالة</h3>
     <div class="steps">${STAT.map(([k, l], i) => `<button type="button" data-st="${k}" class="${i < si ? 'done' : i === si ? 'cur' : ''}" aria-pressed="${i === si}"><span class="b">${i < si ? '✓' : i + 1}</span>${l}</button>`).join('')}</div>
@@ -476,7 +480,10 @@ function fillOrder(s, o) {
   if (!s.wired) { s.wired = true; s.addEventListener('click', e => orderAct(s, e)); s.addEventListener('change', e => { if (e.target.dataset.act === 'paid') setOrder(+s.dataset.order, { paid: e.target.checked }); }); }
 }
 async function orderAct(s, e) {
-  const id = +s.dataset.order, b = e.target.closest('[data-st],[data-act]'); if (!b || b.type === 'checkbox') return;
+  const id = +s.dataset.order, mb = e.target.closest('[data-msg]');
+  if (mb) { const o = orders.get(id); if (mb.dataset.msg.endsWith('_new') && o && o.status === 'new') setTimeout(() => setOrder(id, { status: 'preparing' }), 400); return; }
+  const b = e.target.closest('[data-st],[data-act]'); if (!b || b.type === 'checkbox') return;
+  if (b.dataset.act === 'driver') return copyText(fillTpl(tplOf('driver').ar, orders.get(id), 'ar'), 'نُسخت معلومات التوصيل. الصقها في محادثة المندوب.');
   if (b.dataset.st) return setOrder(id, { status: b.dataset.st });
   const a = b.dataset.act;
   if (a === 'confirm') return setOrder(id, { confirmed: true });
@@ -490,6 +497,68 @@ async function setOrder(id, ch) {
   renderOrders(); const sh = $('sheets').querySelector(`.sheet[data-order="${id}"]`); if (sh) fillOrder(sh, o);
   try { await api('/api/orders/' + id, { method: 'PUT', body: ch }); if (ch.status) toast('الحالة: ' + stName(ch.status)); else if ('paid' in ch) toast(ch.paid ? 'سُجّل الطلب مدفوعاً' : 'سُجّل الطلب غير مدفوع'); else if (ch.confirmed) toast('تم تأكيد الطلب'); }
   catch (e) { orders.set(id, old); renderOrders(); if (sh) fillOrder(sh, old); toast(errText(e)); }
+}
+
+// ---------- customer messages ----------
+let tpls = [];
+async function loadTpls() { try { tpls = (await api('/api/templates')).templates; const op = $('sheets').querySelector('.sheet[data-order]'); if (op) fillOrder(op, orders.get(+op.dataset.order)); if (!$('vMe').hidden && !$('sheets').children.length) renderMe(); } catch (e) {} }
+const tplOf = k => tpls.find(t => t.key === k);
+const PICKUP_MAP = 'https://www.google.com/maps?q=24.8096608,46.6127744';
+const mapUrl = loc => loc ? 'https://www.google.com/maps?q=' + loc : '';
+const AR_M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const AR_D = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const EN_M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const EN_D = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function slot(o, lang) {
+  let d = '';
+  if (o.day) { const [y, m, dd] = o.day.split('-').map(Number), w = new Date(y, m - 1, dd).getDay(); d = lang === 'en' ? `${EN_D[w]} ${dd} ${EN_M[m - 1]}` : `${AR_D[w]} ${dd} ${AR_M[m - 1]}`; }
+  let t = String(o.time || '').trim();
+  if (t) t = lang === 'en' ? t.replace(/\s*م$/, ' PM').replace(/\s*ص$/, ' AM') : t.replace(/\s*PM$/i, ' م').replace(/\s*AM$/i, ' ص');
+  return [d, t].filter(Boolean).join(lang === 'en' ? ', ' : '، ');
+}
+// Fills the [bracket] words from the order; a line whose word has no value is left out.
+function fillTpl(text, o, lang) {
+  const iso = v => v && lang !== 'en' ? '\u2066' + v + '\u2069' : v;
+  const rcp = o.send_for && o.rcp_name ? o.rcp_name : o.name, rph = o.send_for && o.rcp_phone ? o.rcp_phone : o.phone;
+  const V = { 'الاسم': o.name, name: o.name, 'رقم الطلب': iso(o.ref), order: o.ref, 'الموعد': slot(o, lang), time: slot(o, lang),
+    'موقع الاستلام': PICKUP_MAP, 'pickup location': PICKUP_MAP, 'رابط الموقع': mapUrl(o.loc), location: mapUrl(o.loc),
+    'العنوان الوطني': iso(o.naddr), 'national address': o.naddr, 'اسم المستلم': rcp, 'جوال المستلم': iso(rph), 'الجوال': iso(o.phone) };
+  return String(text || '').split('\n').map(line => { let gone = false; const out = line.replace(/\[([^\]]+)\]/g, (m, k) => { if (!(k in V)) return m; if (!V[k]) gone = true; return V[k] || ''; }); return gone ? null : out; })
+    .filter(l => l != null).join('\n');
+}
+const MSG_BTN = { pickup_new: 'تم استلام الطلب وقيد التحضير', delivery_new: 'تم استلام الطلب وقيد التحضير', pickup_ready: 'الطلب جاهز وبانتظار المندوب', pickup_picked: 'تم التسليم للمندوب', delivery_picked: 'الطلب في الطريق', delivery_done: 'تم التوصيل' };
+function msgSection(o) {
+  const L = tpls.filter(t => t.method === o.method && t.status); if (!L.length) return '';
+  const wa = t => waLink(o.phone) + '?text=' + encodeURIComponent(fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang));
+  return `<h3 class="sec">رسائل العميل</h3>
+    <div class="card list">${L.map(t => `<a class="btn ${t.status === o.status ? 'olive' : 'line'} wide" href="${esc(wa(t))}" target="_blank" rel="noopener" data-msg="${t.key}">${MSG_BTN[t.key] || esc(t.label)}</a>`).join('')}
+      ${o.method === 'delivery' && tplOf('driver') ? '<button type="button" class="btn ghost wide" data-act="driver">نسخ معلومات التوصيل للمندوب</button>' : ''}
+      <p class="hint">تفتح محادثة العميل والرسالة مكتوبة${o.lang === 'en' ? ' بالإنجليزي' : ''}، وأنت تضغط إرسال. رسالة «تم استلام الطلب» تحوّل الطلب إلى «قيد التحضير».</p></div>`;
+}
+async function copyText(t, done) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); try { document.execCommand('copy'); } catch (er) {} a.remove(); }
+  toast(done);
+}
+const TOK_AR = ['[الاسم]', '[رقم الطلب]', '[الموعد]', '[موقع الاستلام]', '[رابط الموقع]', '[العنوان الوطني]', '[اسم المستلم]', '[جوال المستلم]'];
+const TOK_EN = ['[name]', '[order]', '[time]', '[pickup location]', '[location]', '[national address]'];
+function editTpl(k) {
+  const t = tplOf(k); if (!t) return;
+  const s = openSheet('تعديل الرسالة', `
+    <p class="hint" style="margin-bottom:14px">${esc(t.label)}</p>
+    <div class="fld"><label for="tAr">النص العربي</label><textarea class="in" id="tAr" dir="rtl" rows="8"></textarea></div>
+    ${t.en != null ? '<div class="fld"><label for="tEn">النص الإنجليزي (للطلبات بالإنجليزي)</label><textarea class="in ltr" id="tEn" dir="ltr" rows="8"></textarea></div>' : ''}
+    <p class="hint">الكلمات بين القوسين تُكتب من الطلب تلقائياً، فلا تغيّر ما بين القوسين:<br><span>${TOK_AR.join(' ')}</span>${t.en != null ? `<br><span class="ltr" dir="ltr">${TOK_EN.join(' ')}</span>` : ''}<br>السطر الذي ليس له قيمة في الطلب لا يظهر.</p>
+    <div class="acts" style="margin-top:18px"><button type="button" class="btn olive" data-save>حفظ</button>${t.edited ? '<button type="button" class="btn ghost" data-reset>استرجاع النص المعتمد</button>' : ''}</div>`);
+  s.querySelector('#tAr').value = t.ar; if (t.en != null) s.querySelector('#tEn').value = t.en;
+  s.addEventListener('click', async e => {
+    const sv = e.target.closest('[data-save]'), rs = e.target.closest('[data-reset]'); if (!sv && !rs) return;
+    if (rs && !await ask('استرجاع النص المعتمد؟', 'يرجع نص هذه الرسالة كما اعتمدته أول مرة.', 'استرجاع')) return;
+    const body = rs ? { key: k, reset: true } : { key: k, ar: s.querySelector('#tAr').value.trim(), en: t.en != null ? s.querySelector('#tEn').value.trim() : null };
+    if (!rs && (!body.ar || (t.en != null && !body.en))) return toast('اكتب نص الرسالة.');
+    try { const r = await api('/api/templates', { method: 'PUT', body }); toast(rs ? 'رجع النص المعتمد' : r.changed === false ? 'ما فيه تغيير' : 'حُفظت الرسالة'); await loadTpls(); s.close(); renderMe(); }
+    catch (er) { toast(errText(er)); }
+  });
 }
 
 // ---------- store ----------
@@ -660,6 +729,7 @@ function logLine(r) {
   let what = LOGT[r.action] || r.action;
   if (r.action === 'item_edit') what = 'عدّل ' + (it ? it.name_ar : r.target) + ': ' + Object.keys(d).map(k => k.startsWith('price:') ? `السعر ${d[k][0]} ← ${d[k][1]}` : k.startsWith('tier:') ? `سعر ${k.slice(5)} كيلو ${d[k][0]} ← ${d[k][1]}` : FIELD[k] || k).join('، ');
   if (r.action === 'order') what = `الطلب ${r.target}: ` + Object.entries(d).map(([k, v]) => k === 'status' ? stName(v[1]) : k === 'paid' ? (v[1] ? 'مدفوع' : 'غير مدفوع') : k === 'confirmed' ? (v[1] ? 'تأكيد' : 'إلغاء التأكيد') : k === 'deleted' ? (v[1] ? 'حذف' : 'استرجاع') : k).join('، ');
+  if (r.action === 'template') { const t = tplOf(r.target); what = (d.reset ? 'استرجع النص المعتمد لرسالة: ' : 'عدّل رسالة: ') + (t ? t.label : r.target); }
   if (r.action === 'login') what = r.target === 'faceid' ? 'دخل بـ Face ID' : 'دخل برمز البريد';
   if (r.action === 'settings' && d.msg_on) what = d.msg_on[1] === '1' ? 'شغّل عبارة بطاقة الهدية' : 'أطفأ عبارة بطاقة الهدية';
   return `<li><span>${esc(r.user_name || '')} · ${esc(what)}</span><small>${esc(when(r.at))}</small></li>`;
@@ -675,6 +745,8 @@ function renderMe() {
     <h3 class="sec">التنبيهات</h3>
     <div class="card list">${!standalone() && /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? '<p class="hint">على الآيفون والآيباد: أضف التطبيق للشاشة الرئيسية أولاً (زر المشاركة ← «إضافة إلى الشاشة الرئيسية»)، ثم افتحه من هناك وفعّل التنبيهات.</p>' : ''}
       ${push ? `<button type="button" class="btn olive" id="mePush">${Notification.permission === 'granted' ? 'تجربة تنبيه' : 'تفعيل تنبيه الطلبات الجديدة'}</button>` : '<p class="hint">التنبيهات غير متاحة هنا بعد.</p>'}</div>
+    <h3 class="sec">رسائل العملاء</h3>
+    <div class="card list">${tpls.length ? tpls.map(t => `<button type="button" class="btn ${t.edited ? 'line' : 'ghost'} wide tplb" data-tpl="${t.key}">${esc(t.label)}</button>`).join('') + '<p class="hint">اضغط على الرسالة لتعديل نصها.</p>' : '<p class="hint">جارٍ التحميل…</p>'}</div>
     <h3 class="sec">الموقع</h3>
     <div class="card"><a class="btn line wide" href="${esc(SITE())}" target="_blank" rel="noopener">فتح موقع العملاء</a></div>
     <h3 class="sec">سجل التغييرات</h3>
@@ -686,6 +758,7 @@ function renderMe() {
 $('meBody').addEventListener('click', async e => {
   if (e.target.closest('#meFid')) { if (await addFaceId()) { me.passkeys++; renderMe(); } }
   if (e.target.closest('#mePush')) enablePush();
+  const tb = e.target.closest('[data-tpl]'); if (tb) editTpl(tb.dataset.tpl);
   if (e.target.closest('#meOut') && await ask('تسجيل الخروج؟', '', 'خروج')) { try { await api('/api/auth/logout', { method: 'POST' }); } catch (er) {} me = null; showLogin(); }
 });
 

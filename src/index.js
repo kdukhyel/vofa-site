@@ -26,7 +26,7 @@ function secure(res, path) {
   h.set('Strict-Transport-Security', 'max-age=31536000');
   h.set('X-Content-Type-Options', 'nosniff');
   h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)'); // the order form's «موقعي الحالي» button
   h.set('X-Frame-Options', 'SAMEORIGIN');
   if (/\.(woff2|otf|ttf|jpg|jpeg|webp|png|svg)$/i.test(path)) h.set('Cache-Control', 'public, max-age=2592000');
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
