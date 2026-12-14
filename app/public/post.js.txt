@@ -308,12 +308,10 @@ function buildEditor() {
     <div class="seg3" id="mTabs"><button type="button" data-m="post">صورة</button><button type="button" data-m="reel">فيديو</button><button type="button" data-m="story">ستوري</button></div>
     <div class="seg3" id="tplRow" hidden></div>
     <div class="seg3" id="tones"><button type="button" id="tB" data-undo>بني</button><button type="button" id="tC" data-undo>كريمي</button></div>
-    <label class="chk" id="specRow" style="margin:0 0 8px"><input type="checkbox" id="special"> منشور مميز، خارج ترتيب الألوان</label>
     <div class="stick">
       <div class="stage" id="stage" data-undo><canvas id="cv" width="1080" height="1350"></canvas><div class="phint" id="hint">اختر صورة</div><div class="porig" id="orig" hidden>الأصل</div></div>
       <div class="pbar" id="bar" hidden><i id="barI"></i></div>
       <div class="prow"><label class="btn olive" for="file" id="pickLbl">اختر صورة</label><input type="file" id="file" accept="image/*"><button type="button" class="btn ghost" id="reset" data-undo>توسيط</button><button type="button" class="btn ghost" id="undo">تراجع</button></div>
-      <button type="button" class="btn ghost wide" id="muteBtn" aria-pressed="true" style="margin-top:8px" hidden>تشغيل صوت المقطع</button>
     </div>
     <p class="hint pcenter" id="frameNote">اضغط مطوّلًا على الصورة عشان تشوف الأصل بدون تعديل.</p>
     <p class="hint pcenter" id="vidPickNote" hidden>لما تختار الفيديو من الصور، اضغط «الخيارات» واختر «الحالي» عشان ما ينضغط.</p>
@@ -343,13 +341,8 @@ function buildEditor() {
       <details class="grp" id="dVid" open><summary>تعديل الفيديو</summary>
         <div class="tl" id="tl" data-undo><div class="strip" id="strip"></div><div class="segs" id="segs"></div><div class="dim" id="dimL"></div><div class="dim" id="dimR"></div><div class="selb" id="selb" hidden></div><div class="hd" id="hS"></div><div class="hd" id="hE"></div><div class="sh" id="sA" hidden></div><div class="sh" id="sB" hidden></div><div class="phd" id="ph"></div></div>
         <div class="tlinfo"><span id="tIn"></span><span id="tLen"></span></div>
-        <p class="hint" id="tlHint">اسحب إصبعك على الشريط لتحديد جزء. اسحب الطرفين البنيين لقص البداية والنهاية.</p>
-        <div id="selTools" hidden>
-          <div class="tlinfo" style="direction:rtl"><span>الجزء المحدد</span><span id="selLen" class="num"></span></div>
-          <div class="spd"><button type="button" class="chip" data-undo data-sp="0.5">0.5×</button><button type="button" class="chip" data-undo data-sp="1">1×</button><button type="button" class="chip" data-undo data-sp="1.5">1.5×</button><button type="button" class="chip" data-undo data-sp="2">2×</button></div>
-          <div class="prow"><button type="button" class="btn ghost" id="cutSel" data-undo>حذف الجزء</button><button type="button" class="btn ghost" id="playSel">معاينة الجزء</button><button type="button" class="btn olive" id="doneSel">تم</button></div>
-        </div>
-        <div class="prow"><button type="button" class="btn ghost" id="edReset" data-undo>إلغاء التعديلات</button></div>
+        <p class="hint" id="tlHint">اسحب الطرفين البنيين لقص البداية والنهاية.</p>
+        <div class="prow"><button type="button" class="btn ghost" id="edReset" data-undo>إرجاع البداية والنهاية</button></div>
       </details>
       <details class="grp" id="dAud"><summary>الصوت</summary>
         <div class="ctl"><span>المقطع</span><input type="range" dir="ltr" id="volV" min="0" max="100" step="1" value="100" aria-label="صوت المقطع"></div>
@@ -499,8 +492,8 @@ function setMode(m) {
   $('file').accept = m === 'reel' ? 'video/*' : m === 'story' ? 'image/*,video/*' : 'image/*';
   $('pickLbl').textContent = R ? 'اختر الصورة' : m === 'reel' ? 'اختر فيديو' : m === 'story' ? 'اختر صورة أو فيديو' : 'اختر صورة';
   $('hint').textContent = hasMedia ? (isV() ? 'اسحب لتحريك الفيديو' : 'اسحب لتحريك الصورة') : $('pickLbl').textContent;
-  $('vidRow').hidden = !isV(); $('muteBtn').hidden = !isV(); $('dCov').hidden = m !== 'reel'; $('dCar').hidden = m !== 'post'; $('dCap').hidden = m === 'story' || R;
-  $('dStory').hidden = !(m === 'story' && stpl === 'basic'); $('tones').hidden = R; $('specRow').hidden = R || m === 'story'; renderTpl();
+  $('vidRow').hidden = !isV(); $('dCov').hidden = m !== 'reel'; $('dCar').hidden = m !== 'post'; $('dCap').hidden = m === 'story' || R;
+  $('dStory').hidden = !(m === 'story' && stpl === 'basic'); $('tones').hidden = R; renderTpl();
   $('vidPickNote').hidden = !(m === 'reel' || m === 'story');
   $('dRev').hidden = !R; setBlurMode(false); $('blurBtn').hidden = true; $('reset').hidden = R; $('undo').hidden = R;
   $('dAdj').hidden = R; $('frameNote').hidden = R || !hasMedia; $('gridBtn').hidden = m === 'story' || R;
@@ -559,11 +552,7 @@ function edDraw() {
   $('segs').innerHTML = ed.segs.map(g => `<div class="seg${g.cut ? ' cut' : g.sp > 1 ? ' fast' : g.sp < 1 ? ' slow' : ''}" style="left:${p(g.a)};width:${p(g.b - g.a)}">${g.cut ? '<span style="font-family:Arsenica,sans-serif">محذوف</span>' : g.sp !== 1 ? '<span>' + g.sp + '×</span>' : ''}</div>`).join('');
   $('dimL').style.left = '0'; $('dimL').style.width = p(ed.s); $('dimR').style.left = p(ed.e); $('dimR').style.right = '0';
   $('hS').style.left = p(ed.s); $('hE').style.left = p(ed.e);
-  const on = !!sel; ['selb', 'sA', 'sB', 'selTools'].forEach(id => $(id).hidden = !on); $('tlHint').hidden = on;
-  if (on) { $('selb').style.left = p(sel.a); $('selb').style.width = p(sel.b - sel.a); $('sA').style.left = p(sel.a); $('sB').style.left = p(sel.b);
-    const s = selState(); document.querySelectorAll('.spd .chip').forEach(c => c.classList.toggle('on', !s.cut && +c.dataset.sp === s.sp));
-    $('cutSel').textContent = s.cut ? 'إرجاع الجزء' : 'حذف الجزء';
-    $('selLen').textContent = fmt(sel.a) + ' – ' + fmt(sel.b); }
+  // trimming only: move the start and the end (Khalid, 14 Dec 2026); no part selection, speed or cut
   $('tIn').textContent = fmt(ed.s) + ' – ' + fmt(ed.e); $('tLen').textContent = fmt(outLen());
 }
 function nextPlayable(t) { for (const g of ed.segs) { if (g.cut || g.b <= t + 1e-3 || g.b <= ed.s) continue; if (g.a >= ed.e) break; return Math.max(t, g.a, ed.s); } return null; }
@@ -580,7 +569,8 @@ function ctrl() {
 function tAt(x) { const r = $('tl').getBoundingClientRect(); return Math.min(1, Math.max(0, (x - r.left) / r.width)) * (vid.duration || 0); }
 function tlMove(e) {
   if (!drag) return; const t = tAt(e.clientX), min = 0.3;
-  if (drag === 'pending') { if (Math.abs(e.clientX - down.x) > 8) drag = 'new'; else return; }
+  if (drag === 'pending') { if (Math.abs(e.clientX - down.x) > 8) drag = 'seek'; else return; }
+  if (drag === 'seek') { const v = Math.min(Math.max(t, ed.s), ed.e); vid.currentTime = v; $('ph').style.left = (100 * v / vid.duration) + '%'; return; }
   if (drag === 'new') sel = { a: Math.max(ed.s, Math.min(down.t, t)), b: Math.min(ed.e, Math.max(down.t, t)) };
   else if (drag === 's') ed.s = Math.min(t, ed.e - min); else if (drag === 'e') ed.e = Math.max(t, ed.s + min);
   else if (drag === 'a') sel.a = Math.max(ed.s, Math.min(t, sel.b - min)); else if (drag === 'b') sel.b = Math.min(ed.e, Math.max(t, sel.a + min));
@@ -589,23 +579,33 @@ function tlMove(e) {
 }
 let stripTok = 0;
 async function strip() {
+  // frames of the clip along the trim bar. iOS Safari loads nothing for a video that is off the page and never played,
+  // so the helper video sits in the page (invisible), plays muted for a moment, then seeks frame by frame.
   const tok = ++stripTok, el = $('strip'); el.style.backgroundImage = '';
+  const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+  v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+  document.body.appendChild(v);
+  const wait = (ev, ms) => new Promise(ok => { const f = () => { v.removeEventListener(ev, f); ok(true); }; v.addEventListener(ev, f); setTimeout(() => { v.removeEventListener(ev, f); ok(false); }, ms); });
   try {
-    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.src = vid.currentSrc || vid.src;
-    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; setTimeout(no, 8000); });
+    v.src = vid.currentSrc || vid.src;
+    const meta = wait('loadedmetadata', 8000);
+    try { await v.play(); v.pause(); } catch (e) {}
+    if (!v.duration && !await meta) throw new Error('meta');
+    if (v.readyState < 2) await wait('loadeddata', 4000);
     const n = 8, h = 64, cw = $('tl').clientWidth || 320;
     const big = document.createElement('canvas'); big.width = Math.round(cw * 2); big.height = h * 2; const bx = big.getContext('2d');
+    bx.fillStyle = '#33211A'; bx.fillRect(0, 0, big.width, big.height);
     for (let i = 0; i < n; i++) {
       if (tok !== stripTok) return;
-      v.currentTime = Math.min(v.duration - 0.05, (i + 0.5) * v.duration / n);
-      await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 1500); });
+      const sk = wait('seeked', 2000); v.currentTime = Math.min(v.duration - 0.05, (i + 0.5) * v.duration / n); await sk;
+      if (v.requestVideoFrameCallback) await new Promise(ok => { v.requestVideoFrameCallback(() => ok()); setTimeout(ok, 250); });
       const sc = Math.max(big.width / n / v.videoWidth, big.height / v.videoHeight), dw = v.videoWidth * sc, dh = v.videoHeight * sc;
       bx.save(); bx.beginPath(); bx.rect(i * big.width / n, 0, big.width / n, big.height); bx.clip();
       bx.drawImage(v, i * big.width / n + (big.width / n - dw) / 2, (big.height - dh) / 2, dw, dh); bx.restore();
+      if (tok === stripTok) el.style.backgroundImage = `url(${big.toDataURL('image/jpeg', .7)})`; // frames show as they come
     }
-    if (tok === stripTok) el.style.backgroundImage = `url(${big.toDataURL('image/jpeg', .7)})`;
-    v.removeAttribute('src'); v.load();
   } catch (e) {}
+  finally { v.removeAttribute('src'); v.load(); v.remove(); }
 }
 
 // ---------- undo ----------
@@ -628,11 +628,8 @@ function graph() {
 }
 function setVol() {
   if (gV) gV.gain.value = +$('volV').value / 100; if (gA) gA.gain.value = +$('volA').value / 100;
-  const m = +$('volV').value === 0, b = $('muteBtn'); b.textContent = m ? 'تشغيل صوت المقطع' : 'كتم صوت المقطع'; b.setAttribute('aria-pressed', m);
 }
-// one tap mutes the clip's own sound (muted by default, Khalid 14 Dec 2026); the added sound is not touched
-let volBack = 100;
-function toggleMute() { const v = +$('volV').value; if (v) { volBack = v; $('volV').value = 0; } else $('volV').value = volBack || 100; graph(); setVol(); }
+
 function clearAudio() { aud.pause(); aud.removeAttribute('src'); aud.load(); audName = ''; audFile = null; audKey = null; $('audBox').hidden = true; $('audDel').hidden = true; $('aLbl').textContent = 'إضافة صوت'; }
 
 // ---------- caption ----------
@@ -1164,10 +1161,10 @@ function resetEditor() {
   hasMedia = false; curFile = null; origKey = null; userFramed = false; slides = []; cur = 0; pending = null; restoring = false; levels = [];
   st = { z: 1, r: 0, x: 0, y: 0 }; adj = { b: 0, w: 0 }; $('zoom').value = 1; $('bright').value = 0; $('warm').value = 0;
   prod = ''; capEdited = false; $('capTxt').value = ''; $('aiNote').textContent = 'أتعرف على المنتج من الصورة وأكتب التعليق هنا، وتقدر تعدّله.';
-  special = false; $('special').checked = false; sticker = false; $('sticker').checked = false; stpl = 'basic'; rtpl = 'basic'; sVid = false; toneOk = false; editing = null;
+  special = false; sticker = false; $('sticker').checked = false; stpl = 'basic'; rtpl = 'basic'; sVid = false; toneOk = false; editing = null;
   revOrig = null; revOrigImg = null; blurBoxes = []; revBlob = null; revText = ''; revSaved = null; revProd = ''; $('revLog').innerHTML = ''; $('revText').value = ''; $('revSel').value = '';
   $('revNote').textContent = 'اختر صورة المحادثة، وأنا أغبّش الأسماء والأرقام وأحطها في القالب. واسحب بإصبعك على أي شي ثاني تبي تغبّشه.';
-  ed = { s: 0, e: 0, segs: [] }; sel = null; coverT = 0; $('coverT').value = 0; clearAudio(); $('volV').value = 0; volBack = 100; $('volA').value = 80; setVol();
+  ed = { s: 0, e: 0, segs: [] }; sel = null; coverT = 0; $('coverT').value = 0; clearAudio(); $('volV').value = 0; // the clip starts silent (Khalid, 14 Dec 2026); «الصوت» has its slider $('volA').value = 80; setVol();
   undoStack = []; drawSlides(); $('note').textContent = ''; $('strip').style.backgroundImage = '';
 }
 function openEditor(o) {
@@ -1181,7 +1178,7 @@ function openEditor(o) {
     rtpl = it.template === 'trays' ? 'trays' : 'basic'; stpl = STORIES[it.template] ? it.template : 'basic'; sticker = !!it.story_room; $('sticker').checked = sticker;
     const media = it.media || [];
     sVid = m === 'story' && media[0] && media[0].type === 'video';
-    setTone(it.tone === 'c' ? 'c' : 'b'); special = !it.tone && ['post', 'carousel', 'reel'].includes(it.kind); $('special').checked = special;
+    setTone(it.tone === 'c' ? 'c' : 'b'); special = !it.tone && ['post', 'carousel', 'reel'].includes(it.kind); // Ramadan rows etc. stay outside the checkerboard
     const f = it.framing || {};
     pending = { st: { z: f.z || 1, r: 0, x: f.x || 0, y: f.y || 0 }, adj: { b: f.light || 0, w: f.warmth || 0 }, after: () => { $('capTxt').value = String(it.caption || ''); } };
     if (it.video_edit) { const v = it.video_edit; pending.ed = { s: v.start, e: v.end, segs: (v.segments || []).map(g => ({ a: g.from, b: g.to, sp: g.speed, cut: !!g.cut })) }; }
@@ -1228,7 +1225,6 @@ function wire() {
   $('mTabs').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.m === mode) return; const keep = { tone }; resetEditor(); setTone(keep.tone); expected = chainTone(); setMode(b.dataset.m); });
   $('tB').onclick = () => pickTone('b'); $('tC').onclick = () => pickTone('c');
   $('sticker').onchange = e => { sticker = e.target.checked; setMode('story'); };
-  $('special').onchange = e => { special = e.target.checked; markExpected(); };
   $('reset').onclick = reset;
   $('zoom').oninput = e => { userFramed = true; st.z = +e.target.value; clamp(); draw(); };
   $('bright').oninput = e => { adj.b = +e.target.value; draw(); };
@@ -1290,9 +1286,9 @@ function wire() {
   tl.addEventListener('pointerdown', e => {
     if (!vid.duration || recording) return; tl.setPointerCapture(e.pointerId);
     const r = tl.getBoundingClientRect(), px = t => r.left + r.width * t / vid.duration, near = t => Math.abs(e.clientX - px(t));
-    const c = [['s', near(ed.s)], ['e', near(ed.e)]]; if (sel) c.push(['a', near(sel.a)], ['b', near(sel.b)]);
+    const c = [['s', near(ed.s)], ['e', near(ed.e)]];
     c.sort((x, y) => x[1] - y[1]);
-    drag = c[0][1] < 24 ? c[0][0] : 'pending'; down = { x: e.clientX, t: tAt(e.clientX) };
+    drag = c[0][1] < 36 ? c[0][0] : 'pending'; down = { x: e.clientX, t: tAt(e.clientX) };
     wasPlaying = !vid.paused; vid.pause(); selPlay = false; if (drag !== 'pending') tlMove(e);
   });
   tl.addEventListener('pointermove', tlMove);
@@ -1303,10 +1299,6 @@ function wire() {
     if (wasPlaying) vid.play().catch(() => {});
   };
   tl.addEventListener('pointerup', endDrag); tl.addEventListener('pointercancel', endDrag);
-  document.querySelectorAll('.spd .chip').forEach(c => c.onclick = () => applySel(g => { g.sp = +c.dataset.sp; g.cut = false; }));
-  $('cutSel').onclick = () => { const cut = !selState().cut; applySel(g => { g.cut = cut; }); };
-  $('playSel').onclick = () => { if (!sel) return; selPlay = true; vid.currentTime = sel.a; vid.play().catch(() => {}); };
-  $('doneSel').onclick = () => { sel = null; selPlay = false; edDraw(); };
   $('edReset').onclick = () => edInit();
 
   // undo: snapshot on pointer-down of any editing control
@@ -1320,7 +1312,7 @@ function wire() {
   };
 
   // sound
-  $('volV').oninput = setVol; $('volA').oninput = setVol; $('muteBtn').onclick = toggleMute;
+  $('volV').oninput = setVol; $('volA').oninput = setVol;
   $('afile').onchange = e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (!typeOk(f.type)) { toast('نوع الصوت غير مدعوم. استخدم m4a أو mp3.'); return; }
