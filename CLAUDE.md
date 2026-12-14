@@ -157,14 +157,14 @@ Read this whole file before any work in this repo. It holds every brand rule and
 Full plan: `docs/vofa-app-spec.md`. Key decisions:
 - Installable PWA on iPhone/iPad (Arabic RTL, brand fonts and colours, brown/cream icon with the olive door and cream logo like the site's icons).
 - **Exactly three users, all with full access** (store editor, orders, posting, stock and accounts). Nobody else.
-- Login: phone number + one-time code via **WhatsApp Business API** (Khalid has it), only the three numbers allowed; optional Face ID (passkey) after the first login.
+- Login: only the three team members. **Vofa uses the WhatsApp Business app, not the API (confirmed 14 Dec 2026).** Until the API is added, log in by email code (Cloudflare Access) with optional Face ID (passkey); phone + WhatsApp code needs the API. Khalid to choose.
 - Stages: 1 store editor (pencil → edit → ✓ → live in seconds), 2 orders (live, statuses جديد / قيد التحضير / جاهز / استلمه المندوب / تم التسليم, paid flag, message to customer), 3 posting, 4 stock and accounts.
-- Order messages to customers go from Vofa's number through the API using **Meta-approved templates whose wording Khalid approves**.
+- Order messages to customers: without the API, a button opens WhatsApp with the approved text ready and the user taps send (team phones should be linked devices of Vofa's WhatsApp Business so it goes from Vofa's number). With the API added later via **coexistence** (same number, Business app keeps working, through a provider), messages send automatically using **Meta-approved templates whose wording Khalid approves**.
 - Proposed stack: Worker + D1 (data) + R2 (photos). Secrets (API tokens) go in Cloudflare secrets, never in the repo or chat.
 
 ## 16. Open items to remind Khalid about
 
-Customer phone field in the order form (needed for order messages) · WhatsApp API provider and number · the three team phone numbers · servings per item · stuffed-fig add-on price · payment provider then Apple Pay · seasonal banner · FAQ · days off · allergen line (most items contain nuts) · last order time · occasion boxes · box choice · licensed Arsenica · gift-card pocket choice · gift-card message switch.
+Customer phone field in the order form (needed for order messages) · login method (email code + Face ID now, or add WhatsApp API via coexistence) · the three team members' emails or numbers · servings per item · stuffed-fig add-on price · payment provider then Apple Pay · seasonal banner · FAQ · days off · allergen line (most items contain nuts) · last order time · occasion boxes · box choice · licensed Arsenica · gift-card pocket choice · gift-card message switch.
 
 ## 17. Docs in this repo
 
