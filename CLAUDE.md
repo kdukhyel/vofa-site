@@ -28,6 +28,7 @@ Read this whole file before any work in this repo. It holds every brand rule and
 - English: **Vofa** or **Vofa Sweets**. Capital V, then lowercase. Never VOFA, vofa or Vofaa in running text. The descriptor **SWEETS** is in capitals with open letter spacing, under "Vofa" in the logo.
 - Arabic: **ڤوفا**, always with **ڤ** (the three-dot letter, U+06A4). Never فوفا or قوفا. If a font lacks ڤ, use the logo file instead of typing it.
 - Arabic leads: on bilingual pieces Arabic comes first or larger.
+- **Site name online** (Khalid, 14 Dec 2026): «حلويات ڤوفا — Vofa Sweets» in the tab title, link previews (og:title, og:site_name), JSON-LD and the manifest `name`; the footer line is «حلويات ڤوفا · Vofa Sweets» (a dot, because Arsenica's dash is nearly invisible). The home-screen label stays «ڤوفا»; the team app stays «فريق ڤوفا».
 
 ## 4. Colours (only these four)
 
