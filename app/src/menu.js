@@ -52,9 +52,10 @@ export function priceLines(menu, lines, lang) {
     if (!it || !z) continue;
     ok.push({ it, z, qty: l.qty });
   }
-  const kilos = ok.reduce((a, l) => a + (l.z.kg ? l.z.kg * l.qty : 0), 0);
+  // kilo prices go by the kilos of that same product in the basket (Ajwa and the stuffed figs each count their own)
+  const kilos = id => ok.reduce((a, l) => a + (l.it.id === id && l.z.kg ? l.z.kg * l.qty : 0), 0);
   return ok.map((l, pos) => {
-    const unit = l.z.kg ? l.z.kg * rateFor(l.it.tiers, kilos) : l.z.price;
+    const unit = l.z.kg ? l.z.kg * rateFor(l.it.tiers, kilos(l.it.id)) : l.z.price;
     const nm = lang === 'en' ? l.it.name_en : l.it.name_ar, lbl = lang === 'en' ? l.z.label_en : l.z.label_ar;
     return { pos, item_id: l.it.id, size_id: l.z.id, name: nm + (lbl && !l.z.kg ? ' (' + lbl + ')' : ''), qty: l.qty, unit, sum: unit * l.qty, kg: !!l.z.kg };
   });

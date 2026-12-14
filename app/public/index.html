@@ -99,6 +99,8 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .tg-unpaid{border-color:var(--brown)}
 .tg-unc{background:var(--gold);color:var(--brown)}
 .tg-soft{border-color:var(--line);color:var(--soft)}
+.tg-vip{background:var(--brown);color:var(--gold)}
+.rep .k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.rep .k>div{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px;text-align:center}.rep .k b{display:block;font:400 22px/1.3 Regina,sans-serif}.rep .k small{color:var(--soft);font-size:13px}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
 .total{font-size:18px}
 .empty{text-align:center;color:var(--soft);padding:40px 10px}
@@ -437,6 +439,7 @@ async function start(afterCode) {
   $('login').hidden = true; $('app').hidden = false;
   show(location.hash.startsWith('#s') ? 'vStore' : location.hash === '#me' ? 'vMe' : location.hash === '#orders' ? 'vOrders' : location.hash === '#acc' ? 'vAcc' : location.hash === '#post' || location.hash.startsWith('#p') ? 'vPost' : 'vHome');
   if (/^#p\d+$/.test(location.hash)) { const id = +location.hash.slice(2); history.replaceState(null, '', '#post'); openPostItem(id); }
+  if (/^#r\d{4}-\d{2}$/.test(location.hash)) { const m = location.hash.slice(2); history.replaceState(null, '', '#acc'); accMonth = m; show('vAcc'); reportSheet(m); }
   loadOrders(); loadStore(); loadTpls(); startPoll(); registerSW();
   if (afterCode && !me.passkeys && hasPK()) offerFaceId();
 }
@@ -478,6 +481,8 @@ async function offerFaceId() {
 }
 
 // ---------- orders ----------
+let cust = {}; // orders per mobile number (2 or more: «عميل مميز»)
+const visits = o => (o.phone && cust[o.phone]) || 1, vipTag = o => visits(o) > 1 ? '<span class="tag tg-vip">عميل مميز</span>' : '';
 let orders = new Map(), since = 0, oFilter = 'now', pollT = 0, firstLoad = true;
 const FILTERS = [['now', 'الحالية'], ['unc', 'بانتظار التأكيد'], ['done', 'المكتملة'], ['all', 'الكل'], ['del', 'المحذوفة']];
 // A pickup order ends at «استلمه المندوب»; a delivery order at «تم التسليم».
@@ -497,6 +502,7 @@ async function loadOrders() {
   try {
     const d = await api('/api/orders' + (since ? '?since=' + since : ''));
     let fresh = 0;
+    if (d.cust) cust = d.cust;
     d.orders.forEach(o => { if (!orders.has(o.id) && !firstLoad && !o.deleted) fresh++; orders.set(o.id, o); });
     since = d.now - 2000; firstLoad = false;
     if (fresh) toast(fresh === 1 ? 'وصل طلب جديد' : `وصلت ${fresh} طلبات جديدة`);
@@ -508,7 +514,7 @@ async function loadOrders() {
 function startPoll() { stopPoll(); pollT = setInterval(() => { if (document.visibilityState === 'visible') loadOrders(); }, 8000); }
 function stopPoll() { clearInterval(pollT); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me) loadOrders(); });
-navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.open) { const u = new URL(e.data.open); if (u.hash.startsWith('#o')) { loadOrders().then(() => openOrder(+u.hash.slice(2))); } else if (u.hash === '#post') show('vPost'); else if (/^#p\d+$/.test(u.hash)) { show('vPost'); openPostItem(+u.hash.slice(2)); } } });
+navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.open) { const u = new URL(e.data.open); if (u.hash.startsWith('#o')) { loadOrders().then(() => openOrder(+u.hash.slice(2))); } else if (u.hash === '#post') show('vPost'); else if (/^#p\d+$/.test(u.hash)) { show('vPost'); openPostItem(+u.hash.slice(2)); } else if (/^#r\d{4}-\d{2}$/.test(u.hash)) { accMonth = u.hash.slice(2); show('vAcc'); reportSheet(u.hash.slice(2)); } } });
 async function openPostItem(id) {
   for (let i = 0; i < 50 && !window.VofaPost; i++) await new Promise(r => setTimeout(r, 200));
   if (window.VofaPost && window.VofaPost.open) window.VofaPost.open(id);
@@ -552,7 +558,7 @@ function renderOrders() {
     h += `<button type="button" class="card ocard${o.confirmed ? '' : ' unc'}" data-o="${o.id}">
       <span class="top"><span class="nm">${esc(o.name)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
       <span class="meta">${N(o.ref)} · ${o.method === 'delivery' ? 'توصيل' : 'استلام'}${o.time ? ' · ' + esc(o.time) : ''}${oFilter === 'now' || oFilter === 'unc' ? '' : ' · ' + esc(dayName(o.day))}</span>
-      <span class="bot"><span class="tags">${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}<span class="tag ${o.paid ? 'tg-paid' : 'tg-unpaid'}">${o.paid ? 'مدفوع' : 'غير مدفوع'}</span>${o.gift ? '<span class="tag tg-soft">هدية</span>' : ''}${o.source === 'wa' ? '<span class="tag tg-soft">واتساب</span>' : ''}${trayOpen(o) ? '<span class="tag tg-unc">الصواني بلا سعر</span>' : o.tray ? '<span class="tag tg-soft">تعبئة صواني</span>' : ''}</span><span class="total">${SAR(finalT(o))}</span></span>
+      <span class="bot"><span class="tags">${vipTag(o)}${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}<span class="tag ${o.paid ? 'tg-paid' : 'tg-unpaid'}">${o.paid ? 'مدفوع' : 'غير مدفوع'}</span>${o.gift ? '<span class="tag tg-soft">هدية</span>' : ''}${o.source === 'wa' ? '<span class="tag tg-soft">واتساب</span>' : ''}${trayOpen(o) ? '<span class="tag tg-unc">الصواني بلا سعر</span>' : o.tray ? '<span class="tag tg-soft">تعبئة صواني</span>' : ''}</span><span class="total">${SAR(finalT(o))}</span></span>
     </button>`;
   }
   $('oList').innerHTML = h;
@@ -574,7 +580,7 @@ function openOrder(id) {
 function fillOrder(s, o) {
   const ST = stepsOf(o), dl = o.method === 'delivery';
   let si = ST.findIndex(x => x[0] === o.status); if (si < 0) si = ST.length - 1;
-  const rows = [['الاسم', esc(o.name)], ['الجوال', o.phone ? `<span class="ltr">${esc(o.phone)}</span>` : '—'], ['الطريقة', dl ? 'توصيل' : 'استلام من حي الملقا']];
+  const rows = [['الاسم', esc(o.name) + (visits(o) > 1 ? ` <span class="tag tg-vip">عميل مميز · ${N(visits(o))} طلبات</span>` : '')], ['الجوال', o.phone ? `<span class="ltr">${esc(o.phone)}</span>` : '—'], ['الطريقة', dl ? 'توصيل' : 'استلام من حي الملقا']];
   if (dl && o.loc) rows.push(['الموقع', `<a href="${esc(mapUrl(o.loc))}" target="_blank" rel="noopener">افتح الموقع في الخريطة</a>`]);
   if (dl && o.naddr) rows.push(['العنوان الوطني', `<span class="ltr">${esc(o.naddr)}</span>`]);
   if (dl && o.address) rows.push(['العنوان', esc(o.address)]);
@@ -591,6 +597,7 @@ function fillOrder(s, o) {
     ${o.deleted ? '<p class="err">هذا الطلب محذوف.</p>' : !o.confirmed ? '<p class="err">بانتظار التأكيد: تأكد أن العميل أرسل الطلب على واتساب، ثم اضغط «تأكيد الطلب».</p>' : ''}
     <h3 class="sec">التفاصيل</h3>
     <div class="card"><dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>
+    ${otherOrders(o)}
     <h3 class="sec">الأصناف</h3>
     <div class="card"><ul class="lines">${o.lines.map(l => `<li><span>${l.size_id === 'k' ? `${esc(l.name)} · ${N(l.qty)} كيلو × ${N(l.unit)}` : `${N(l.qty)} × ${esc(l.name)}`}</span><span class="sub">${SAR(l.sum)}</span></li>`).join('')}
       ${o.gift ? `<li><span>تغليف هدية مع بطاقة</span><span class="sub">${SAR(15)}</span></li>` : ''}${dl ? `<li><span>التوصيل داخل الرياض</span><span class="sub">${SAR(40)}</span></li>` : ''}${o.tray ? trayLis(o) : ''}</ul>
@@ -607,12 +614,23 @@ function fillOrder(s, o) {
     <div class="acts" style="margin-top:22px">${o.confirmed ? '' : '<button type="button" class="btn olive" data-act="confirm">تأكيد الطلب</button>'}<button type="button" class="btn ghost" data-act="delete">حذف الطلب</button></div>`}`;
   if (!s.wired) { s.wired = true; s.addEventListener('click', e => orderAct(s, e)); s.addEventListener('change', e => { if (e.target.dataset.act === 'paid') setOrder(+s.dataset.order, { paid: e.target.checked }); }); }
 }
+// the same customer's other orders (by mobile number) among the loaded ones
+function otherOrders(o) {
+  if (visits(o) < 2) return '';
+  const L = [...orders.values()].filter(x => x.id !== o.id && !x.deleted && x.phone === o.phone).sort((a, b) => b.created_at - a.created_at);
+  if (!L.length) return '';
+  return `<h3 class="sec">طلباته السابقة</h3><div class="card">${L.map(x => `<button type="button" class="row3" data-oo="${x.id}"><span>${N(x.ref)}<small>${esc(dayName(x.day))} · ${stName(x.status)}</small></span><span class="a">${SAR(finalT(x))}</span></button>`).join('')}</div>`;
+}
+const DRV = () => (me && me.driver) || '';
+const driverText = o => fillTpl(tplOf('driver').ar, o, 'ar');
 async function orderAct(s, e) {
+  const oo = e.target.closest('[data-oo]'); if (oo) return openOrder(+oo.dataset.oo);
+  const ot = e.target.closest('[data-othx]'); if (ot) { const id = +ot.dataset.othx; setTimeout(() => setOrder(id, { thanks: 1 }).then(renderHome), 400); return; }
   const id = +s.dataset.order, mb = e.target.closest('[data-msg]');
   if (mb) { const o = orders.get(id); if (mb.dataset.msg.endsWith('_new') && o && o.status === 'new') setTimeout(() => setOrder(id, { status: 'preparing' }), 400); return; }
   const bk = e.target.closest('[data-bank]'); if (bk) return bankAct(bk);
   const b = e.target.closest('[data-st],[data-act]'); if (!b || b.type === 'checkbox') return;
-  if (b.dataset.act === 'driver') return copyText(fillTpl(tplOf('driver').ar, orders.get(id), 'ar'), 'نُسخت معلومات التوصيل. الصقها في محادثة المندوب.');
+  if (b.dataset.act === 'driver') return copyText(driverText(orders.get(id)), 'نُسخت معلومات التوصيل. الصقها في محادثة المندوب.');
   if (b.dataset.st) return setOrder(id, { status: b.dataset.st });
   const a = b.dataset.act;
   if (a === 'confirm') return setOrder(id, { confirmed: true });
@@ -740,10 +758,11 @@ async function waSheet() {
     <button type="button" class="btn olive wide" id="wGo" style="margin-top:20px">حفظ الطلب</button>`);
   const q = x => s.querySelector(x);
   const calc = () => {
-    const kilos = items.reduce((a, it) => a + it.sizes.reduce((b, z) => b + (z.kg ? z.kg * (qty[it.id + ':' + z.id] || 0) : 0), 0), 0);
+    // each product's kilo price goes by its own kilos (Ajwa and the stuffed figs count separately)
+    const kilos = it => it.sizes.reduce((b, z) => b + (z.kg ? z.kg * (qty[it.id + ':' + z.id] || 0) : 0), 0);
     const L = [];
     items.forEach(it => it.sizes.forEach(z => {
-      const k = it.id + ':' + z.id, n = qty[k] || 0, unit = z.kg ? z.kg * rateOf(it, Math.max(kilos, z.kg)) : z.price;
+      const k = it.id + ':' + z.id, n = qty[k] || 0, unit = z.kg ? z.kg * rateOf(it, Math.max(kilos(it), z.kg)) : z.price;
       const p = q(`#wP-${it.id}-${z.id}`); if (p) p.innerHTML = z.kg ? `${SAR(unit)} للكيلو${it.tiers.length > 1 ? '، ينزل مع الكمية' : ''}` : SAR(unit);
       q(`#wQ-${it.id}-${z.id}`).textContent = n;
       if (n) L.push([`${N(n)} × ${esc(it.name_ar)}${z.kg ? ' (كيلو)' : z.label_ar ? ' (' + esc(z.label_ar) + ')' : ''}`, unit * n]);
@@ -878,12 +897,16 @@ const MSG_BTN = { pickup_new: 'تم تأكيد الطلب وقيد التحضي�
 // The message for the order's current status (new and «قيد التحضير» share the «received» message).
 const MSG_FOR = { pickup: { new: 'pickup_new', preparing: 'pickup_new', ready: 'pickup_ready', picked_up: 'pickup_picked', delivered: 'pickup_picked' },
   delivery: { new: 'delivery_new', preparing: 'delivery_new', picked_up: 'delivery_picked', delivered: 'delivery_done' } };
+const thanksDue = o => !o.deleted && isDone(o) && !o.thanks && o.done_at && o.phone && Date.now() - o.done_at >= 864e5 && Date.now() - o.done_at < 7 * 864e5;
 function msgSection(o) {
   const t = tplOf((MSG_FOR[o.method] || {})[o.status]), drv = o.method === 'delivery' && tplOf('driver');
+  const thx = thanksDue(o) && tplOf('thanks') && msgLink(o, 'thanks');
+  if (thx) return `<h3 class="sec">رسالة شكر وطلب رأي</h3><div class="card list"><a class="btn olive wide" href="${esc(thx)}"${waTarget()} data-othx="${o.id}">أرسل رسالة الشكر</a></div>`;
   if (!t && !drv) return '';
   const wa = waMsg(o.phone, t ? fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang) : '');
   return `<h3 class="sec">رسالة للعميل</h3>
     <div class="card list">${t ? `<a class="btn olive wide" href="${esc(wa)}"${waTarget()} data-msg="${t.key}">${MSG_BTN[t.key] || esc(t.label)}</a>` : '<p class="hint">لا توجد رسالة للعميل في هذه الحالة.</p>'}
+      ${drv && DRV() ? `<a class="btn olive wide" href="${esc(waMsg(DRV(), driverText(o)))}"${waTarget()}>أرسل للمندوب</a>` : ''}
       ${drv ? '<button type="button" class="btn ghost wide" data-act="driver">نسخ معلومات التوصيل للمندوب</button>' : ''}
       ${t ? `<p class="hint">تفتح محادثة العميل والرسالة مكتوبة${o.lang === 'en' ? ' بالإنجليزي' : ''}، وأنت تضغط إرسال.${o.status === 'new' && t.key.endsWith('_new') ? ' ويتحوّل الطلب إلى «قيد التحضير».' : ''}</p>` : ''}</div>`;
 }
@@ -953,9 +976,11 @@ function renderStore() {
   $('sSettings').innerHTML = `<label class="sw"><span class="t">كتابة عبارة بطاقة الهدية<small>عند التشغيل تظهر خانة العبارة في السلة</small></span><input type="checkbox" id="setMsg" ${store.settings.msg_on === '1' ? 'checked' : ''}></label>`;
   $('sOrderBtn').textContent = ordering ? 'تم' : 'ترتيب القائمة';
   $('sOrderBtn').className = ordering ? 'btn olive small' : 'btn ghost small';
-  $('sList').innerHTML = store.items.map((it, i) => { const p = it.photos[0]; return `<div class="card icard" data-id="${it.id}">
+  // most ordered first, the best seller first when it's a tie (Khalid, 14 Dec 2026); «ترتيب القائمة» shows and sets the site's order
+  const sold = store.sold || {}, L = ordering ? store.items : store.items.map((it, i) => [it, i]).sort((a, b) => (sold[b[0].id] || 0) - (sold[a[0].id] || 0) || b[0].best - a[0].best || a[1] - b[1]).map(x => x[0]);
+  $('sList').innerHTML = (ordering ? '<p class="hint">هذا ترتيب الأصناف في الموقع. حرّكها بالأسهم ثم اضغط «تم».</p>' : '<p class="hint">مرتبة من الأكثر طلبًا.</p>') + L.map((it, i) => { const p = it.photos[0]; return `<div class="card icard" data-id="${it.id}">
     <div class="arch">${p ? `<img src="${esc(cardSrc(p))}" alt="" loading="lazy" style="${imgStyle(p)}">` : ''}</div>
-    <div><h3>${esc(it.name_ar)}</h3><div class="p">${priceLine(it)}</div><div class="tags" style="margin-top:6px">${it.hidden ? '<span class="tag tg-unc">مخفي من الموقع</span>' : ''}${it.best ? '<span class="tag tg-paid">الأكثر طلبًا</span>' : ''}</div></div>
+    <div><h3>${esc(it.name_ar)}</h3><div class="p">${priceLine(it)}</div>${!ordering && sold[it.id] ? `<div class="hint" style="margin:4px 0 0;text-align:start">طُلب منه: ${N(sold[it.id])}</div>` : ''}<div class="tags" style="margin-top:6px">${it.hidden ? '<span class="tag tg-unc">مخفي من الموقع</span>' : ''}${it.best ? '<span class="tag tg-paid">الأكثر طلبًا</span>' : ''}</div></div>
     ${ordering ? `<div class="mv"><button type="button" data-mv="-1" aria-label="أعلى" ${i ? '' : 'disabled'}>${ICON.up}</button><button type="button" data-mv="1" aria-label="أسفل" ${i < store.items.length - 1 ? '' : 'disabled'}>${ICON.down}</button></div>`
       : `<button type="button" class="pen" data-edit aria-label="تعديل ${esc(it.name_ar)}">${ICON.pen}</button>`}
   </div>`; }).join('');
@@ -1137,6 +1162,11 @@ function renderMe() {
       ${push ? `<button type="button" class="btn olive" id="mePush">${Notification.permission === 'granted' ? 'تجربة تنبيه' : 'تفعيل تنبيه الطلبات الجديدة'}</button>` : '<p class="hint">التنبيهات غير متاحة هنا بعد.</p>'}</div>
     <h3 class="sec">رسائل العملاء</h3>
     <div class="card list">${tpls.length ? tpls.map(t => `<button type="button" class="btn ${t.edited ? 'line' : 'ghost'} wide tplb" data-tpl="${t.key}">${esc(t.label)}</button>`).join('') + '<p class="hint">اضغط على الرسالة لتعديل نصها.</p>' : '<p class="hint">جارٍ التحميل…</p>'}</div>
+    <h3 class="sec">المندوب</h3>
+    <div class="card list"><label class="lbl" for="meDrv" style="margin-top:0">رقم جوال المندوب الثابت</label>
+      <input class="in" id="meDrv" inputmode="tel" autocomplete="off" placeholder="05xxxxxxxx" dir="ltr" style="text-align:right" value="${esc(DRV())}">
+      <button type="button" class="btn olive wide" id="meDrvSave">حفظ</button>
+      <p class="hint">إذا حفظت الرقم، يظهر زر «أرسل للمندوب» فوق «نسخ معلومات التوصيل للمندوب» ويفتح محادثته والمعلومات مكتوبة. امسح الرقم واحفظ لإخفاء الزر.</p></div>
     <h3 class="sec">واتساب للأعمال</h3>
     <div class="card list"><label class="sw"><span class="t">رسائل العملاء في واتساب للأعمال فقط<small>لهذا الجهاز فقط</small></span><input type="checkbox" id="meWab"${WAB() ? ' checked' : ''}></label>
       <a class="btn ghost wide" href="whatsapp-business://send?text=${encodeURIComponent('تجربة من تطبيق ڤوفا')}">تجربة</a>
@@ -1156,6 +1186,11 @@ $('meBody').addEventListener('click', async e => {
   if (e.target.closest('#mePush')) enablePush();
   if (e.target.closest('#meSheetKey')) linkSheet();
   if (e.target.id === 'meWab') { try { localStorage.setItem('vofa-wab', e.target.checked ? '1' : '0'); } catch (er) {} toast(e.target.checked ? 'الرسائل تفتح في واتساب للأعمال' : 'الرسائل تفتح في واتساب'); renderHome(); }
+  if (e.target.closest('#meDrvSave')) {
+    const v = $('meDrv').value.trim();
+    try { await api('/api/settings', { method: 'PUT', body: { driver_phone: v } }); me.driver = v ? v.replace(/\D/g, '').replace(/^(966|00966)/, '0').replace(/^5/, '05') : ''; $('meDrv').value = me.driver; toast(me.driver ? 'حُفظ رقم المندوب' : 'حُذف رقم المندوب'); renderHome(); }
+    catch (er) { toast(er.message === 'bad_driver_phone' ? 'اكتب الرقم بهذا الشكل: 05xxxxxxxx' : errText(er)); }
+  }
   const tb = e.target.closest('[data-tpl]'); if (tb) editTpl(tb.dataset.tpl);
   if (e.target.closest('#meOut') && await ask('تسجيل الخروج؟', '', 'خروج')) { try { await api('/api/auth/logout', { method: 'POST' }); } catch (er) {} me = null; showLogin(); }
 });
@@ -1193,11 +1228,11 @@ function renderHome() {
       : o.source !== 'wa' && o.status === 'new' && !o.paid && !o.pay_checked ? `<span class="paidq">الطلب مدفوع؟</span><button type="button" class="btn olive half" data-hpaid="${o.id}" data-v="1">مدفوع</button><button type="button" class="btn ghost half" data-hpaid="${o.id}" data-v="0">غير مدفوع</button>${bankBtns(o, 'h')}`
       : !nx ? '' : nx[0] && !tpls.length ? `<button type="button" class="btn olive" disabled>${nx[2]}</button>` : link ? `<a class="btn olive" href="${esc(link)}"${waTarget()} data-hnext="${o.id}">${nx[2]}</a>` : `<button type="button" class="btn" data-hnext="${o.id}">${nx[2]}</button>`;
     return `<div class="card hcard"><button type="button" class="tap" data-o="${o.id}">
-      <span class="top" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:19px">${esc(o.name)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
+      <span class="top" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:19px">${esc(o.name)} ${vipTag(o)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
       <span class="meta" style="font-size:15px;color:var(--soft)">${o.method === 'delivery' ? 'توصيل' : 'استلام'} · ${esc(dayName(o.day))}${o.time ? ' ' + esc(o.time) : ''} · ${N(o.ref)}</span>
       ${progress(o)}
       ${o.confirmed && !trayOpen(o) && !(o.bank_sent && !o.paid) ? '' : `<span class="tags">${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}${trayOpen(o) ? '<span class="tag tg-unc">سعر الصواني ناقص</span>' : ''}${o.bank_sent && !o.paid ? '<span class="tag tg-unc">أُرسلت معلومات البنك</span>' : ''}</span>`}</button>
-      <div class="next">${btn}${o.method === 'delivery' && ['ready', 'picked_up'].includes(o.status) ? '<button type="button" class="btn ghost" data-hdrv="' + o.id + '">نسخ معلومات التوصيل للمندوب</button>' : ''}</div></div>`;
+      <div class="next">${btn}${o.method === 'delivery' && ['ready', 'picked_up'].includes(o.status) ? (DRV() && tplOf('driver') ? `<a class="btn olive" href="${esc(waMsg(DRV(), driverText(o)))}"${waTarget()}>أرسل للمندوب</a>` : '') + '<button type="button" class="btn ghost" data-hdrv="' + o.id + '">نسخ معلومات التوصيل للمندوب</button>' : ''}</div></div>`;
   }).join('');
 }
 $('vHome').addEventListener('click', e => {
@@ -1212,7 +1247,7 @@ $('vHome').addEventListener('click', e => {
   const tx = e.target.closest('[data-hthx]'); if (tx) { const id = +tx.dataset.hthx; setTimeout(() => setOrder(id, { thanks: 1 }).then(renderHome), 400); return; }
   const sk = e.target.closest('[data-hskip]'); if (sk) return setOrder(+sk.dataset.hskip, { thanks: 2 }).then(renderHome);
   const hb = e.target.closest('[data-bank]'); if (hb) return bankAct(hb);
-  const db = e.target.closest('[data-hdrv]'); if (db) return copyText(fillTpl(tplOf('driver').ar, orders.get(+db.dataset.hdrv), 'ar'), 'نُسخت معلومات التوصيل. الصقها في محادثة المندوب.');
+  const db = e.target.closest('[data-hdrv]'); if (db) return copyText(driverText(orders.get(+db.dataset.hdrv)), 'نُسخت معلومات التوصيل. الصقها في محادثة المندوب.');
   const c = e.target.closest('[data-o]'); if (c) openOrder(+c.dataset.o);
 });
 
@@ -1246,6 +1281,7 @@ function renderAcc() {
   const unpaid = a.unpaid.reduce((s, o) => s + o.amount, 0);
   $('aBody').innerHTML = `
     <div class="mon"><button type="button" data-am="-1" aria-label="الشهر السابق">${ICON.right}</button><b>${monName(a.month)}</b><button type="button" data-am="1" aria-label="الشهر التالي" ${a.month >= thisMonth() ? 'disabled' : ''}>${ICON.left}</button></div>
+    <button type="button" class="btn line wide" data-rep style="margin:0 0 12px">تقرير ${a.month >= thisMonth() ? 'الشهر حتى اليوم' : 'الشهر'}</button>
     <div class="net"><small>الصافي</small><div class="v">${a.net < 0 ? '<bdi dir="ltr">−</bdi>' : ''}${MNY(Math.abs(a.net))} <span style="font-size:18px">ر.س</span></div>${cmp ? `<div class="cmp">${cmp}</div>` : ''}</div>
     <div class="two"><div><small>الدخل</small><div class="v">${MNY(a.income)}</div><small>${N(a.orders)} طلب${a.entries_in ? ` · ${N(a.entries_in)} دخل آخر` : ''}</small></div><div><small>المصروفات</small><div class="v">${MNY(a.expense)}</div><small>${N(a.entries_out)} مصروف</small></div></div>
     ${(a.tray_open || []).map(o => `<button type="button" class="warn" data-atray="${o.id}"><span>طلب باسم ${esc(o.name)} فيه تعبئة صواني لم يُسجَّل سعرها</span><span>${N(o.ref)}</span></button>`).join('')}
@@ -1262,6 +1298,7 @@ function renderAcc() {
 $('aBody').addEventListener('click', e => {
   const mv = e.target.closest('[data-am]');
   if (mv) { const [y, m] = accMonth.split('-').map(Number), d = new Date(y, m - 1 + +mv.dataset.am, 1); loadAcc(d.getFullYear() + '-' + pad(d.getMonth() + 1)); return; }
+  if (e.target.closest('[data-rep]')) return reportSheet(acc.month);
   const ad = e.target.closest('[data-add]'); if (ad) return entrySheet(ad.dataset.add);
   if (e.target.closest('[data-unpaid]')) return unpaidSheet();
   const at = e.target.closest('[data-atray]'); if (at) { const o = orders.get(+at.dataset.atray); return o ? openOrder(o.id) : toast('افتح الطلب من «الطلبات».'); }
@@ -1270,6 +1307,24 @@ $('aBody').addEventListener('click', e => {
   if (x.type === 'order') { if (orders.get(x.id)) openOrder(x.id); else toast('هذا الطلب قديم، تجده في Google Sheet.'); }
   else entrySheet(x.kind, x);
 });
+// The month's report (Khalid, 14 Dec 2026, suggestion 57): pushed on the 1st for the month before, and «تقرير الشهر» in «الحسابات».
+async function reportSheet(m) {
+  let a; try { a = await api('/api/accounts?month=' + m); } catch (e) { return toast(errText(e)); }
+  const [, pm] = a.prev.month.split('-').map(Number), d = a.net - a.prev.net;
+  const cmp = !(a.prev.income || a.prev.expense) ? '' : d === 0 ? `مثل ${AR_M[pm - 1]}` : `${d > 0 ? 'أعلى' : 'أقل'} من ${AR_M[pm - 1]} بـ ${MNY(Math.abs(d))} ر.س`;
+  const avg = a.orders ? Math.round(a.order_income / a.orders) : 0, prods = a.by_in.slice(0, 3), outs = a.by_out.slice(0, 3);
+  openSheet('تقرير ' + monName(a.month), `<div class="rep">
+    <div class="net"><small>الصافي</small><div class="v">${a.net < 0 ? '<bdi dir="ltr">−</bdi>' : ''}${MNY(Math.abs(a.net))} <span style="font-size:18px">ر.س</span></div>${cmp ? `<div class="cmp">${cmp}</div>` : ''}</div>
+    <div class="k"><div><b>${MNY(a.income)}</b><small>الدخل</small></div><div><b>${MNY(a.expense)}</b><small>المصروفات</small></div><div><b>${N(a.orders)}</b><small>طلب مكتمل</small></div></div>
+    <div class="k"><div><b>${MNY(avg)}</b><small>متوسط الطلب</small></div><div><b>${N(a.customers)}</b><small>عميل</small></div><div><b>${N(a.returning)}</b><small>رجعوا يطلبون</small></div></div>
+    <h3 class="sec">الأكثر مبيعًا</h3><div class="card">${a.top_qty.length ? a.top_qty.slice(0, 3).map((x, i) => `<div class="row3" style="cursor:default"><span>${N(i + 1)}. ${esc(x.label)}</span><span class="a">${N(x.n)}</span></div>`).join('') : '<p class="hint">لا طلبات مكتملة.</p>'}</div>
+    <h3 class="sec">من أين جاء الدخل</h3><div class="card">${bars(prods, 'inc')}</div>
+    <h3 class="sec">أكبر المصروفات</h3><div class="card">${bars(outs)}</div>
+    ${a.unpaid.length ? `<p class="err" style="margin-top:12px">${N(a.unpaid.length)} طلبات مكتملة لم تُسجَّل مدفوعة.</p>` : ''}
+    ${a.tray_open.length ? `<p class="err" style="margin-top:8px">${N(a.tray_open.length)} طلبات فيها تعبئة صواني بلا سعر.</p>` : ''}
+    <button type="button" class="btn olive wide" style="margin-top:18px" data-close-go="${a.month}">افتح الحسابات</button></div>`).addEventListener('click', e => {
+      const g = e.target.closest('[data-close-go]'); if (!g) return; e.currentTarget.close(); if ($('vAcc').hidden) { accMonth = g.dataset.closeGo; show('vAcc'); } });
+}
 function unpaidSheet() {
   const s = openSheet('لم تُسجَّل مدفوعة', `<p class="hint" style="margin-bottom:12px">طلبات مكتملة في ${monName(acc.month)} لم تُسجَّل مدفوعة. افتح الطلب وسجّله مدفوعاً إذا وصلك المبلغ.</p>
     <div class="card">${acc.unpaid.map(o => `<button type="button" class="row3" data-uo="${o.id}"><span>${esc(o.name)} ${N(o.ref)}</span><span class="a"><bdi dir="ltr">${money(o.amount)}</bdi></span></button>`).join('')}</div>`, { onClose: () => loadAcc() });

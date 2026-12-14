@@ -147,6 +147,17 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
 .facts li{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .facts svg{width:18px;height:18px;flex:none}
 .sizes{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
+.pair{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px 0 14px;padding:8px 8px 8px 12px;border-radius:14px;background:color-mix(in srgb,var(--gold) 45%,#fff);font-size:14.5px;line-height:1.4}
+html[dir=rtl] .pair{padding:8px 12px 8px 8px}
+.pair b{font-weight:400;display:block}.pair small{display:block;font-size:13px;color:color-mix(in srgb,var(--brown) 75%,var(--cream))}
+.pair .padd{flex:none;font:inherit;cursor:pointer;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--olive);background:var(--olive);color:var(--cream)}
+.pair .padd:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
+.pair .step{flex:none}
+.prv{display:block;width:100%;font:inherit;color:inherit;text-align:start;cursor:pointer;margin:-4px 0 14px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:#fff}
+.prv:focus-visible{outline:3px solid var(--olive);outline-offset:2px}
+.prv .pq{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.55}
+.prv .pm{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--olive)}
+.prv svg{width:14px;height:16px;fill:var(--olive);flex:none}
 .sizes label{position:relative}
 .sizes input{position:absolute;opacity:0;inset:0;cursor:pointer}
 .sizes span{display:inline-flex;align-items:center;min-height:40px;padding:4px 14px;border-radius:999px;border:1.5px solid var(--line);font-size:15px;white-space:nowrap}
@@ -701,8 +712,12 @@ body.has-bar{padding-bottom:76px}
   const pk = kk => { const [a, b] = String(kk).split(':'); const i = items.findIndex(it => it.id === a); return [i, i < 0 ? -1 : items[i].sizes.findIndex(z => z.id === b)]; };
   const GIFT = 15, DEL = 40;
   // Ajwa by the kilo: 1 kg 179, 2 kg 169 a kilo, 3 kg or more 159 a kilo (counted across the basket); prices set in the team app
-  const TIERS = (items.find(it => Array.isArray(it.tiers)) || {}).tiers || [[1, 179], [2, 169], [3, 159]];
-  const RATE = k => TIERS.reduce((p, [kg, pr]) => k >= kg ? pr : p, TIERS[0][1]);
+  // each kilo product (Ajwa, the stuffed figs) prices by its own kilos in the basket
+  const TIERS0 = [[1, 179], [2, 169], [3, 159]];
+  const RATE = (k, it) => { const T = (it && Array.isArray(it.tiers) && it.tiers.length ? it.tiers : TIERS0); return T.reduce((p, [kg, pr]) => k >= kg ? pr : p, T[0][1]); };
+  // short names for the kilo products (basket bar, nudges)
+  const SHORT = { ajwa: ['عجوة', 'Ajwa'], fig: ['تين', 'figs'] };
+  const shortNm = it => SHORT[it.id] ? tr(SHORT[it.id][0], SHORT[it.id][1]) : nm(it);
   const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const SB = () => RM() ? 'auto' : 'smooth';
   const webp = src => src.replace(/\.jpg$/, '.webp');
@@ -725,9 +740,12 @@ body.has-bar{padding-bottom:76px}
   try { if (localStorage.getItem('vofa-v') === '3') { const L = [['basbousa', ['s']], ['galash', ['s']], ['baklava', ['s']], ['layali', ['s']], ['cheesecake', ['s']], ['ajwa', ['h', 'k']]];
     const mv = o => { if (!o) return o; const n = {}; Object.keys(o).forEach(k => { const [i, z] = k.split(':').map(x => +x); const e = L[i], id = e && e[1][z] ? e[0] + ':' + e[1][z] : isNaN(i) ? k : ''; if (id) n[id] = (n[id] || 0) + o[k]; }); return n; };
     cart = mv(cart); localStorage.setItem('vofa-cart', JSON.stringify(cart)); const lo = JSON.parse(localStorage.getItem('vofa-last') || 'null'); if (lo && lo.cart) { lo.cart = mv(lo.cart); localStorage.setItem('vofa-last', JSON.stringify(lo)); } localStorage.setItem('vofa-v', '4'); } } catch (e) {}
-  const kilos = () => Object.entries(cart).reduce((a, [k, q]) => { const [i, z] = pk(k); const s = items[i] && items[i].sizes[z]; return a + (s && s.kg ? s.kg * q : 0); }, 0);
-  const unit = z => z.kg ? z.kg * RATE(kilos()) : z.p;
-  const alone = z => z.kg ? z.kg * RATE(z.kg) : z.p;
+  const kilos = id => Object.entries(cart).reduce((a, [k, q]) => { const [i, z] = pk(k); const s = items[i] && items[i].sizes[z]; return a + (s && s.kg && items[i].id === id ? s.kg * q : 0); }, 0);
+  const unit = (z, it) => z.kg ? z.kg * RATE(kilos(it.id), it) : z.p;
+  const alone = (z, it) => z.kg ? z.kg * RATE(z.kg, it) : z.p;
+  // «أضف معه»: the other kilo product's half kilo, from inside each one's card (Khalid, 14 Dec 2026)
+  const pairOf = it => it.tiers ? items.findIndex(x => x !== it && x.tiers && x.sizes.some(z => !z.kg)) : -1;
+  const halfIdx = it => it.sizes.findIndex(z => !z.kg);
   const save = () => { try { localStorage.setItem('vofa-cart', JSON.stringify(cart)); } catch (e) {} };
   const sel = {}; // selected size per item
   const lastOrder = () => { try { const o = JSON.parse(localStorage.getItem('vofa-last') || 'null'); return o && o.cart && Object.keys(o.cart).some(k => { const [i, z] = pk(k); return items[i] && items[i].sizes[z]; }) ? o : null; } catch (e) { return null; } };
@@ -737,6 +755,19 @@ body.has-bar{padding-bottom:76px}
   let toastT = 0;
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
   const lineName = (it, z) => nm(it) + (z.l ? ' (' + tr(z.l, z.le) + ')' : '');
+
+  // customer messages
+  const REVS0 = [{"q": "تسلم يدك خيال مرررره العجوة لينه والحشوة راهية… ادمننننت، بطلب قريب مره ثانيه ان شاءالله", "t": "dates"}, {"q": "شكراً على الشغل الحلو صنيه العجوه المحشيه والسكري… نحتاج طلبيه عجوه محشيه مثل اللي طلبت منك المره السابقه", "t": "dates"}, {"q": "كل نوع يفتح النفس اكثر من الثاني، اتقان تبارك الله والمذاق خيييالي، يعتمد للمناسبات المهمة 😍", "t": "mix"}, {"q": "صدق شي يوووواجه لذيذ ومرتب ماقصرررتي، الله يسعد قلبك 🤍", "t": "event"}, {"q": "اعجبتهم البقلاوه ماشاءالله حبة ورا الثانية 😍😍😋", "t": "baklava"}, {"q": "واوك يالذاذه 😋 والصينية كبيره ماشاءالله", "t": "basbousa"}, {"q": "بسبوسه وبقلاوة بالبرتقال… وهاذي ليالي لبنان حكاااايه", "t": "layali"}, {"q": "بس الطعم فنان حبه ورا حبه 🥹👏 مرررره لذيذ، وانا اي شي فيه نكهة برتقال اعشقه 🍊", "t": "baklava"}, {"q": "انا ذايقه البقلاوه بالبرتقال والعجوه المحشيه خيااااال خيال ماشاء الله", "t": "baklava_dates"}, {"q": "ذقت العجوة بشبكتها كان خياالي، تسلم يدينك", "t": "dates"}, {"q": "لذيذ بصراحه كل النوعين، وسألوني عنه زميلاتي وعلمتهم عطيتهم حسابك", "t": "mix"}, {"q": "عجوة ڤوفا في السفر والترحال 😋", "t": "dates"}, {"q": "تسلم الايادي المبدعة، شي فاخر 💓", "t": "tray"}, {"q": "الف شكر حبيبتي، البقلاوة امس لذيييذه تسلم يدينك 😘", "t": "baklava"}, {"q": "انا جربت العجوا لذيييييذه مره", "t": "dates"}, {"q": "يجنن التمر اليوم تبارك الله، تسلم يدينك", "t": "dates"}, {"q": "تسلمين ما شاء الله تبارك الرحمن، الله يعطيك العافيه، ما قصرتي", "t": "dates"}, {"q": "ماشاء الله تبارك الله، تسلم يدك 😍😍", "t": "dates"}, {"q": "شكرًا ياقلبي مررره لذيذ كل الاثنين، الله يوفقك تستاهلين كل خير ❤️", "t": "mix"}, {"q": "تسلم يدددينك لذييذه ماشاءالله وطعمها غريب 🤤", "t": "mix"}, {"q": "روعه روعه تبارك الرحمن، كل شي الذ من الثاني", "t": "mix"}, {"q": "ماقصرتي، يمدحونه ويتشكرون منك", "t": "mix"}, {"q": "واو الطعم خيال، تسلم يدينك", "t": "mix"}];
+  const RTAG = { dates: ['تمر العجوة المحشي', 'Stuffed Ajwa dates'], baklava: ['بقلاوة بالفستق والبرتقال', 'Pistachio & orange baklava'], basbousa: ['البسبوسة', 'Basbousa'], layali: ['ليالي لبنان', 'Layali Lubnan'], baklava_dates: ['البقلاوة والتمر المحشي', 'Baklava & stuffed dates'], event: ['ضيافة فعالية', 'Event hospitality'], tray: ['تشكيلة ضيافة', 'Hospitality spread'], mix: ['حلويات ڤوفا', 'Vofa sweets'], galash: ['ميني جلاش بالجوز والكاسترد', 'Mini galash with walnuts & custard'], cheesecake: ['تشيز كيك التمر', 'Date cheesecake'], fig: ['التين المحشي', 'Stuffed figs'] };
+  // reviews published from the team app's posting page come first (blurred screenshot served at /m/...)
+  const APPREV = (MENU && Array.isArray(MENU.reviews) ? MENU.reviews : []).filter(r => r && typeof r.q === 'string' && r.q && typeof r.img === 'string' && /^m\/[\w-]+\.jpg$/.test(r.img)).map(r => ({ q: r.q, t: RTAG[r.t] ? r.t : 'mix', img: r.img }));
+  const REVS = APPREV.concat(REVS0);
+  const rtag = r => tr(RTAG[r.t][0], RTAG[r.t][1]);
+  const rsrc = APPREV.map(r => r.img).concat(REVS0.map((r, k) => 'img/r/r' + String(k + 1).padStart(2, '0') + '.jpg'));
+  // reviews under each product (Khalid, 14 Dec 2026): which products each review tag is about
+  const RITEM = { dates: ['ajwa'], baklava: ['baklava'], basbousa: ['basbousa'], layali: ['layali'], baklava_dates: ['baklava', 'ajwa'], galash: ['galash'], cheesecake: ['cheesecake'], fig: ['fig'] };
+  const revOf = it => REVS.filter(r => (RITEM[r.t] || []).includes(it.id));
+  const revBtn = it => { const R = revOf(it); return R.length ? `<button type="button" class="prv" data-rev><span class="pq ar" lang="ar" dir="rtl">«${esc(R[0].q)}»</span><span class="pm"><svg viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg>${tr('من رسائل عملائنا', 'From our customers')} · ${R.length === 1 ? tr('رسالة واحدة', '1 message') : tr(R.length + ' رسائل', R.length + ' messages')}</span></button>` : ''; };
 
   const grid = $('grid');
   const order = items.map((it, i) => i).sort((a, b) => (items[b].best ? 1 : 0) - (items[a].best ? 1 : 0));
@@ -748,7 +779,9 @@ body.has-bar{padding-bottom:76px}
         <h3 class="ar">${EN() ? `${esc(it.ne)}<span class="alt">${esc(it.ar)}</span>` : `${esc(it.ar)}<span class="en">${esc(it.en)}</span>`}</h3>
         <p>${esc(tr(it.d, it.de))}</p>
         ${it.sizes.length > 1 ? `<div class="sizes" role="radiogroup" aria-label="${tr('الحجم', 'Size')}">${it.sizes.map((z, k) => `<label><input type="radio" name="sz${i}" value="${k}" ${(sel[i] || 0) === k ? 'checked' : ''}><span>${esc(tr(z.l, z.le))}</span></label>`).join('')}</div>` : ''}
-        ${it.tiers ? `<div class="tiers"><span class="th">${tr('سعر الكيلو ينزل كل ما زادت الكمية', 'The more kilos, the lower the price per kilo')}</span><ul>${[[tr('1 كيلو', '1 kg'), RATE(1), tr('للكيلو', 'a kilo'), ''], [tr('2 كيلو', '2 kg'), RATE(2), tr('للكيلو', 'a kilo'), ''], [tr('3 كيلو فأكثر', '3 kg or more'), RATE(3), tr('للكيلو', 'a kilo'), tr('أفضل سعر', 'Best price')]].map(([a, b, c, d], t) => `<li data-t="${t}"><button type="button" class="tbtn" data-kg="${t + 1}" aria-pressed="false"><span class="ta">${a}${d ? ` <em>${d}</em>` : ''}</span><span class="tb"><b>${cur(b)}</b> ${c}</span></button></li>`).join('')}</ul><p class="calc" hidden></p></div>` : ''}
+        ${it.tiers ? `<div class="tiers"><span class="th">${tr('سعر الكيلو ينزل كل ما زادت الكمية', 'The more kilos, the lower the price per kilo')}</span><ul>${[[tr('1 كيلو', '1 kg'), RATE(1, it), tr('للكيلو', 'a kilo'), ''], [tr('2 كيلو', '2 kg'), RATE(2, it), tr('للكيلو', 'a kilo'), ''], [tr('3 كيلو فأكثر', '3 kg or more'), RATE(3, it), tr('للكيلو', 'a kilo'), tr('أفضل سعر', 'Best price')]].map(([a, b, c, d], t) => `<li data-t="${t}"><button type="button" class="tbtn" data-kg="${t + 1}" aria-pressed="false"><span class="ta">${a}${d ? ` <em>${d}</em>` : ''}</span><span class="tb"><b>${cur(b)}</b> ${c}</span></button></li>`).join('')}</ul><p class="calc" hidden></p></div>` : ''}
+        ${pairOf(it) >= 0 ? `<div class="pair" data-pair="${pairOf(it)}"></div>` : ''}
+        ${revBtn(it)}
         <div class="meta">
           <span class="price"></span>
           <span class="ctl"></span>
@@ -761,11 +794,16 @@ body.has-bar{padding-bottom:76px}
   function drawCard(i) {
     const card = grid.querySelector(`[data-i="${i}"]`), it = items[i], k = sel[i] || 0, z = it.sizes[k];
     const q = cart[key(i, k)] || 0;
-    card.querySelector('.price').textContent = z.kg ? cur(Math.max(q, 1) * RATE(Math.max(q, 1))) : cur(alone(z));
-    if (it.tiers) { const K = kilos(), t = K >= 3 ? 2 : K === 2 ? 1 : K === 1 ? 0 : -1;
+    card.querySelector('.price').textContent = z.kg ? cur(Math.max(q, 1) * RATE(Math.max(q, 1), it)) : cur(alone(z, it));
+    const pr = card.querySelector('.pair');
+    if (pr) { const j = +pr.dataset.pair, o = items[j], h = halfIdx(o), pq = cart[key(j, h)] || 0, oz = o.sizes[h];
+      pr.innerHTML = `<span><b>${tr('أضف معه ', 'Add ') + esc(nm(o))}</b><small>${esc(tr(oz.l, oz.le))} · ${cur(oz.p)}</small></span>` + (pq
+        ? `<span class="step"><button type="button" data-pa="dec" aria-label="${tr('إنقاص', 'Decrease')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><output aria-live="polite">${pq}</output><button type="button" data-pa="inc" aria-label="${tr('زيادة', 'Increase')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></span>`
+        : `<button type="button" class="padd" data-pa="inc">${tr('أضف', 'Add')}</button>`); }
+    if (it.tiers) { const K = kilos(it.id), t = K >= 3 ? 2 : K === 2 ? 1 : K === 1 ? 0 : -1;
       card.querySelectorAll('.tiers li').forEach(li => { const on = +li.dataset.t === t; li.classList.toggle('on', on); li.querySelector('.tbtn').setAttribute('aria-pressed', on); });
       const c = card.querySelector('.tiers .calc'); c.hidden = K < 1;
-      if (K >= 1) c.textContent = tr(`حسابك: ${K} كيلو × ${RATE(K)} ر.س = ${K * RATE(K)} ر.س`, `Your total: ${K} kg × ${RATE(K)} SAR = ${K * RATE(K)} SAR`) + (K === 2 ? tr(' · كيلو زيادة ويصير الكيلو ' + RATE(3), ' · one more kilo and each is ' + RATE(3)) : ''); }
+      if (K >= 1) c.textContent = tr(`حسابك: ${K} كيلو × ${RATE(K, it)} ر.س = ${K * RATE(K, it)} ر.س`, `Your total: ${K} kg × ${RATE(K, it)} SAR = ${K * RATE(K, it)} SAR`) + (K === 2 ? tr(' · كيلو زيادة ويصير الكيلو ' + RATE(3, it), ' · one more kilo and each is ' + RATE(3, it)) : ''); }
     card.querySelector('.ctl').innerHTML = q
       ? `<span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><output aria-live="polite">${z.kg ? tr(q + ' كيلو', q + ' kg') : q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></span>`
       : `<button type="button" class="add" data-a="inc">${tr('أضف للسلة', 'Add to basket')}</button>`;
@@ -774,7 +812,7 @@ body.has-bar{padding-bottom:76px}
   function lines() {
     return Object.entries(cart).filter(([, q]) => q > 0).map(([kk, q]) => {
       const [i, k] = pk(kk); const it = items[i], z = it && it.sizes[k];
-      return it && z ? {kk, i, k, it, z, q, u: unit(z), sum: q * unit(z)} : null;
+      return it && z ? {kk, i, k, it, z, q, u: unit(z, it), sum: q * unit(z, it)} : null;
     }).filter(Boolean);
   }
 
@@ -785,17 +823,17 @@ body.has-bar{padding-bottom:76px}
     $('rcpBox').hidden = !sendFor();
     $('again').hidden = !!n || !lastOrder();
     $('bar').hidden = !n; document.body.classList.toggle('has-bar', !!n);
-    const pc = L.reduce((a, l) => a + (l.z.kg ? 0 : l.q), 0), kg = kilos();
+    const pc = L.reduce((a, l) => a + (l.z.kg ? 0 : l.q), 0), KP = items.filter(it => it.tiers && kilos(it.id));
     const pw = pc ? (EN() ? `${pc} ${pc === 1 ? 'item' : 'items'}` : `${pc} ${pc === 1 ? 'قطعة' : pc === 2 ? 'قطعتان' : pc <= 10 ? 'قطع' : 'قطعة'}`) : '';
-    const kw = kg ? (EN() ? `${kg} kg Ajwa` : `${kg} كيلو عجوة`) : '';
+    const kw = KP.map(it => tr(`${kilos(it.id)} كيلو ${shortNm(it)}`, `${kilos(it.id)} kg ${shortNm(it)}`)).join(' + ');
     $('barTxt').textContent = !n ? '' : (EN() ? 'Basket: ' : 'السلة: ') + [pw, kw].filter(Boolean).join(' + ') + ' · ' + t + (EN() ? ' SAR' : ' ر.س');
     const lo = !n && lastOrder(); if (lo) $('againTxt').textContent = Object.entries(lo.cart).map(([k, q]) => { const [i, z] = pk(k); const it = items[i]; return it && it.sizes[z] ? (it.sizes[z].kg ? nm(it) + ' (' + tr(q + ' كيلو', q + ' kg') + ')' : q + ' × ' + lineName(it, it.sizes[z])) : ''; }).filter(Boolean).join(EN() ? ', ' : '، ');
     $('lines').innerHTML = L.map(l => `<li data-k="${l.kk}"><span class="nm">${esc(l.z.kg ? nm(l.it) : lineName(l.it, l.z))}</span>
       <span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><output>${l.z.kg ? tr(l.q + ' كيلو', l.q + ' kg') : l.q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></span>
       <span class="sub">${l.z.kg ? tr(`${l.q} × ${l.u} = `, `${l.q} × ${l.u} = `) : ''}${cur(l.sum)}</span></li>`).join('') || `<li>${tr('السلة فارغة.', 'Your basket is empty.')}</li>`;
-    const K = kilos(); $('nudge').hidden = !(K === 1 || K === 2);
-    if (K === 1) $('nudge').textContent = tr(`أضف كيلو عجوة ثاني، ويصير سعر الكيلو ${RATE(2)} بدل ${RATE(1)}.`, `Add a second kilo of Ajwa and each kilo drops to ${RATE(2)} instead of ${RATE(1)}.`);
-    if (K === 2) $('nudge').textContent = tr(`أضف كيلو عجوة ثالث، ويصير سعر الكيلو ${RATE(3)}.`, `Add a third kilo of Ajwa and each kilo drops to ${RATE(3)}.`);
+    const NI = items.find(it => it.tiers && (kilos(it.id) === 1 || kilos(it.id) === 2)), K = NI ? kilos(NI.id) : 0, SN = NI ? shortNm(NI) : ''; $('nudge').hidden = !NI;
+    if (K === 1) $('nudge').textContent = tr(`أضف كيلو ${SN} ثاني، ويصير سعر الكيلو ${RATE(2, NI)} بدل ${RATE(1, NI)}.`, `Add a second kilo of ${SN} and each kilo drops to ${RATE(2, NI)} instead of ${RATE(1, NI)}.`);
+    if (K === 2) $('nudge').textContent = tr(`أضف كيلو ${SN} ثالث، ويصير سعر الكيلو ${RATE(3, NI)}.`, `Add a third kilo of ${SN} and each kilo drops to ${RATE(3, NI)}.`);
     $('total').textContent = cur(t);
     if (!n) closeSheet();
     buildLink();
@@ -808,11 +846,17 @@ body.has-bar{padding-bottom:76px}
 
   grid.addEventListener('click', e => {
     const tb = e.target.closest('.tbtn');
-    if (tb) { // tap a price row: set that many kilos of Ajwa in the basket
+    const pa = e.target.closest('[data-pa]');
+    if (pa) { const j = +pa.closest('.pair').dataset.pair, kk = key(j, halfIdx(items[j])), inc = pa.dataset.pa === 'inc'; change(kk, inc ? 1 : -1);
+      if (inc) { toast(tr('أُضيف للسلة: ', 'Added to basket: ') + lineName(items[j], items[j].sizes[halfIdx(items[j])])); const bar = $('bar'); bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump'); } return; }
+    const rv = e.target.closest('[data-rev]');
+    if (rv) { const id = items[+rv.closest('.item').dataset.i].id, ks = REVS.map((r, k) => k).filter(k => (RITEM[REVS[k].t] || []).includes(id));
+      openGal(ks.map(k => rsrc[k]), n => tr('رسالة عميل', 'Customer message') + ' · ' + rtag(REVS[ks[n]]), n => tr('صورة رسالة عميل عن ', 'Screenshot of a customer message about ') + rtag(REVS[ks[n]]), 0); return; }
+    if (tb) { // tap a price row: set that many kilos of this product in the basket
       const card = tb.closest('.item'), i = +card.dataset.i, k = items[i].sizes.findIndex(z => z.kg), want = +tb.dataset.kg, kk = key(i, k);
       sel[i] = k; const r = card.querySelector(`input[type=radio][value="${k}"]`); if (r) r.checked = true;
       cart[kk] = want === 3 ? Math.max(3, cart[kk] || 0) : want; save(); drawAll();
-      toast(tr(`في السلة: ${cart[kk]} كيلو تمر عجوة`, `In your basket: ${cart[kk]} kg Ajwa dates`)); const bar = $('bar'); bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump');
+      toast(tr(`في السلة: ${cart[kk]} كيلو ${shortNm(items[i])}`, `In your basket: ${cart[kk]} kg ${shortNm(items[i])}`)); const bar = $('bar'); bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump');
       return;
     }
     const b = e.target.closest('button[data-a]'); if (!b) return;
@@ -1108,14 +1152,6 @@ body.has-bar{padding-bottom:76px}
   // order again
   $('againBtn').addEventListener('click', () => { const lo = lastOrder(); if (!lo) return; cart = {}; Object.entries(lo.cart).forEach(([k, q]) => { const [i, z] = pk(k); if (items[i] && items[i].sizes[z] && q > 0) cart[k] = q; }); save(); drawAll(); toast(tr('رجّعنا طلبك السابق للسلة', 'Your last order is back in the basket')); openSheet(); });
 
-  // customer messages
-  const REVS0 = [{"q": "تسلم يدك خيال مرررره العجوة لينه والحشوة راهية… ادمننننت، بطلب قريب مره ثانيه ان شاءالله", "t": "dates"}, {"q": "شكراً على الشغل الحلو صنيه العجوه المحشيه والسكري… نحتاج طلبيه عجوه محشيه مثل اللي طلبت منك المره السابقه", "t": "dates"}, {"q": "كل نوع يفتح النفس اكثر من الثاني، اتقان تبارك الله والمذاق خيييالي، يعتمد للمناسبات المهمة 😍", "t": "mix"}, {"q": "صدق شي يوووواجه لذيذ ومرتب ماقصرررتي، الله يسعد قلبك 🤍", "t": "event"}, {"q": "اعجبتهم البقلاوه ماشاءالله حبة ورا الثانية 😍😍😋", "t": "baklava"}, {"q": "واوك يالذاذه 😋 والصينية كبيره ماشاءالله", "t": "basbousa"}, {"q": "بسبوسه وبقلاوة بالبرتقال… وهاذي ليالي لبنان حكاااايه", "t": "layali"}, {"q": "بس الطعم فنان حبه ورا حبه 🥹👏 مرررره لذيذ، وانا اي شي فيه نكهة برتقال اعشقه 🍊", "t": "baklava"}, {"q": "انا ذايقه البقلاوه بالبرتقال والعجوه المحشيه خيااااال خيال ماشاء الله", "t": "baklava_dates"}, {"q": "ذقت العجوة بشبكتها كان خياالي، تسلم يدينك", "t": "dates"}, {"q": "لذيذ بصراحه كل النوعين، وسألوني عنه زميلاتي وعلمتهم عطيتهم حسابك", "t": "mix"}, {"q": "عجوة ڤوفا في السفر والترحال 😋", "t": "dates"}, {"q": "تسلم الايادي المبدعة، شي فاخر 💓", "t": "tray"}, {"q": "الف شكر حبيبتي، البقلاوة امس لذيييذه تسلم يدينك 😘", "t": "baklava"}, {"q": "انا جربت العجوا لذيييييذه مره", "t": "dates"}, {"q": "يجنن التمر اليوم تبارك الله، تسلم يدينك", "t": "dates"}, {"q": "تسلمين ما شاء الله تبارك الرحمن، الله يعطيك العافيه، ما قصرتي", "t": "dates"}, {"q": "ماشاء الله تبارك الله، تسلم يدك 😍😍", "t": "dates"}, {"q": "شكرًا ياقلبي مررره لذيذ كل الاثنين، الله يوفقك تستاهلين كل خير ❤️", "t": "mix"}, {"q": "تسلم يدددينك لذييذه ماشاءالله وطعمها غريب 🤤", "t": "mix"}, {"q": "روعه روعه تبارك الرحمن، كل شي الذ من الثاني", "t": "mix"}, {"q": "ماقصرتي، يمدحونه ويتشكرون منك", "t": "mix"}, {"q": "واو الطعم خيال، تسلم يدينك", "t": "mix"}];
-  const RTAG = { dates: ['تمر العجوة المحشي', 'Stuffed Ajwa dates'], baklava: ['بقلاوة بالفستق والبرتقال', 'Pistachio & orange baklava'], basbousa: ['البسبوسة', 'Basbousa'], layali: ['ليالي لبنان', 'Layali Lubnan'], baklava_dates: ['البقلاوة والتمر المحشي', 'Baklava & stuffed dates'], event: ['ضيافة فعالية', 'Event hospitality'], tray: ['تشكيلة ضيافة', 'Hospitality spread'], mix: ['حلويات ڤوفا', 'Vofa sweets'], galash: ['ميني جلاش بالجوز والكاسترد', 'Mini galash with walnuts & custard'], cheesecake: ['تشيز كيك التمر', 'Date cheesecake'] };
-  // reviews published from the team app's posting page come first (blurred screenshot served at /m/...)
-  const APPREV = (MENU && Array.isArray(MENU.reviews) ? MENU.reviews : []).filter(r => r && typeof r.q === 'string' && r.q && typeof r.img === 'string' && /^m\/[\w-]+\.jpg$/.test(r.img)).map(r => ({ q: r.q, t: RTAG[r.t] ? r.t : 'mix', img: r.img }));
-  const REVS = APPREV.concat(REVS0);
-  const rtag = r => tr(RTAG[r.t][0], RTAG[r.t][1]);
-  const rsrc = APPREV.map(r => r.img).concat(REVS0.map((r, k) => 'img/r/r' + String(k + 1).padStart(2, '0') + '.jpg'));
   const rtrack = $('rtrack');
   function renderRevs() {
     rtrack.innerHTML = REVS.map((r, k) => `<button type="button" class="rcard" data-r="${k}" aria-label="${esc(tr('رسالة عميل عن ', 'Customer message about ') + rtag(r))}"><svg class="qm" viewBox="0 0 182.26 204.89" aria-hidden="true"><use href="#m"/></svg><p class="q ar" lang="ar" dir="rtl">${esc(r.q)}</p><footer><span class="rtag">${esc(rtag(r))}</span><span class="rsee"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg>${tr('الرسالة الأصلية', 'Original')}</span></footer></button>`).join('');

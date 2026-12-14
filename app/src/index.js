@@ -160,7 +160,9 @@ async function passkeyLogin(req, env) {
 // ---------- store editor ----------
 async function getStore(env) {
   const menu = await loadMenu(env.DB, { includeHidden: true });
-  return json({ items: menu.items, settings: menu.settings, site: env.SITE });
+  // how often each item was ordered (the store page lists the most ordered first; Khalid, 14 Dec 2026)
+  const sold = Object.fromEntries((await env.DB.prepare('SELECT l.item_id, SUM(l.qty) q FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE o.deleted = 0 AND l.item_id IS NOT NULL GROUP BY l.item_id').all()).results.map(r => [r.item_id, r.q]));
+  return json({ items: menu.items, settings: menu.settings, site: env.SITE, sold });
 }
 
 async function saveItem(req, env, user, id) {
@@ -238,7 +240,7 @@ async function moveItems(req, env, user) {
 
 async function saveSettings(req, env, user) {
   const b = await req.json().catch(() => ({}));
-  const allowed = { msg_on: v => v ? '1' : '0', sheet_url: v => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(String(v)) ? String(v).slice(0, 300) : null };
+  const allowed = { msg_on: v => v ? '1' : '0', driver_phone: v => { const d = String(v || '').replace(/\D/g, '').replace(/^(966|00966)/, '0').replace(/^5/, '05'); return d === '' ? '' : /^05\d{8}$/.test(d) ? d : null; }, sheet_url: v => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(String(v)) ? String(v).slice(0, 300) : null };
   const stmts = [], changes = {};
   const cur = Object.fromEntries((await env.DB.prepare('SELECT key, value FROM settings').all()).results.map(r => [r.key, r.value]));
   for (const [k, f] of Object.entries(allowed)) if (k in b) { const v = f(b[k]); if (v == null) return fail('bad_' + k); if (v !== cur[k]) { changes[k] = [cur[k], v]; stmts.push(env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, v)); } }
@@ -276,7 +278,9 @@ async function listOrders(req, env) {
       : await env.DB.prepare("SELECT l.* FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE (o.deleted = 0 AND o.status != 'delivered' AND NOT (o.method = 'pickup' AND o.status = 'picked_up')) OR o.created_at > ? ORDER BY l.order_id, l.pos").bind(Date.now() - 120 * DAY).all()).results;
     orders.forEach(o => { o.lines = lines.filter(l => l.order_id === o.id); delete o.ip_hash; });
   }
-  return json({ orders, now: Date.now() });
+  // orders per mobile number, so a customer who orders again shows as «عميل مميز» (Khalid, 14 Dec 2026)
+  const cust = Object.fromEntries((await env.DB.prepare("SELECT phone, COUNT(*) n FROM orders WHERE deleted = 0 AND phone IS NOT NULL AND phone != '' GROUP BY phone HAVING n > 1").all()).results.map(r => [r.phone, r.n]));
+  return json({ orders, cust, now: Date.now() });
 }
 
 async function updateOrder(req, env, user, id) {
@@ -470,13 +474,29 @@ async function notifyTeam(env, data) {
 }
 
 // 24 hours after an order finished, its thank-you message shows on the home page; tell the team once (Khalid, 14 Dec 2026).
+// The month's report, once on the 1st at the 11:34 AM Riyadh run (Khalid, 14 Dec 2026, suggestion 57); opens the report in «الحسابات».
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+export async function monthReport(env, force) {
+  const today = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+  if (!force && today.slice(8) !== '01') return null;
+  const [y, mo] = today.split('-').map(Number), m = mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`;
+  const done = await env.DB.prepare("SELECT value FROM settings WHERE key = 'report_sent'").first();
+  if (!force && done && done.value === m) return null;
+  const a = await monthView(env, m), r = h => Math.round(h / 100).toLocaleString('en-US');
+  const body = `الصافي ${a.net < 0 ? '-' : ''}${r(Math.abs(a.net))} ر.س · الدخل ${r(a.income)} · المصروفات ${r(a.expense)} · ${a.orders} طلب`;
+  await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('report_sent', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(m).run();
+  const data = { title: 'تقرير شهر ' + AR_MONTHS[+m.slice(5) - 1], body, url: '/#r' + m, tag: 'report-' + m };
+  await notifyTeam(env, data);
+  return data;
+}
+
 async function thanksDue(env) {
   const now = Date.now();
   const rows = (await env.DB.prepare("SELECT id, name FROM orders WHERE deleted = 0 AND thanks = 0 AND thanks_push = 0 AND phone IS NOT NULL AND phone != '' AND done_at IS NOT NULL AND done_at <= ? AND done_at > ? ORDER BY done_at LIMIT 10").bind(now - 864e5, now - 7 * 864e5).all()).results;
   for (const o of rows) {
     const r = await env.DB.prepare('UPDATE orders SET thanks_push = 1 WHERE id = ? AND thanks_push = 0').bind(o.id).run();
     if (!r.meta.changes) continue;
-    await notifyTeam(env, { title: 'رسالة شكر', body: `طلب ${o.name} اكتمل من يوم. رسالة الشكر جاهزة في الرئيسية.`, url: '/', tag: 'thanks-' + o.id });
+    await notifyTeam(env, { title: 'رسالة شكر', body: `طلب ${o.name} اكتمل من يوم. رسالة الشكر جاهزة في الرئيسية.`, url: '/#o' + o.id, tag: 'thanks-' + o.id });
   }
 }
 
@@ -493,7 +513,8 @@ async function api(req, env, ctx, path) {
   if (!user) return fail('signed_out', 401);
   if (path === '/api/me') {
     const pk = await env.DB.prepare('SELECT COUNT(*) n FROM passkeys WHERE user_id = ?').bind(user.id).first();
-    return json({ name: user.name, email: user.email, passkeys: pk.n, pushKey: env.VAPID_JWK ? vapidPublic(JSON.parse(env.VAPID_JWK)) : null, site: env.SITE });
+    const drv = await env.DB.prepare("SELECT value FROM settings WHERE key = 'driver_phone'").first();
+    return json({ driver: drv ? drv.value : '', name: user.name, email: user.email, passkeys: pk.n, pushKey: env.VAPID_JWK ? vapidPublic(JSON.parse(env.VAPID_JWK)) : null, site: env.SITE });
   }
   if (path === '/api/auth/logout' && m === 'POST') { await env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(user.sid).run(); return json({ ok: true }, 200, { 'Set-Cookie': setCookie(COOKIE, '', 0) }); }
   if (path === '/api/auth/passkey/register-options' && m === 'POST') return passkeyRegOptions(req, env, user);
@@ -580,6 +601,7 @@ export default {
   // Cron Triggers (wrangler.jsonc): scheduled posts every 5 minutes, the posting reminder at 7:34 PM Riyadh
   async scheduled(event, env, ctx) {
     ctx.waitUntil(P.cron(event, env, notifyTeam).catch(e => console.log('cron', e && e.stack || e)));
+    if (event.cron === '34 8 * * *') ctx.waitUntil(monthReport(env).catch(e => console.log('report', e && e.stack || e)));
     if (event.cron !== '34 8 * * *') ctx.waitUntil(thanksDue(env).catch(e => console.log('thanks', e && e.stack || e)));
   }
 };

@@ -23,7 +23,7 @@ const prevMonth = m => { const [y, mo] = m.split('-').map(Number); return mo ===
 
 async function finishedOrders(db, from, to) {
   // the order's own day, or the day it came in when it has none
-  return (await db.prepare(`SELECT id, ref, name, method, total, total_adj, tray, tray_price, source, gift, paid, day, created_at, status FROM orders WHERE ${FINISHED}
+  return (await db.prepare(`SELECT id, ref, name, phone, method, total, total_adj, tray, tray_price, source, gift, paid, day, created_at, status FROM orders WHERE ${FINISHED}
     AND COALESCE(day, date((created_at / 1000) + 10800, 'unixepoch')) BETWEEN ? AND ?`).bind(from, to).all()).results;
 }
 const range = m => [m + '-01', m + '-31'];
@@ -69,8 +69,17 @@ export async function monthView(env, m) {
   const rec = (await db.prepare(`SELECT kind, cat, note, amount, pay, COUNT(*) n, MAX(id) last FROM entries WHERE deleted = 0 AND note IS NOT NULL AND created_at > ?
     GROUP BY kind, cat, note, amount ORDER BY n DESC, last DESC LIMIT 12`).bind(Date.now() - 120 * 864e5).all()).results;
 
+  // customers this month (by mobile number), and how many of them had ordered before (monthly report, Khalid 14 Dec 2026)
+  const phones = [...new Set(os.map(o => o.phone).filter(Boolean))];
+  const before = new Set((await db.prepare(`SELECT DISTINCT phone FROM orders WHERE deleted = 0 AND phone IS NOT NULL AND phone != '' AND COALESCE(day, date((created_at / 1000) + 10800, 'unixepoch')) < ?`).bind(a).all()).results.map(r => r.phone));
+  const perPhone = {}; os.forEach(o => { if (o.phone) perPhone[o.phone] = (perPhone[o.phone] || 0) + 1; });
+  const qty = {}; lines.forEach(l => { qty[l.nm] = (qty[l.nm] || 0) + l.qty; });
+
   const pm = prevMonth(m);
   return {
+    customers: phones.length, returning: phones.filter(p => before.has(p) || perPhone[p] > 1).length,
+    order_income: os.reduce((s, o) => s + orderIncome(o), 0),
+    top_qty: Object.entries(qty).map(([label, n]) => ({ label, n })).sort((x, y) => y.n - x.n).slice(0, 5),
     month: m, today: riyadhDay(), ...cur, orders: os.length, entries_out: es.filter(e => e.kind === 'out').length, entries_in: es.filter(e => e.kind === 'in').length,
     prev: { month: pm, ...(await totals(db, pm)) },
     // tray filling with no price yet, from any month (the price is agreed on WhatsApp)
