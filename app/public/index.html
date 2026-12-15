@@ -169,6 +169,12 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .pen{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line);background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--brown)}
 .pen svg{width:22px;height:22px}
 .mv{display:grid;gap:6px}
+.ordlist{display:grid;gap:8px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ordrow{display:grid;grid-template-columns:48px 1fr 28px;gap:12px;align-items:center;padding:8px 14px;background:#fff8ea;border:1.5px solid var(--line);border-radius:16px;cursor:grab;transition:transform .15s,box-shadow .15s}
+.ordrow img,.ordrow .ph{width:48px;height:56px;object-fit:cover;border-radius:24px 24px 6px 6px;background:var(--line)}
+.ordrow b{font-weight:400;font-size:17px;line-height:1.35}
+.ordrow .grip{color:var(--soft);display:grid;place-items:center}.ordrow .grip svg{width:22px;height:22px}
+.ordrow.drag{position:relative;z-index:5;transform:scale(1.03);box-shadow:0 10px 26px rgba(51,33,26,.18);border-color:var(--brown);cursor:grabbing;transition:box-shadow .15s}
 .mv button{width:44px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center}
 .mv button svg{width:18px;height:18px}
 .mv button[disabled]{opacity:.3}
@@ -467,6 +473,7 @@ const ICON = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
   pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>',
   ok: '<svg class="ok-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  grip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg>',
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
   right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
@@ -1399,11 +1406,13 @@ function renderStore() {
   // most ordered first, the best seller first when it's a tie (Khalid, 14 Dec 2026); «ترتيب القائمة» shows and sets the site's order
   const sold = store.sold || {}, L = ordering ? store.items : store.items.map((it, i) => [it, i]).sort((a, b) => (sold[b[0].id] || 0) - (sold[a[0].id] || 0) || b[0].best - a[0].best || a[1] - b[1]).map(x => x[0]);
   const s30 = store.sold30 || {};
-  $('sList').innerHTML = (ordering ? '<p class="hint">هذا ترتيب الأصناف في الموقع: حرّكها بالأسهم ثم اضغط «تم». الصنف «الأكثر طلبًا» يظهر أولاً في الموقع دائماً.</p>' : '') + L.map((it, i) => { const p = it.photos[0]; return `<div class="card icard" data-id="${it.id}">
+  // ordering the site (Khalid, 15 Dec 2026): hold a product and drag it up or down, no arrows
+  if (ordering) { $('sList').innerHTML = '<p class="hint">هذا ترتيب الأصناف في الموقع: امسك الصنف واسحبه فوق أو تحت، ثم اضغط «تم». الصنف «الأكثر طلبًا» يظهر أولاً في الموقع دائماً.</p><div class="ordlist" id="ordL">'
+    + store.items.map(it => { const p = it.photos[0]; return `<div class="ordrow" data-oid="${esc(it.id)}">${p ? `<img src="${esc(cardSrc(p))}" alt="" draggable="false" style="${imgStyle(p)}">` : '<span class="ph"></span>'}<b>${esc(it.name_ar)}</b><span class="grip">${ICON.grip}</span></div>`; }).join('') + '</div>'; return; }
+  $('sList').innerHTML = L.map((it, i) => { const p = it.photos[0]; return `<div class="card icard" data-id="${it.id}">
     <div class="arch">${p ? `<img src="${esc(cardSrc(p))}" alt="" loading="lazy" style="${imgStyle(p)}">` : ''}</div>
     <div><h3>${esc(it.name_ar)}</h3><div class="p">${priceLine(it)}</div>${!ordering ? `<div class="hint" style="margin:4px 0 0;text-align:start">${s30[it.id] ? `طُلب ${s30[it.id] === 1 ? 'مرة' : s30[it.id] === 2 ? 'مرتين' : N(s30[it.id]) + (s30[it.id] <= 10 ? ' مرات' : ' مرة')} في آخر 30 يوم` : 'ما طُلب في آخر 30 يوم'}</div>` : ''}<div class="tags" style="margin-top:6px">${it.hidden ? '<span class="tag tg-unc">مخفي من الموقع</span>' : ''}${it.soldout ? '<span class="tag tg-unc">غير متوفر حالياً</span>' : ''}${it.best ? '<span class="tag tg-paid">الأكثر طلبًا</span>' : ''}</div></div>
-    ${ordering ? `<div class="mv"><button type="button" data-mv="-1" aria-label="أعلى" ${i ? '' : 'disabled'}>${ICON.up}</button><button type="button" data-mv="1" aria-label="أسفل" ${i < store.items.length - 1 ? '' : 'disabled'}>${ICON.down}</button></div>`
-      : `<button type="button" class="pen" data-edit aria-label="تعديل ${esc(it.name_ar)}">${ICON.pen}</button>`}
+    <button type="button" class="pen" data-edit aria-label="تعديل ${esc(it.name_ar)}">${ICON.pen}</button>
   </div>`; }).join('') + (ordering ? '' : `<button type="button" class="madd card" id="sNew" style="margin-top:12px">${ICON.plus}صنف جديد</button>`);
 }
 $('sOrderBtn').addEventListener('click', async () => {
@@ -1412,11 +1421,23 @@ $('sOrderBtn').addEventListener('click', async () => {
 });
 $('sList').addEventListener('click', e => {
   const c = e.target.closest('.icard'); if (!c) return;
-  const mv = e.target.closest('[data-mv]');
-  if (mv) { const i = store.items.findIndex(x => x.id === c.dataset.id), j = i + +mv.dataset.mv; [store.items[i], store.items[j]] = [store.items[j], store.items[i]]; renderStore(); return; }
   if (e.target.closest('[data-edit]')) editItem(c.dataset.id);
 });
 $('sList').addEventListener('click', e => { if (e.target.closest('#sNew')) newItemSheet(); });
+{ // drag to order: the row follows the finger, the others make room; the page scrolls near the edges
+  let d = null;
+  const end = () => { if (!d) return; d.row.classList.remove('drag'); d.row.style.transform = ''; cancelAnimationFrame(d.raf);
+    const ids = [...$('ordL').children].map(r => r.dataset.oid); store.items.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); d = null; };
+  const place = () => { const L = $('ordL'), rows = [...L.children].filter(r => r !== d.row);
+    const before = rows.find(r => { const b = r.getBoundingClientRect(); return d.y < b.top + b.height / 2; });
+    if (before ? d.row.nextElementSibling !== before : L.lastElementChild !== d.row) { const t0 = d.row.getBoundingClientRect().top; L.insertBefore(d.row, before || null); d.base += d.row.getBoundingClientRect().top - t0; }
+    d.row.style.transform = `translateY(${d.y - d.base}px) scale(1.03)`; };
+  const tick = () => { if (!d) return; const h = innerHeight, v = d.y < 110 ? -8 : d.y > h - 150 ? 8 : 0; if (v) { const y0 = scrollY; scrollBy(0, v); d.base -= scrollY - y0; place(); } d.raf = requestAnimationFrame(tick); };
+  $('sList').addEventListener('pointerdown', e => { const row = e.target.closest('.ordrow'); if (!row || d) return; e.preventDefault();
+    row.setPointerCapture(e.pointerId); d = { row, y: e.clientY, base: e.clientY }; row.classList.add('drag'); if (navigator.vibrate) navigator.vibrate(10); d.raf = requestAnimationFrame(tick); });
+  $('sList').addEventListener('pointermove', e => { if (!d) return; e.preventDefault(); d.y = e.clientY; place(); });
+  $('sList').addEventListener('pointerup', end); $('sList').addEventListener('pointercancel', end);
+}
 // «صنف جديد» (Khalid's list, 15 Dec 2026): names, descriptions and sizes; it shows on the site once it has a photo
 function newItemSheet() {
   let kilo = false, sizes = [{ label_ar: '', label_en: '', price: '' }];
@@ -1471,13 +1492,14 @@ function renderInv() {
         <span class="mbar${lowM(m) ? ' low' : ''}"><i style="width:${p}%"></i></span></button>`; }).join('')}<button type="button" class="madd" data-madd>${ICON.plus}إضافة مادة</button></div>
       <p class="hint">قيمة المخزون الحالي: ${SAR(rnd(M.reduce((a, m) => a + Math.max(0, m.qty) * m.cost, 0) / 100))}</p>`
       : '<div class="card list"><p class="hint" style="margin:0">ما فيه مواد بعد. أضف أول مادة: الاسم والكمية وسعر الوحدة.</p><button type="button" class="btn olive wide" data-madd>إضافة مادة</button></div>')
-    + `<h3 class="sec">وصفات المنتجات</h3>${(() => { const no = rows.filter(([it, z]) => !recOf(it.id, z.id).length).length; return no ? `<p class="hint" style="margin-top:0">${N(no)} من ${N(rows.length)} بدون وصفة. بدون الوصفة ما ينقص المخزون ولا يُحسب الربح.</p>` : ''; })()}<div class="card list">${rows.map(([it, z]) => { const has = recOf(it.id, z.id).length, c = costOf(it.id, z.id), pr = priceOf(it, z);
-        return `<button type="button" class="mrow" data-rec="${esc(it.id)}:${esc(z.id)}"><span class="mn">${sizeName(it, z)}</span><span class="mq">${has ? `ربح ${SAR(rnd(pr - c))}` : '<span class="hint" style="margin:0">بدون وصفة</span>'}</span></button>`; }).join('')}</div>
+    + `<h3 class="sec">وصفات المنتجات</h3>${(() => { const no = store.items.filter(it => !it.sizes.some(z => recOf(it.id, z.id).length)).length; return no ? `<p class="hint" style="margin-top:0">${N(no)} من ${N(store.items.length)} بدون وصفة. بدون الوصفة ما ينقص المخزون ولا يُحسب الربح.</p>` : ''; })()}<div class="card list">${store.items.map(it => { const zs = it.sizes.filter(z => recOf(it.id, z.id).length);
+        const q = zs.length ? zs.map(z => (it.sizes.length > 1 ? (z.kg ? 'الكيلو' : z.label_ar || '') + ' ' : '') + 'ربح ' + SAR(rnd(priceOf(it, z) - costOf(it.id, z.id)))).join(' · ') : '<span class="hint" style="margin:0">بدون وصفة</span>';
+        return `<button type="button" class="mrow" data-rec="${esc(it.id)}"><span class="mn">${esc(it.name_ar)}</span><span class="mq">${q}</span></button>`; }).join('')}</div>
     <p class="hint" style="margin-top:12px">كل طلب يدخل «قيد التحضير» ينقص المواد حسب وصفة كل صنف. وتقدر تعدّل الكمية بيدك إذا اشتريت أو تلف شي.</p>`;
 }
 $('sInv').addEventListener('click', e => {
   const m = e.target.closest('[data-mat]'); if (m) return matSheet(matOf(+m.dataset.mat));
-  const r = e.target.closest('[data-rec]'); if (r) { const [i, z] = r.dataset.rec.split(':'); return recSheet(i, z); }
+  const r = e.target.closest('[data-rec]'); if (r) return recSheet(r.dataset.rec);
   if (e.target.closest('[data-shop]')) return shopSheet();
   if (e.target.closest('[data-madd]')) return matSheet();
 });
@@ -1582,21 +1604,37 @@ function matSheet(m) {
 }
 // recipes are typed in grams (or ml) for materials kept by the kilo (or litre) (Khalid's list, 15 Dec 2026)
 const RF = m => m.unit === 'كيلو' || m.unit === 'لتر' ? 1000 : 1;
+// one recipe per product; a product with several sizes picks the size at the top (Khalid, 15 Dec 2026)
 function recSheet(itemId, sizeId) {
-  const it = store.items.find(x => x.id === itemId), z = it && it.sizes.find(x => x.id === sizeId); if (!z) return;
-  const cur = Object.fromEntries(recOf(itemId, sizeId).map(r => [r.m, r.q])), price = priceOf(it, z);
-  const s = openSheet('الوصفة', `<p class="hint" style="margin:0 0 12px">المواد لكل ${z.kg ? 'كيلو' : esc(z.label_ar || 'وحدة')} من ${esc(it.name_ar)}.</p>
-    ${INV.materials.length ? `${micHtml('rMic', 'قل مواد الوصفة بصوتك', 'مثلاً: 600 غرام تمر، 300 غرام بيكان، وعلبة وحدة.')}<p class="hint" style="margin:0 0 10px">المواد اللي بالكيلو تُكتب بالغرام.</p><div class="card list">${INV.materials.map(m => { const f = RF(m); return `<div class="rrow"><label for="r${m.id}">${esc(m.name)}<small>${f > 1 ? (m.unit === 'لتر' ? 'بالمل' : 'بالغرام') + ' · ' : esc(m.unit) + ' · '}${SAR(m.cost / 100)} لل${esc(m.unit)}</small></label><input class="in" id="r${m.id}" data-m="${m.id}" data-f="${f}" inputmode="decimal" dir="ltr" placeholder="0" value="${cur[m.id] ? rnd(cur[m.id] * f) : ''}"></div>`; }).join('')}</div>
+  const it = store.items.find(x => x.id === itemId); if (!it || !it.sizes.length) return;
+  const zName = z => z.kg ? 'كيلو' : z.label_ar || 'وحدة';
+  let z = it.sizes.find(x => x.id === sizeId) || it.sizes.find(x => x.kg) || it.sizes[0];
+  const vals = Object.fromEntries(it.sizes.map(x => [x.id, Object.fromEntries(recOf(itemId, x.id).map(r => [r.m, r.q]))])), touched = new Set();
+  const seg = it.sizes.length > 1 ? `<div class="pseg" id="rSz" style="grid-template-columns:repeat(${it.sizes.length},1fr);margin-bottom:12px">${it.sizes.map(x => `<button type="button" data-sz="${esc(x.id)}" aria-pressed="${x.id === z.id}">${esc(zName(x))}</button>`).join('')}</div>` : '';
+  const s = openSheet('الوصفة', `<p class="hint" style="margin:0 0 12px">${esc(it.name_ar)}</p>${seg}<p class="hint" style="margin:0 0 12px" id="rFor"></p>
+    ${INV.materials.length ? `${micHtml('rMic', 'قل مواد الوصفة بصوتك', 'مثلاً: 600 غرام تمر، 300 غرام بيكان، وعلبة وحدة.')}<p class="hint" style="margin:0 0 10px">المواد اللي بالكيلو تُكتب بالغرام.</p><div class="card list">${INV.materials.map(m => { const f = RF(m); return `<div class="rrow"><label for="r${m.id}">${esc(m.name)}<small>${f > 1 ? (m.unit === 'لتر' ? 'بالمل' : 'بالغرام') + ' · ' : esc(m.unit) + ' · '}${SAR(m.cost / 100)} لل${esc(m.unit)}</small></label><input class="in" id="r${m.id}" data-m="${m.id}" data-f="${f}" inputmode="decimal" dir="ltr" placeholder="0"></div>`; }).join('')}</div>
 <button type="button" class="madd" id="rNewM">${ICON.plus}مادة جديدة</button>` : '<div class="card list"><p class="hint" style="margin:0">ما فيه مواد بعد. أضف أول مادة: الاسم والكمية وسعر الوحدة.</p><button type="button" class="btn olive wide" id="rNewM">مادة جديدة</button></div>'}
       <div class="three" id="rSum"></div><button type="button" class="btn olive wide" id="rSave" style="margin-top:16px">حفظ</button>`);
-  const sum = () => { if (!s.querySelector('#rSum')) return; const c = rnd([...s.querySelectorAll('[data-m]')].reduce((a, i) => { const m = matOf(+i.dataset.m); return a + (toNum(i.value) || 0) / +i.dataset.f * (m ? m.cost : 0); }, 0) / 100);
+  const read = () => { const o = {}; s.querySelectorAll('[data-m]').forEach(i => { const q = toNum(i.value) / +i.dataset.f; if (q > 0) o[+i.dataset.m] = q; }); return o; };
+  const fill = () => {
+    let v = vals[z.id], half = false;
+    // an empty half kilo starts from half the kilo recipe (weights halved, boxes kept)
+    if (!Object.keys(v).length && z.id === 'h') { const k = it.sizes.find(x => x.kg); if (k && Object.keys(vals[k.id]).length) { v = Object.fromEntries(Object.entries(vals[k.id]).map(([m, q]) => { const mt = matOf(+m); return [m, mt && RF(mt) === 1 ? q : q / 2]; })); half = true; } }
+    s.querySelectorAll('[data-m]').forEach(i => { const q = v[+i.dataset.m]; i.value = q ? rnd(q * +i.dataset.f) : ''; });
+    s.querySelector('#rFor').textContent = `المواد لكل ${zName(z)}.` + (half ? ' عبّيتها بنص وصفة الكيلو، راجعها واضغط «حفظ».' : '');
+    if (half) touched.add(z.id);
+    sum();
+  };
+  const sum = () => { if (!s.querySelector('#rSum')) return; const price = priceOf(it, z), c = rnd([...s.querySelectorAll('[data-m]')].reduce((a, i) => { const m = matOf(+i.dataset.m); return a + (toNum(i.value) || 0) / +i.dataset.f * (m ? m.cost : 0); }, 0) / 100);
     s.querySelector('#rSum').innerHTML = `<div><small>التكلفة</small><b>${N(c)}</b></div><div><small>السعر</small><b>${N(price)}</b></div><div class="${price - c < 0 ? 'neg' : ''}"><small>الربح</small><b>${N(rnd(price - c))}</b></div>`; };
-  sum(); s.addEventListener('input', sum);
-  micWire(s, 'rMic', { label: 'قل مواد الوصفة بصوتك', stop: 'إيقاف وتعبئة الوصفة', body: () => ({ kind: 'recipe', item: it.name_ar, size: z.kg ? 'كيلو' : z.label_ar || 'وحدة' }), fill: f => {
-    f.lines.forEach(l => { const i = s.querySelector('#r' + l.m); if (i) i.value = rnd(l.q * +i.dataset.f); }); sum();
+  fill(); s.addEventListener('input', () => { touched.add(z.id); sum(); });
+  micWire(s, 'rMic', { label: 'قل مواد الوصفة بصوتك', stop: 'إيقاف وتعبئة الوصفة', body: () => ({ kind: 'recipe', item: it.name_ar, size: zName(z) }), fill: f => {
+    f.lines.forEach(l => { const i = s.querySelector('#r' + l.m); if (i) i.value = rnd(l.q * +i.dataset.f); }); touched.add(z.id); sum();
     if (f.missing.length) { const h = s.querySelector('#rMicH'); if (h) h.insertAdjacentHTML('beforeend', `<span style="display:block;margin-top:8px">مو موجودة في المخزون: ${f.missing.map(n => `<button type="button" class="chip" data-qm="${esc(n)}">+ ${esc(n)}</button>`).join(' ')}</span>`); toast('اضغط على المادة الناقصة عشان تضيفها.'); } else if (f.lines.length) toast('عبّيت الوصفة. راجعها قبل الحفظ.'); else toast('ما فهمت المواد. جرّب مرة ثانية أو اكتبها بيدك.');
   } });
   s.addEventListener('click', async e => {
+    const sz = e.target.closest('[data-sz]');
+    if (sz) { if (sz.dataset.sz === z.id) return; if (touched.has(z.id)) vals[z.id] = read(); z = it.sizes.find(x => x.id === sz.dataset.sz); s.querySelectorAll('[data-sz]').forEach(b => b.setAttribute('aria-pressed', b === sz)); return fill(); }
     const qm = e.target.closest('[data-qm]'), nm = e.target.closest('#rNewM');
     if (qm || nm) return quickMat(qm ? qm.dataset.qm : '', m => { if (qm) qm.remove();
       const row = `<div class="rrow"><label for="r${m.id}">${esc(m.name)}<small>${RF(m) > 1 ? (m.unit === 'لتر' ? 'بالمل' : 'بالغرام') + ' · ' : esc(m.unit) + ' · '}${SAR(m.cost / 100)} لل${esc(m.unit)}</small></label><input class="in" id="r${m.id}" data-m="${m.id}" data-f="${RF(m)}" inputmode="decimal" dir="ltr" placeholder="0"></div>`;
@@ -1604,8 +1642,11 @@ function recSheet(itemId, sizeId) {
       if (list) list.insertAdjacentHTML('beforeend', row); else { const c = s.querySelector('#rNewM').closest('.card') || s.querySelector('#rNewM'); c.insertAdjacentHTML('beforebegin', `<div class="card list">${row}</div>`); }
       s.querySelector('#r' + m.id).focus(); });
     if (!e.target.closest('#rSave')) return;
-    const lines = [...s.querySelectorAll('[data-m]')].map(i => ({ m: +i.dataset.m, q: toNum(i.value) / +i.dataset.f })).filter(l => l.q > 0);
-    try { await api('/api/inv/recipe', { method: 'PUT', body: { item: itemId, size: sizeId, lines } }); toast('حُفظت الوصفة'); s.close(); loadInv(); } catch (er) { toast(errText(er)); }
+    vals[z.id] = read(); touched.add(z.id);
+    try {
+      for (const id of touched) await api('/api/inv/recipe', { method: 'PUT', body: { item: itemId, size: id, lines: Object.entries(vals[id]).map(([m, q]) => ({ m: +m, q })) } });
+      toast('حُفظت الوصفة'); s.close(); loadInv();
+    } catch (er) { toast(errText(er)); }
   });
 }
 // a material added from inside a recipe, without leaving it (Khalid, 15 Dec 2026)
