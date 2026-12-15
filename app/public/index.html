@@ -80,6 +80,15 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .tabs button{position:relative}
 
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.seg{position:relative;display:flex;margin:2px 0 14px;padding:4px;border:1.5px solid var(--line);border-radius:999px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.seg .th{position:absolute;top:4px;bottom:4px;inset-inline-start:4px;width:calc(50% - 4px);border-radius:999px;background:var(--brown);transition:transform .32s cubic-bezier(.3,.8,.3,1)}
+.seg .th{overflow:hidden;pointer-events:none;z-index:1}
+.seg .lb{position:absolute;top:0;bottom:0;inset-inline-start:0;width:200%;display:flex;transition:transform .32s cubic-bezier(.3,.8,.3,1)}
+.seg .lb span{flex:1;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--cream)}
+[dir=rtl] .seg[data-on=inv] .th{transform:translateX(-100%)}
+[dir=rtl] .seg[data-on=inv] .lb{transform:translateX(50%)}
+.seg.drag .th,.seg.drag .lb{transition:none}
+.seg button{flex:1;min-height:46px;border:0;background:none;border-radius:999px;cursor:pointer;font-size:16px;color:var(--brown)}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;min-height:40px;padding:4px 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-size:15px;color:var(--brown)}
 .chip[aria-pressed=true]{background:var(--brown);border-color:var(--brown);color:var(--cream)}
@@ -322,10 +331,9 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
   <section id="vStore" hidden>
     <header class="head"><div class="row"><h2>المتجر</h2><button type="button" class="btn ghost small" id="sOrderBtn">ترتيب القائمة</button></div></header>
     <div class="wrap">
-      <div class="chips" id="sSeg" role="group" aria-label="المتجر" hidden></div>
+      <div class="seg" id="sSeg" role="tablist" aria-label="المتجر" hidden><button type="button" role="tab" data-sv="menu">القائمة</button><button type="button" role="tab" data-sv="inv">المخزون</button><span class="th" aria-hidden="true"><span class="lb"><span>القائمة</span><span>المخزون</span></span></span></div>
       <div id="sMenu">
-      <div class="card" id="sSettings"></div>
-      <h3 class="sec">الأصناف</h3>
+      <h3 class="sec" style="margin-top:4px">الأصناف</h3>
       <div id="sList" class="list"></div>
       <p class="hint" style="margin-top:14px">الأكثر طلبًا يظهر أولاً في الموقع دائماً.</p>
       </div>
@@ -1127,7 +1135,7 @@ function fillTpl(text, o, lang) {
   return String(text || '').split('\n').map(line => { let gone = false; const out = line.replace(/\[([^\]]+)\]/g, (m, k) => { if (!(k in V)) return m; if (!V[k]) gone = true; return V[k] || ''; }); return gone ? null : out; })
     .filter(l => l != null).join('\n');
 }
-const MSG_BTN = { pickup_new: 'تم تأكيد الطلب وقيد التحضير', delivery_new: 'تم تأكيد الطلب وقيد التحضير', pickup_ready: 'الطلب جاهز وبانتظار المندوب', pickup_picked: 'تم التسليم للمندوب', delivery_picked: 'الطلب في الطريق', delivery_done: 'تم التوصيل' };
+const MSG_BTN = { pickup_new: 'تم تأكيد الطلب وقيد التحضير', delivery_new: 'تم تأكيد الطلب وقيد التحضير', pickup_ready: 'الطلب جاهز وبانتظار الاستلام', pickup_picked: 'تم استلام الطلب', delivery_picked: 'الطلب في الطريق', delivery_done: 'تم التوصيل' };
 // The message for the order's current status (new and «قيد التحضير» share the «received» message).
 const MSG_FOR = { pickup: { new: 'pickup_new', preparing: 'pickup_new', ready: 'pickup_ready', picked_up: 'pickup_picked', delivered: 'pickup_picked' },
   delivery: { new: 'delivery_new', preparing: 'delivery_new', picked_up: 'delivery_picked', delivered: 'delivery_done' } };
@@ -1207,10 +1215,9 @@ function priceLine(it) {
 }
 function renderStore() {
   if (!store) return;
-  $('sSeg').hidden = !INV.on; $('sSeg').innerHTML = `<button type="button" class="chip" data-sv="menu" aria-pressed="${sView === 'menu'}">القائمة</button><button type="button" class="chip" data-sv="inv" aria-pressed="${sView === 'inv'}">المخزون</button>`;
+  $('sSeg').hidden = !INV.on; segSet();
   $('sMenu').hidden = sView === 'inv'; $('sInv').hidden = sView !== 'inv';
   if (sView === 'inv') { $('sOrderBtn').textContent = 'إضافة مادة'; $('sOrderBtn').className = 'btn ghost small'; renderInv(); return; }
-  $('sSettings').innerHTML = `<label class="sw"><span class="t">كتابة عبارة بطاقة الهدية<small>عند التشغيل تظهر خانة العبارة في السلة</small></span><input type="checkbox" id="setMsg" ${store.settings.msg_on === '1' ? 'checked' : ''}></label>`;
   $('sOrderBtn').textContent = ordering ? 'تم' : 'ترتيب القائمة';
   $('sOrderBtn').className = ordering ? 'btn olive small' : 'btn ghost small';
   // most ordered first, the best seller first when it's a tie (Khalid, 14 Dec 2026); «ترتيب القائمة» shows and sets the site's order
@@ -1222,11 +1229,6 @@ function renderStore() {
       : `<button type="button" class="pen" data-edit aria-label="تعديل ${esc(it.name_ar)}">${ICON.pen}</button>`}
   </div>`; }).join('');
 }
-$('sSettings').addEventListener('change', async e => {
-  if (e.target.id !== 'setMsg') return; const v = e.target.checked;
-  try { await api('/api/settings', { method: 'PUT', body: { msg_on: v } }); store.settings.msg_on = v ? '1' : '0'; toast(v ? 'خانة العبارة تظهر الآن في الموقع' : 'خانة العبارة مخفية الآن في الموقع'); }
-  catch (er) { e.target.checked = !v; toast(errText(er)); }
-});
 $('sOrderBtn').addEventListener('click', async () => {
   if (sView === 'inv') return matSheet();
   if (ordering) { try { await api('/api/store/order', { method: 'PUT', body: { order: store.items.map(it => it.id) } }); toast('حُفظ الترتيب'); } catch (e) { toast(errText(e)); loadStore(); } }
@@ -1267,7 +1269,23 @@ $('sInv').addEventListener('click', e => {
   const r = e.target.closest('[data-rec]'); if (r) { const [i, z] = r.dataset.rec.split(':'); return recSheet(i, z); }
   if (e.target.closest('[data-shop]')) return shopSheet();
 });
-$('sSeg').addEventListener('click', e => { const b = e.target.closest('[data-sv]'); if (!b) return; sView = b.dataset.sv; ordering = false; renderStore(); if (sView === 'inv') loadInv(); });
+// «القائمة | المخزون»: one wide bar; the brown thumb slides to the chosen side, tap or drag it (Khalid, 15 Dec 2026)
+const segMove = x => { const g = $('sSeg'); g.querySelector('.th').style.transform = x == null ? '' : `translateX(${x}px)`; g.querySelector('.lb').style.transform = x == null ? '' : `translateX(${-x}px)`; };
+function segSet() { const g = $('sSeg'); g.dataset.on = sView; segMove(null); g.querySelectorAll('[data-sv]').forEach(b => b.setAttribute('aria-selected', b.dataset.sv === sView)); }
+function segGo(v) { if (v === sView) return segSet(); sView = v; ordering = false; renderStore(); if (sView === 'inv') loadInv(); }
+(() => {
+  const g = $('sSeg'), th = g.querySelector('.th'); let x0 = null, dx = 0, moved = false;
+  // in RTL «القائمة» is on the right: the thumb sits at 0 for the menu and at -half for the stock
+  const base = () => g.dataset.on === 'inv' ? -th.offsetWidth : 0;
+  g.addEventListener('pointerdown', e => { x0 = e.clientX; dx = 0; moved = false; g.classList.add('drag'); try { g.setPointerCapture(e.pointerId); } catch (er) {} });
+  g.addEventListener('pointermove', e => { if (x0 == null) return; dx = e.clientX - x0; if (Math.abs(dx) > 6) moved = true; if (moved) segMove(Math.max(-th.offsetWidth, Math.min(0, base() + dx))); });
+  const end = e => { if (x0 == null) return; g.classList.remove('drag'); const w = th.offsetWidth; x0 = null;
+    if (moved) { const pos = Math.max(-w, Math.min(0, base() + dx)); segGo(pos < -w / 2 ? 'inv' : 'menu'); }
+    else { const el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest('[data-sv]'); if (b) segGo(b.dataset.sv); else segSet(); } };
+  g.addEventListener('click', e => { if (e.detail) return; const b = e.target.closest('[data-sv]'); if (b) segGo(b.dataset.sv); }); // keyboard Enter/Space
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', () => { x0 = null; g.classList.remove('drag'); segSet(); });
+  g.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { segGo(sView === 'menu' ? 'inv' : 'menu'); g.querySelector(`[data-sv="${sView}"]`).focus(); } });
+})();
 // ---------- voice fill (WhatsApp order, «إضافة مادة», «الوصفة»): record, make 16 kHz WAV on the phone, the server writes it down ----------
 const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const canMic = () => !!(navigator.mediaDevices && window.MediaRecorder);
@@ -1560,7 +1578,8 @@ function renderMe() {
     <h3 class="sec">Google Sheet للحسابات</h3>
     <div class="card list" id="meSheet">${sheetCard()}</div>
     <h3 class="sec">الموقع</h3>
-    <div class="card"><a class="btn line wide" href="${esc(SITE())}" target="_blank" rel="noopener">فتح موقع العملاء</a></div>
+    <div class="card list"><label class="sw"><span class="t">كتابة عبارة بطاقة الهدية<small>عند التشغيل تظهر خانة العبارة في السلة</small></span><input type="checkbox" id="meMsg"${store && store.settings.msg_on === '1' ? ' checked' : ''}${store ? '' : ' disabled'}></label>
+      <a class="btn line wide" href="${esc(SITE())}" target="_blank" rel="noopener">فتح موقع العملاء</a></div>
     <h3 class="sec">سجل التغييرات</h3>
     <div class="card"><ul class="logl" id="meLog"><li class="hint">جارٍ التحميل…</li></ul></div>
     <div style="margin-top:22px"><button type="button" class="btn ghost wide" id="meOut">تسجيل الخروج</button></div>`;
@@ -1573,6 +1592,7 @@ $('meBody').addEventListener('click', async e => {
   const il = e.target.closest('[data-il]'); if (il) { const v = Math.max(5, Math.min(80, INV.low + +il.dataset.il)); if (v !== INV.low) api('/api/settings', { method: 'PUT', body: { inv_low: v } }).then(() => { INV.low = v; renderMe(); renderStore(); }).catch(er => toast(errText(er))); }
   if (e.target.closest('#meSheetKey')) linkSheet();
   if (e.target.id === 'meInv') { const on = e.target.checked; api('/api/settings', { method: 'PUT', body: { inv_on: on } }).then(async () => { toast(on ? 'المخزون شغّال. أضف المواد من «المتجر»' : 'المخزون موقف'); await loadInv(); renderMe(); }).catch(er => { e.target.checked = !on; toast(errText(er)); }); }
+  if (e.target.id === 'meMsg') { const v = e.target.checked; api('/api/settings', { method: 'PUT', body: { msg_on: v } }).then(() => { store.settings.msg_on = v ? '1' : '0'; toast(v ? 'خانة العبارة تظهر الآن في الموقع' : 'خانة العبارة مخفية الآن في الموقع'); }).catch(er => { e.target.checked = !v; toast(errText(er)); }); }
   if (e.target.id === 'meLoy') { const on = e.target.checked; api('/api/settings', { method: 'PUT', body: { loyal_on: on } }).then(() => { LOY.on = on; toast(on ? 'بطاقة ڤوفا شغّالة' : 'بطاقة ڤوفا موقفة'); since = 0; loadOrders(); }).catch(er => { e.target.checked = !on; toast(errText(er)); }); }
   if (e.target.id === 'meWab') { try { localStorage.setItem('vofa-wab', e.target.checked ? '1' : '0'); } catch (er) {} toast(e.target.checked ? 'الرسائل تفتح في واتساب للأعمال' : 'الرسائل تفتح في واتساب'); renderHome(); }
   if (e.target.closest('#meDrvSave')) {
