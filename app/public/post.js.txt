@@ -268,7 +268,7 @@ function renderQueue() {
       <button type="button" class="t" data-open="${s.id}"><span>${esc(fmtAt(s.publish_at))}</span>
         <small>${KN[s.kind] || ''}${s.tone ? ' · ' + TS[s.tone] : ['post', 'carousel', 'reel'].includes(s.kind) ? ' · مميز' : ''}</small>
         ${s.caption ? `<span class="c">${esc(String(s.caption).split('\n')[0])}</span>` : ''}
-        <span class="tags">${s.status === 'due' || (s.status === 'scheduled' && s.publish_at <= Date.now()) ? '<span class="ptg gold">حان وقته</span>' : ''}${s.status === 'failed' ? '<span class="ptg gold">ما انشر</span>' : ''}${clash.has(s.id) ? '<span class="ptg line">نفس لون اللي قبله</span>' : ''}</span></button>
+        <span class="tags">${s.status === 'due' || (s.status === 'scheduled' && s.publish_at <= Date.now()) ? '<span class="ptg gold">حان وقته</span>' : ''}${s.status === 'failed' ? '<span class="ptg gold">ما انشر</span>' : ''}${s.status === 'windsor' || s.status === 'posted' ? '<span class="ptg gold">ينشر الحين</span>' : ''}${clash.has(s.id) ? '<span class="ptg line">نفس لون اللي قبله</span>' : ''}</span></button>
       <span class="b"><button type="button" class="btn small" data-pub="${s.id}">أنشر الآن</button><button type="button" class="btn olive small" data-edit="${s.id}">تعديل</button><button type="button" class="btn ghost small" data-del="${s.id}">حذف</button></span></div>`).join('')
     : '<p class="hint" style="padding:6px 0">ما فيه منشورات مجدولة. ڤوفا ينزّل منشور كل يومين إلى ثلاثة.</p>') +
     (!data.ig ? '<p class="hint" style="margin-top:8px">النشر التلقائي يحتاج ربط إنستغرام بالتطبيق. لين ذاك يوصلك تنبيه وقت المنشور، وتنشره من هنا بضغطة.</p>' : data.igName === null ? '<p class="hint" style="margin-top:8px">مفتاح إنستغرام موجود بس ما قدرت أوصل للحساب. تأكد من المفتاح.</p>' : `<p class="hint" style="margin-top:8px">مربوط بإنستغرام${data.igName ? ' <span class="ltr">@' + esc(data.igName) + '</span>' : ''}: المجدول ينزل في وقته تلقائيًا.</p>`);
@@ -1077,7 +1077,7 @@ function nextSlot(extra = []) {
   const feed = k => ['post', 'carousel', 'reel'].includes(k), day = t => Math.floor((t + 3 * 3600e3) / 864e5);
   const lp = data.posts.find(p => feed(p.kind));
   const taken = data.schedule.filter(x => feed(x.kind)).map(x => day(x.publish_at)).concat(extra.map(day));
-  const hour = data.best && data.best[0] ? data.best[0].hour : 20;
+  const hour = data.auto ? data.auto[0][0] : data.best && data.best[0] ? data.best[0].hour : 20;
   let d = Math.max(day(Date.now()), lp ? day(lp.ts) + GAP : 0);
   for (let moved = true, n = 0; moved && n < 400; n++) {
     moved = false;
@@ -1092,9 +1092,12 @@ function pickTime(at0) {
     const d0 = new Date(at0 + 3 * 3600e3), pad = n => String(n).padStart(2, '0');
     const dv = `${d0.getUTCFullYear()}-${pad(d0.getUTCMonth() + 1)}-${pad(d0.getUTCDate())}`, tv = `${pad(d0.getUTCHours())}:${pad(d0.getUTCMinutes())}`;
     const best = data.best && data.best.length ? 'أفضل وقت حسب أرقام الحساب: ' + data.best.map(b => ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][b.day] + ' ' + ((b.hour % 12) || 12) + ':00 ' + (b.hour < 12 ? 'ص' : 'م')).join('، ') + (data.bestFrom < 15 ? ' (مؤشر مبدئي، المنشورات قليلة)' : '') : 'لين تتوفر أرقام إنستغرام، الوقت المقترح 8:00 م.';
-    const s = openSheet('موعد النشر', `<p class="hint">بتوقيت الرياض. ${esc(best)}</p>
+    // publishing through Windsor runs at fixed times, so new posts take one of them (the ready-made Ramadan rows keep theirs)
+    const fixed = data.auto && !(editing && ['row-start', 'row', 'special'].includes(editing.template));
+    const sl = fixed ? data.auto.map(([h, m]) => [`${pad(h)}:${pad(m)}`, `${(h % 12) || 12}:${pad(m)} ${h < 12 ? 'ص' : 'م'}`]) : null;
+    const s = openSheet('موعد النشر', `<p class="hint">بتوقيت الرياض. ${fixed ? 'النشر التلقائي يكون في هذي الأوقات فقط.' : esc(best)}</p>
       <label class="lbl" for="sdD">اليوم</label><input class="in ltr" type="date" id="sdD" value="${dv}">
-      <label class="lbl" for="sdT">الساعة</label><input class="in ltr" type="time" id="sdT" value="${tv}" step="300">
+      <label class="lbl" for="sdT">الساعة</label>${fixed ? `<select class="in" id="sdT">${sl.map(([v, l]) => `<option value="${v}"${v === tv ? ' selected' : ''}>${l}</option>`).join('')}</select>` : `<input class="in ltr" type="time" id="sdT" value="${tv}" step="300">`}
       <div style="margin-top:18px"><button type="button" class="btn olive wide" id="sdGo">${editing ? 'حفظ' : 'جدولة'}</button></div>`, { onClose: () => { lockBody(); res(null); } });
     $('sdGo').onclick = () => {
       const [y, m, dd] = $('sdD').value.split('-').map(Number), [h, mi] = $('sdT').value.split(':').map(Number);

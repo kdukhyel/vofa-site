@@ -93,6 +93,7 @@ export async function postingView(env) {
     posts: posts.results,
     schedule: sched.results.map(s => ({ ...s, media: parse(s.media), framing: parse(s.framing), video_edit: parse(s.video_edit), audio: parse(s.audio), out_keys: parse(s.out_keys), review: parse(s.review) })),
     lastTone: last, expected: last ? (last === 'b' ? 'c' : 'b') : null,
+    auto: !env.IG_TOKEN && env.PUBLISHER === 'windsor' ? AUTO_SLOTS : null,
     ig: !!env.IG_TOKEN, igName: env.IG_TOKEN ? await igName(env) : null, best, bestFrom: posts.results.filter(p => FEED.includes(p.kind) && p.reach != null).length
   };
 }
@@ -353,9 +354,37 @@ async function runOne(env, s, userId) {
 const KN = { post: 'صورة', carousel: 'صور', reel: 'فيديو', story: 'ستوري', review: 'رأي عميل' };
 const TN = { b: 'بني', c: 'كريمي' };
 const firstLine = c => String(c || '').split('\n')[0].slice(0, 60);
+// Publishing through Windsor.ai (Khalid, 14 Dec 2026): Windsor can only be driven from a Claude session, so a Claude
+// scheduled task runs at fixed times (8:01 PM and 9:17 PM Riyadh, and 8:21 PM on 1 Feb 2027 for the Ramadan row),
+// publishes what is due, and writes back: 'windsor' while it works, then 'posted' + ext_media_id, 'failed' + error,
+// or 'held' (a picture row that would not line up). This cron finishes the job and tells the team.
+export const AUTO_SLOTS = [[20, 0], [21, 15]]; // the times posts can be scheduled at (Riyadh)
+async function windsorCron(env, notify, now) {
+  const rows = (await env.DB.prepare("SELECT * FROM schedule WHERE status IN ('posted', 'failed', 'held', 'windsor', 'scheduled') AND publish_at <= ? ORDER BY publish_at LIMIT 20").bind(now).all()).results;
+  for (const s of rows) {
+    const what = `${KN[s.kind]}${s.caption ? ': ' + firstLine(s.caption) : ''}`;
+    if (s.status === 'posted') {
+      const rv = parse(s.review);
+      await recordPost(env, { kind: s.kind, tone: s.tone, template: s.template, caption: s.caption, product: s.product, thumb_key: s.thumb_key, ig_media_id: s.ext_media_id, sched_id: s.id, review: rv && { ...rv, story_key: (parse(s.out_keys) || [])[0] } }, s.created_by);
+      await notify(env, { title: 'نزل منشور جديد', body: what, url: '/#post', tag: 'post-' + s.id });
+    } else if ((s.status === 'failed' || s.status === 'held') && !s.notified) {
+      await env.DB.prepare("UPDATE schedule SET status = 'due', notified = 1, updated_at = ? WHERE id = ?").bind(now, s.id).run();
+      await notify(env, s.status === 'held'
+        ? { title: 'صف الصور ما نزل', body: 'عدد منشورات الحساب مو من مضاعفات 3، فما يركب الصف. افتح المجدول.', url: '/#p' + s.id, tag: 'post-' + s.id }
+        : { title: 'ما انشر', body: what + ' · أنشره من التطبيق.', url: '/#p' + s.id, tag: 'post-' + s.id });
+    } else if (s.status === 'windsor' && s.updated_at < now - 30 * 60e3) {
+      await env.DB.prepare("UPDATE schedule SET status = 'due', notified = 1, updated_at = ? WHERE id = ?").bind(now, s.id).run();
+      await notify(env, { title: 'تأكد من إنستغرام', body: 'بدأ النشر التلقائي وما وصلنا هل نزل. شيك على الحساب قبل ما تنشره مرة ثانية.', url: '/#p' + s.id, tag: 'post-' + s.id });
+    } else if (s.status === 'scheduled' && s.publish_at < now - 90 * 60e3) {
+      await env.DB.prepare("UPDATE schedule SET status = 'due', notified = 1, updated_at = ? WHERE id = ?").bind(now, s.id).run();
+      await notify(env, { title: 'ما انشر', body: what + ' · ما نزل تلقائي، أنشره من التطبيق.', url: '/#p' + s.id, tag: 'post-' + s.id });
+    }
+  }
+}
 export async function cron(event, env, notify) {
   const now = Date.now();
   if (event.cron === '34 8 * * *') return gapCheck(env, notify, now); // 11:34 AM Riyadh
+  if (!env.IG_TOKEN && env.PUBLISHER === 'windsor') return windsorCron(env, notify, now);
   const due = (await env.DB.prepare("SELECT * FROM schedule WHERE status = 'scheduled' AND publish_at <= ? ORDER BY publish_at LIMIT 5").bind(now).all()).results;
   for (const s of due) {
     // A panorama row (template 'row-start' on its first post) only lines up when the account's feed count is a multiple of 3.
@@ -390,7 +419,7 @@ async function gapCheck(env, notify, now) {
   const today = rDay(now);
   if (today < rDay(last) + GAP_DAYS) return;
   const endToday = (today + 1) * 864e5 - 3 * 3600e3;
-  const s = await env.DB.prepare("SELECT count(*) n FROM schedule WHERE kind IN ('post','carousel','reel') AND status IN ('scheduled','due','publishing') AND publish_at < ?").bind(endToday).first();
+  const s = await env.DB.prepare("SELECT count(*) n FROM schedule WHERE kind IN ('post','carousel','reel') AND status IN ('scheduled','due','publishing','windsor','posted','held') AND publish_at < ?").bind(endToday).first();
   if (s && s.n) return;
   await notify(env, { title: 'ما فيه منشور اليوم', body: 'اليوم موعد منشور جديد وما فيه شي مجدول. أضف منشور.', url: '/#post', tag: 'post-gap' });
 }

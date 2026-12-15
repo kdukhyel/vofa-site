@@ -21,7 +21,8 @@
   "ai": { "binding": "AI" },
   // scheduled posts every 5 minutes; a check at 08:34 UTC = 11:34 AM Riyadh for a day with no post
   "triggers": { "crons": ["*/5 * * * *", "34 8 * * *"] },
-  "vars": { "SITE": "https://vofasweets.com", "RP_ID": "app.vofasweets.com", "MAIL_FROM": "app@vofasweets.com" },
+  // PUBLISHER "windsor": posts are published by a Claude scheduled task through Windsor.ai at fixed times (see posting.js)
+  "vars": { "SITE": "https://vofasweets.com", "RP_ID": "app.vofasweets.com", "MAIL_FROM": "app@vofasweets.com", "PUBLISHER": "windsor" },
   // Secrets (set with `wrangler secret put NAME`, never in this file): VAPID_JWK for notifications;
   // IG_TOKEN for publishing to Instagram (the account id is found from it; until it exists, the team publishes from the share sheet)
   "observability": { "enabled": true },
