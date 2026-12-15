@@ -275,7 +275,7 @@ async function moveItems(req, env, user) {
 
 async function saveSettings(req, env, user) {
   const b = await req.json().catch(() => ({}));
-  const allowed = { remind_on: v => v ? '1' : '0', drivers: v => { if (!Array.isArray(v)) return null; const L = v.slice(0, 10).map(d => ({ n: str(d && d.n, 40), p: String((d && d.p) || '').replace(/\D/g, '').replace(/^(966|00966)/, '0').replace(/^5/, '05') })); return L.every(d => d.n && /^05\d{8}$/.test(d.p)) ? JSON.stringify(L) : null; }, msg_on: v => v ? '1' : '0', driver_phone: v => { const d = String(v || '').replace(/\D/g, '').replace(/^(966|00966)/, '0').replace(/^5/, '05'); return d === '' ? '' : /^05\d{8}$/.test(d) ? d : null; }, loyal_on: v => v ? '1' : '0', inv_on: v => v ? '1' : '0', inv_low: v => { const n = int(Number(v), 5, 80); return n == null ? null : String(n); }, sheet_url: v => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(String(v)) ? String(v).slice(0, 300) : null };
+  const allowed = { remind_on: v => v ? '1' : '0', prep_on: v => v ? '1' : '0', drivers: v => { if (!Array.isArray(v)) return null; const L = v.slice(0, 10).map(d => ({ n: str(d && d.n, 40), p: String((d && d.p) || '').replace(/\D/g, '').replace(/^(966|00966)/, '0').replace(/^5/, '05') })); return L.every(d => d.n && /^05\d{8}$/.test(d.p)) ? JSON.stringify(L) : null; }, msg_on: v => v ? '1' : '0', driver_phone: v => { const d = String(v || '').replace(/\D/g, '').replace(/^(966|00966)/, '0').replace(/^5/, '05'); return d === '' ? '' : /^05\d{8}$/.test(d) ? d : null; }, loyal_on: v => v ? '1' : '0', inv_on: v => v ? '1' : '0', inv_low: v => { const n = int(Number(v), 5, 80); return n == null ? null : String(n); }, sheet_url: v => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(String(v)) ? String(v).slice(0, 300) : null };
   const stmts = [], changes = {};
   const cur = Object.fromEntries((await env.DB.prepare('SELECT key, value FROM settings').all()).results.map(r => [r.key, r.value]));
   for (const [k, f] of Object.entries(allowed)) if (k in b) { const v = f(b[k]); if (v == null) return fail('bad_' + k); if (v !== cur[k]) { changes[k] = [cur[k], v]; stmts.push(env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, v)); } }
@@ -660,12 +660,12 @@ async function api(req, env, ctx, path) {
   if (!user) return fail('signed_out', 401);
   if (path === '/api/me') {
     const pk = await env.DB.prepare('SELECT COUNT(*) n FROM passkeys WHERE user_id = ?').bind(user.id).first();
-    const st = Object.fromEntries((await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('driver_phone', 'drivers', 'remind_on')").all()).results.map(r => [r.key, r.value]));
+    const st = Object.fromEntries((await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('driver_phone', 'drivers', 'remind_on', 'prep_on')").all()).results.map(r => [r.key, r.value]));
     const nf = await env.DB.prepare('SELECT notify FROM users WHERE id = ?').bind(user.id).first();
     let drivers = []; try { drivers = JSON.parse(st.drivers || '[]'); } catch (e) {}
     if (!drivers.length && st.driver_phone) drivers = [{ n: 'المندوب', p: st.driver_phone }];
     let notify = {}; try { notify = JSON.parse((nf && nf.notify) || '{}') || {}; } catch (e) {}
-    return json({ driver: drivers.length ? drivers[0].p : '', drivers, notify, remind_on: st.remind_on === '1', name: user.name, email: user.email, passkeys: pk.n, pushKey: env.VAPID_JWK ? vapidPublic(JSON.parse(env.VAPID_JWK)) : null, site: env.SITE });
+    return json({ driver: drivers.length ? drivers[0].p : '', drivers, notify, remind_on: st.remind_on === '1', prep_on: st.prep_on === '1', name: user.name, email: user.email, passkeys: pk.n, pushKey: env.VAPID_JWK ? vapidPublic(JSON.parse(env.VAPID_JWK)) : null, site: env.SITE });
   }
   if (path === '/api/me/notify' && m === 'PUT') {
     const b = await req.json().catch(() => ({})), v = {};

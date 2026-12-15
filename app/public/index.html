@@ -1792,7 +1792,7 @@ function logLine(r) {
   if (r.action === 'entry') what = d.add ? `أضاف ${d.kind === 'out' ? 'مصروفاً' : 'دخلاً'}: ${d.note || ''} ${(d.amount / 100).toLocaleString('en-US')} ر.س` : d.deleted ? (d.deleted[1] ? 'حذف قيداً: ' : 'استرجع قيداً: ') + (d.note || '') : 'عدّل قيداً: ' + (d.note || '');
   if (r.action === 'material') what = (d.deleted ? 'حذف مادة من المخزون: ' : 'عدّل مادة في المخزون: ') + (r.target || '');
   if (r.action === 'recipe') { const [ii, zz] = String(r.target || '').split(':'), ri = store && store.items.find(x => x.id === ii), rz = ri && ri.sizes.find(x => x.id === zz); what = 'عدّل وصفة: ' + (ri ? ri.name_ar + (ri.sizes.length > 1 && rz ? ' · ' + rz.label_ar : '') : r.target); }
-  if (r.action === 'settings' && !d.msg_on) { const k = Object.keys(d)[0], v = k && d[k] && d[k][1]; const S = { inv_on: ['شغّل المخزون', 'أطفأ المخزون'], loyal_on: ['شغّل بطاقة ڤوفا', 'أطفأ بطاقة ڤوفا'] }; if (S[k]) what = S[k][v === '1' ? 0 : 1]; else if (k === 'driver_phone' || k === 'drivers') what = 'غيّر المندوبين'; else if (k === 'remind_on') what = v === '1' ? 'شغّل تذكير الاستلام' : 'أطفأ تذكير الاستلام'; else if (k === 'inv_low') what = 'غيّر تنبيه المواد إلى ' + v + '%'; }
+  if (r.action === 'settings' && !d.msg_on) { const k = Object.keys(d)[0], v = k && d[k] && d[k][1]; const S = { inv_on: ['شغّل المخزون', 'أطفأ المخزون'], loyal_on: ['شغّل بطاقة ڤوفا', 'أطفأ بطاقة ڤوفا'], prep_on: ['شغّل قائمة التحضير', 'أطفأ قائمة التحضير'], remind_on: ['شغّل تذكير الاستلام', 'أطفأ تذكير الاستلام'] }; if (S[k]) what = S[k][v === '1' ? 0 : 1]; else if (k === 'driver_phone' || k === 'drivers') what = 'غيّر المندوبين'; else if (k === 'remind_on') what = v === '1' ? 'شغّل تذكير الاستلام' : 'أطفأ تذكير الاستلام'; else if (k === 'inv_low') what = 'غيّر تنبيه المواد إلى ' + v + '%'; }
   if (r.action === 'sheet_key') what = 'ربط Google Sheet';
   if (r.action === 'login') what = r.target === 'faceid' ? 'دخل بـ Face ID' : 'دخل برمز البريد';
   if (r.action === 'settings' && d.msg_on) what = d.msg_on[1] === '1' ? 'شغّل عبارة بطاقة الهدية' : 'أطفأ عبارة بطاقة الهدية';
@@ -1840,6 +1840,8 @@ function renderMe() {
       <p class="hint">يظهر «أرسل للمندوب» فوق «نسخ معلومات التوصيل للمندوب». إذا عندك أكثر من مندوب، تختار منهم.</p></div>
 
     <h2 class="grp">المتجر والموقع</h2>
+    <h3 class="sec">قائمة التحضير</h3>
+    <div class="card list"><label class="sw"><span class="t">قائمة التحضير في الرئيسية<small>تجمع لك كل اللي لازم ينسوى اليوم وبكرة من الطلبات.</small></span><input type="checkbox" id="mePrep"${me.prep_on ? ' checked' : ''}></label></div>
     <h3 class="sec">الموقع</h3>
     <div class="card list"><label class="sw"><span class="t">كتابة عبارة بطاقة الهدية<small>عند التشغيل تظهر خانة العبارة في السلة</small></span><input type="checkbox" id="meMsg"${store && store.settings.msg_on === '1' ? ' checked' : ''}${store ? '' : ' disabled'}></label>
       <a class="btn line wide" href="${esc(SITE())}" target="_blank" rel="noopener">فتح موقع العملاء</a></div>
@@ -1869,6 +1871,7 @@ $('meBody').addEventListener('click', async e => {
   if (e.target.id === 'meMsg') { const v = e.target.checked; api('/api/settings', { method: 'PUT', body: { msg_on: v } }).then(() => { store.settings.msg_on = v ? '1' : '0'; toast(v ? 'خانة العبارة تظهر الآن في الموقع' : 'خانة العبارة مخفية الآن في الموقع'); }).catch(er => { e.target.checked = !v; toast(errText(er)); }); }
   if (e.target.id === 'meLoy') { const on = e.target.checked; api('/api/settings', { method: 'PUT', body: { loyal_on: on } }).then(() => { LOY.on = on; toast(on ? 'بطاقة ڤوفا شغّالة' : 'بطاقة ڤوفا موقفة'); since = 0; loadOrders(); }).catch(er => { e.target.checked = !on; toast(errText(er)); }); }
   if (e.target.dataset.nt) { const k = e.target.dataset.nt, v = e.target.checked; me.notify = { ...(me.notify || {}), [k]: v ? 1 : 0 }; api('/api/me/notify', { method: 'PUT', body: me.notify }).then(() => toast(v ? 'توصلك تنبيهات ' + NOTI.find(x => x[0] === k)[1] : 'ما توصلك تنبيهات ' + NOTI.find(x => x[0] === k)[1])).catch(er => { e.target.checked = !v; toast(errText(er)); }); }
+  if (e.target.id === 'mePrep') { const on = e.target.checked; api('/api/settings', { method: 'PUT', body: { prep_on: on } }).then(() => { me.prep_on = on; renderHome(); toast(on ? 'قائمة التحضير شغّالة' : 'قائمة التحضير موقفة'); }).catch(er => { e.target.checked = !on; toast(errText(er)); }); }
   if (e.target.id === 'meRem') { const on = e.target.checked; api('/api/settings', { method: 'PUT', body: { remind_on: on } }).then(() => { me.remind_on = on; renderHome(); toast(on ? 'التذكير شغّال' : 'التذكير موقف'); }).catch(er => { e.target.checked = !on; toast(errText(er)); }); }
   if (e.target.id === 'meWab') { try { localStorage.setItem('vofa-wab', e.target.checked ? '1' : '0'); } catch (er) {} toast(e.target.checked ? 'الرسائل تفتح في واتساب للأعمال' : 'الرسائل تفتح في واتساب'); renderHome(); }
   if (e.target.closest('#meDrvSave')) {
@@ -1929,7 +1932,7 @@ function renderHome() {
   $('hToday').innerHTML = [['new', 'جديدة'], ['preparing', 'قيد التحضير'], ['ready', 'جاهزة']].map(([k, l]) => `<button type="button" data-go="orders" data-gs="${k}" class="${k === 'new' && n(k) ? 'hot' : ''}"><b>${n(k)}</b>${l}</button>`).join('');
   const open = [...orders.values()].filter(trayOpen);
   $('hAlert').innerHTML = open.map(o => `<button type="button" class="warn" data-htray="${o.id}"><span>تعبئة صواني بلا سعر: ${esc(o.name)} ${N(o.ref)}${open.length > 1 ? ` · ${esc(dayName(o.day))}${o.lines.length ? ' · ' + esc(o.lines.map(l => shortName(l)).join('، ')) : ''}` : ''}</span><span>سجّل السعر</span></button>`).join('');
-  $('hPrep').innerHTML = prepHtml(live);
+  $('hPrep').innerHTML = me && me.prep_on ? prepHtml(live) : '';
   live.sort((a, b) => (a.day || '9').localeCompare(b.day || '9') || tHour(a.time) - tHour(b.time) || a.created_at - b.created_at);
   // thank-you and review request: 24 hours after the order is finished, for 7 days (Khalid, 14 Dec 2026)
   const now = Date.now(), thx = [...orders.values()].filter(o => !o.deleted && isDone(o) && !o.thanks && o.done_at && o.phone && now - o.done_at >= 864e5 && now - o.done_at < 7 * 864e5).sort((a, b) => a.done_at - b.done_at);
