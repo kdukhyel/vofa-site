@@ -557,7 +557,7 @@ const enOrd = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd
 const AR_LEFT = ['', 'باقي طلب واحد وتوصلك هديتك 🎁', 'باقي طلبين وتوصلك هديتك 🎁', 'باقي 3 طلبات وتوصلك هديتك 🎁', 'باقي 4 طلبات وتوصلك هديتك 🎁'];
 // The card lines added at the end of the order-confirmation message, with the card link (its preview shows the card).
 function loyText(o) {
-  const c = loyOf(o); if (!c || !c.tok || c.n < 1) return '';
+  const c = loyOf(o); if (!c || !c.tok || c.n < 1 || !o.confirmed) return ''; // the count includes this order only once it is confirmed
   const n = c.n, k = n % LOY.every, en = o.lang === 'en';
   const link = (SITE() || 'https://vofasweets.com').replace(/\/$/, '') + '/c/' + c.tok + '-' + n + (en ? '?lang=en' : '');
   if (en) return (k ? `Vofa card: this is your ${enOrd(n)} order with us ✨\n${LOY.every - k === 1 ? 'One more order' : (LOY.every - k) + ' more orders'} and your gift is yours 🎁` : `Your Vofa card is complete ✨\nYour gift: ${LOY.pct}% off your next order 🎁`) + '\n' + link;
@@ -567,6 +567,8 @@ const withLoy = (key, o, text) => { const l = /_new$/.test(key) ? loyText(o) : '
 const fans = (k, size = 22) => `<span class="lfans" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<svg viewBox="0 0 182.26 204.89" style="width:${size}px;height:${Math.round(size * 1.124)}px;opacity:${i < k ? 1 : .2}"><use href="#m"/></svg>`).join('')}</span>`;
 function loyCard(o) {
   const c = loyOf(o); if (!c) return '';
+  // before «تأكيد الطلب» this order isn't in the count yet, so a count set by hand now would count it twice later
+  if (!o.confirmed && !o.deleted) return `<h3 class="sec">بطاقة ڤوفا</h3><div class="card"><p class="hint" style="margin:0">تظهر البطاقة بعد «تأكيد الطلب».</p></div>`;
   // the gift is for the order after the 5th, so this order itself is left out of the count when offering it (as the server does)
   const k = loyStep(c.n), av = loyAvail({ n: c.n - (o.confirmed && !o.deleted ? 1 : 0), used: c.used });
   return `<h3 class="sec">بطاقة ڤوفا</h3><div class="card list loyc">
