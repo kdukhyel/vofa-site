@@ -31,6 +31,7 @@ export function siteShape(menu) {
         sizes: it.sizes.map(z => z.kg ? { id: z.id, l: z.label_ar, le: z.label_en, kg: z.kg } : { id: z.id, l: z.label_ar, le: z.label_en, p: z.price })
       };
       if (it.best) o.best = true;
+      if (it.soldout) o.out = true; // «غير متوفر حالياً»: shown, but can't be added
       if (it.tiers.length) o.tiers = it.tiers.map(t => [t.kg, t.price]);
       return o;
     })

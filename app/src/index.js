@@ -11,12 +11,12 @@ import { TEMPLATES, loadTemplates } from './templates.js';
 import { monthView, checkEntry, sheetFeed, CATS, PAYS } from './accounts.js';
 import * as P from './posting.js';
 import { loyalOf, loyalMap, loyalOn, discFor, setCount, siteLoyal, cardOf as loyalCard } from './loyal.js';
-import { invView, saveMaterial, saveRecipe, stockForOrder, aiInv } from './inventory.js';
+import { invView, saveMaterial, saveRecipe, stockForOrder, stockBeforeEdit, aiInv } from './inventory.js';
 
 const DAY = 864e5;
 const SESSION_DAYS = 30;
 const COOKIE = '__Host-vs';
-const STATUSES = ['new', 'preparing', 'ready', 'picked_up', 'delivered'];
+const STATUSES = ['new', 'preparing', 'ready', 'picked_up', 'delivered', 'cancelled'];
 const enc = new TextEncoder();
 
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } });
@@ -179,7 +179,7 @@ async function saveItem(req, env, user, id) {
   const F = { name_ar: 120, short_en: 120, name_en: 120, desc_ar: 600, desc_en: 600 };
   const upd = {};
   for (const [k, max] of Object.entries(F)) if (k in b) { const v = str(b[k], max); if (!v) return fail('empty_' + k); if (v !== it[k]) { upd[k] = v; changes[k] = [it[k], v]; } }
-  for (const k of ['best', 'hidden']) if (k in b) { const v = b[k] ? 1 : 0; if (v !== it[k]) { upd[k] = v; changes[k] = [it[k], v]; } }
+  for (const k of ['best', 'hidden', 'soldout']) if (k in b) { const v = b[k] ? 1 : 0; if (v !== it[k]) { upd[k] = v; changes[k] = [it[k], v]; } }
   if (Object.keys(upd).length) stmts.push(env.DB.prepare(`UPDATE items SET ${Object.keys(upd).map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...Object.values(upd), now, id));
   if (upd.best === 1) stmts.push(env.DB.prepare('UPDATE items SET best = 0 WHERE id != ?').bind(id)); // one best seller
 
@@ -214,6 +214,38 @@ async function saveItem(req, env, user, id) {
   return json({ ok: true, changed: true });
 }
 
+// A new item from the store page (Khalid's list, 15 Dec 2026). It shows on the site only once it has a photo.
+// sizes: [{label_ar, label_en, price}] (one size: labels may be empty), or kilo: {half, tiers: [p1, p2, p3]} like the Ajwa.
+async function newItem(req, env, user) {
+  const b = await req.json().catch(() => null); if (!b) return fail('bad_request');
+  const v = { name_ar: str(b.name_ar, 120), name_en: str(b.name_en, 120), desc_ar: str(b.desc_ar, 600), desc_en: str(b.desc_en, 600) };
+  for (const k in v) if (!v[k]) return fail('empty_' + k);
+  v.short_en = str(b.short_en, 120) || v.name_en;
+  const cat = b.cat === 'dates' ? 'dates' : 'sweets';
+  const base = v.name_en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'item';
+  const ids = new Set((await env.DB.prepare('SELECT id FROM items').all()).results.map(r => r.id));
+  let id = base, n = 2; while (ids.has(id)) id = base + '-' + n++; // never reuse an id
+  const stmts = [], now = Date.now(), pos = ((await env.DB.prepare('SELECT COALESCE(MAX(pos), -1) + 1 p FROM items').first()) || {}).p || 0;
+  stmts.push(env.DB.prepare('INSERT INTO items (id, pos, cat, name_ar, short_en, name_en, desc_ar, desc_en, best, hidden, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)').bind(id, pos, cat, v.name_ar, v.short_en, v.name_en, v.desc_ar, v.desc_en, now));
+  if (b.kilo) {
+    const t = (b.kilo.tiers || []).map(x => int(Number(x), 1, 100000)); if (t.length !== 3 || t.some(x => x == null)) return fail('bad_price');
+    const h = b.kilo.half == null || b.kilo.half === '' ? null : int(Number(b.kilo.half), 1, 100000);
+    let zp = 0; if (h != null) stmts.push(env.DB.prepare('INSERT INTO sizes (item_id, id, pos, label_ar, label_en, price, kg) VALUES (?, ?, ?, ?, ?, ?, NULL)').bind(id, 'h', zp++, 'نصف كيلو', '½ kg', h));
+    stmts.push(env.DB.prepare('INSERT INTO sizes (item_id, id, pos, label_ar, label_en, price, kg) VALUES (?, ?, ?, ?, ?, NULL, 1)').bind(id, 'k', zp, 'بالكيلو', 'By the kilo'));
+    t.forEach((p, i) => stmts.push(env.DB.prepare('INSERT INTO tiers (item_id, kg, price) VALUES (?, ?, ?)').bind(id, i + 1, p)));
+  } else {
+    const S = (Array.isArray(b.sizes) ? b.sizes : []).slice(0, 6); if (!S.length) return fail('bad_price');
+    for (const [i, z] of S.entries()) {
+      const p = int(Number(z.price), 1, 100000); if (p == null) return fail('bad_price');
+      const la = str(z.label_ar, 60), le = str(z.label_en, 60); if (S.length > 1 && (!la || !le)) return fail('empty_label');
+      stmts.push(env.DB.prepare('INSERT INTO sizes (item_id, id, pos, label_ar, label_en, price, kg) VALUES (?, ?, ?, ?, ?, ?, NULL)').bind(id, S.length === 1 ? 's' : 's' + (i + 1), i, la, le, p));
+    }
+  }
+  await env.DB.batch(stmts);
+  await log(env, user, 'item_new', id, { name_ar: v.name_ar });
+  return json({ ok: true, id });
+}
+
 async function uploadPhoto(req, env, user, id) {
   if (!env.MEDIA) return fail('no_storage', 503);
   const it = await env.DB.prepare('SELECT id FROM items WHERE id = ?').bind(id).first();
@@ -242,7 +274,7 @@ async function moveItems(req, env, user) {
 
 async function saveSettings(req, env, user) {
   const b = await req.json().catch(() => ({}));
-  const allowed = { msg_on: v => v ? '1' : '0', driver_phone: v => { const d = String(v || '').replace(/\D/g, '').replace(/^(966|00966)/, '0').replace(/^5/, '05'); return d === '' ? '' : /^05\d{8}$/.test(d) ? d : null; }, loyal_on: v => v ? '1' : '0', inv_on: v => v ? '1' : '0', inv_low: v => { const n = int(Number(v), 5, 80); return n == null ? null : String(n); }, sheet_url: v => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(String(v)) ? String(v).slice(0, 300) : null };
+  const allowed = { remind_on: v => v ? '1' : '0', drivers: v => { if (!Array.isArray(v)) return null; const L = v.slice(0, 10).map(d => ({ n: str(d && d.n, 40), p: String((d && d.p) || '').replace(/\D/g, '').replace(/^(966|00966)/, '0').replace(/^5/, '05') })); return L.every(d => d.n && /^05\d{8}$/.test(d.p)) ? JSON.stringify(L) : null; }, msg_on: v => v ? '1' : '0', driver_phone: v => { const d = String(v || '').replace(/\D/g, '').replace(/^(966|00966)/, '0').replace(/^5/, '05'); return d === '' ? '' : /^05\d{8}$/.test(d) ? d : null; }, loyal_on: v => v ? '1' : '0', inv_on: v => v ? '1' : '0', inv_low: v => { const n = int(Number(v), 5, 80); return n == null ? null : String(n); }, sheet_url: v => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(String(v)) ? String(v).slice(0, 300) : null };
   const stmts = [], changes = {};
   const cur = Object.fromEntries((await env.DB.prepare('SELECT key, value FROM settings').all()).results.map(r => [r.key, r.value]));
   for (const [k, f] of Object.entries(allowed)) if (k in b) { const v = f(b[k]); if (v == null) return fail('bad_' + k); if (v !== cur[k]) { changes[k] = [cur[k], v]; stmts.push(env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, v)); } }
@@ -323,7 +355,7 @@ async function updateOrder(req, env, user, id) {
     if (t.price !== o.tray_price) upd.tray_price = t.price;
     if (t.lines !== o.tray_lines) upd.tray_lines = t.lines;
   }
-  if (upd.status && upd.status !== 'new' && !o.confirmed && !('confirmed' in upd)) upd.confirmed = 1; // moving it forward confirms it
+  if (upd.status && upd.status !== 'new' && upd.status !== 'cancelled' && !o.confirmed && !('confirmed' in upd)) upd.confirmed = 1; // moving it forward confirms it
   if ('paid' in b && !o.pay_checked) upd.pay_checked = 1; // the paid question is answered
   if ('thanks' in b) { const v = int(Number(b.thanks), 0, 2); if (v == null) return fail('bad_request'); if (v !== o.thanks) upd.thanks = v; }
   // the Vofa card gift on this order (20% of the items, at most 100 SAR), on or off by hand
@@ -335,13 +367,50 @@ async function updateOrder(req, env, user, id) {
       const d = discFor(sub); upd.coupon = 1; upd.disc = d; upd.total = o.total + (o.disc || 0) - d;
     } else { upd.coupon = 0; upd.disc = 0; upd.total = o.total + (o.disc || 0); }
   }
-  if (!Object.keys(upd).length) return json({ ok: true });
+  // cancelled with a short reason (separate from delete; left out of accounts, reports and the Vofa card)
+  if ('cancel_note' in b) { const v = str(b.cancel_note, 120) || null; if (v !== o.cancel_note) upd.cancel_note = v; }
+  // editing a saved order (Khalid's list, 15 Dec 2026): items, day, time, method, location, gift, note; priced again like the site
+  let newLines = null;
+  if (b.edit && typeof b.edit === 'object') {
+    const e = b.edit;
+    if ('name' in e) { const v = str(e.name, 80); if (!v) return fail('bad_name'); if (v !== o.name) upd.name = v; }
+    if ('day' in e) { const v = /^\d{4}-\d{2}-\d{2}$/.test(e.day || '') ? e.day : null; if (v !== o.day) upd.day = v; }
+    if ('time' in e) { const v = str(e.time, 30) || null; if (v !== o.time) upd.time = v; }
+    if ('note' in e) { const v = str(e.note, 600) || null; if (v !== o.note) upd.note = v; }
+    const method = 'method' in e ? (e.method === 'delivery' ? 'delivery' : 'pickup') : o.method; if (method !== o.method) upd.method = method;
+    if ('loc' in e) {
+      const raw = str(e.loc, 300), pt = raw.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+      const loc = method === 'delivery' && pt ? normLoc(pt[1] + ',' + pt[2]) : null, addr = method === 'delivery' ? (pt ? null : raw || null) : null;
+      if (loc !== o.loc) upd.loc = loc; if (addr !== o.address) upd.address = addr;
+    } else if (method === 'pickup') { if (o.loc) upd.loc = null; if (o.address) upd.address = null; }
+    if ('naddr' in e || method === 'pickup') { const v = method === 'delivery' ? normNaddr(e.naddr) : null; if (v !== o.naddr) upd.naddr = v; }
+    const gift = 'gift' in e ? (e.gift ? 1 : 0) : o.gift; if (gift !== o.gift) upd.gift = gift;
+    let sub;
+    if (Array.isArray(e.lines)) {
+      const want = e.lines.slice(0, 30).map(l => ({ item: str(l && l.item, 40), size: str(l && l.size, 10), qty: int(l && l.qty, 1, 99) })).filter(l => l.item && l.size && l.qty);
+      newLines = priceLines(await loadMenu(env.DB, { includeHidden: true }), want, o.lang || 'ar');
+      if (!newLines.length && !o.tray) return fail('empty');
+      sub = newLines.reduce((a, l) => a + l.sum, 0);
+      const old = (await env.DB.prepare('SELECT item_id, size_id, qty FROM order_lines WHERE order_id = ? ORDER BY pos').bind(o.id).all()).results;
+      if (JSON.stringify(old.map(l => [l.item_id, l.size_id, l.qty])) === JSON.stringify(newLines.map(l => [l.item_id, l.size_id, l.qty]))) newLines = null;
+      else changes.lines = [old.map(l => l.item_id + ':' + l.size_id + 'x' + l.qty).join(' '), newLines.map(l => l.item_id + ':' + l.size_id + 'x' + l.qty).join(' ')];
+    }
+    if (sub == null) sub = ((await env.DB.prepare('SELECT SUM(sum) s FROM order_lines WHERE order_id = ?').bind(o.id).first()) || {}).s || 0;
+    const disc = o.coupon ? discFor(sub) : 0;
+    const total = sub + (gift ? GIFT : 0) + (method === 'delivery' ? DEL : 0) - disc;
+    if (total !== o.total) upd.total = total; if (disc !== (o.disc || 0)) upd.disc = disc;
+  }
+  if (!Object.keys(upd).length && !newLines) return json({ ok: true });
   for (const k in upd) changes[k] = [o[k], upd[k]];
+  if (newLines) {
+    try { await stockBeforeEdit(env, o, user); } catch (e) { console.log('stock failed', e && e.message); }
+    await env.DB.batch([env.DB.prepare('DELETE FROM order_lines WHERE order_id = ?').bind(o.id), ...newLines.map(l => env.DB.prepare('INSERT INTO order_lines (order_id, pos, item_id, size_id, name, qty, unit, sum) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(o.id, l.pos, l.item_id, l.size_id, l.name, l.qty, l.unit, l.sum))]);
+  }
   // when the order reaches its last step, note the time: the thank-you message comes 24 hours later
   if (upd.status) { const fin = s => s === 'delivered' || (o.method === 'pickup' && s === 'picked_up'); if (fin(upd.status) && !fin(o.status)) upd.done_at = Date.now(); else if (!fin(upd.status) && fin(o.status)) upd.done_at = null; }
-  await env.DB.prepare(`UPDATE orders SET ${Object.keys(upd).map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...Object.values(upd), Date.now(), id).run();
+  await env.DB.prepare(`UPDATE orders SET ${[...Object.keys(upd).map(k => k + ' = ?'), 'updated_at = ?'].join(', ')} WHERE id = ?`).bind(...Object.values(upd), Date.now(), id).run();
   await log(env, user, 'order', o.ref, changes);
-  try { await stockForOrder(env, o, upd, user, notifyTeam); } catch (e) { console.log('stock failed', e && e.message); } // never blocks the order
+  try { await stockForOrder(env, o, newLines ? { ...upd, relines: 1 } : upd, user, notifyTeam); } catch (e) { console.log('stock failed', e && e.message); } // never blocks the order
   return json({ ok: true });
 }
 
@@ -382,7 +451,7 @@ async function createOrder(req, env, user) {
   if (adj === total + (t.price || 0)) adj = null;
   const now = Date.now(), ref = await nextRef(env);
   const vals = {
-    ref, created_at: now, updated_at: now, lang: 'ar', name, phone, method, source: 'wa', confirmed: 1, pay_checked: 1,
+    ref, created_at: now, updated_at: now, lang: 'ar', name, phone, method, source: 'wa', confirmed: 1, pay_checked: 1, paid: b.paid ? 1 : 0,
     address: method === 'delivery' ? (pt ? null : locRaw || null) : null, loc: method === 'delivery' && pt ? normLoc(pt[1] + ',' + pt[2]) : null,
     naddr: method === 'delivery' ? normNaddr(b.naddr) : null, day, time: str(b.time, 30) || null,
     tray, tray_price: t.price, tray_lines: t.lines, gift, note: str(b.note, 600) || null, total, coupon, disc, total_adj: adj, adj_note: adj != null ? str(b.adj_note, 120) || null : null
@@ -540,7 +609,10 @@ export async function healthCheck(env) {
 async function notifyTeam(env, data) {
   if (!env.VAPID_JWK) return;
   const jwk = JSON.parse(env.VAPID_JWK);
-  const subs = (await env.DB.prepare('SELECT * FROM push_subs').all()).results;
+  // each person chooses the kinds they get (settings «التنبيهات»); NULL = all. Outage alerts and tests always go.
+  const kind = data.kind || (/^\/#o/.test(data.url || '') ? 'order' : /^(post|p-|row)/.test(data.tag || '') || /^\/#p/.test(data.url || '') ? 'post' : /^low-/.test(data.tag || '') ? 'stock' : /^report-/.test(data.tag || '') ? 'report' : '');
+  const subs = (await env.DB.prepare('SELECT s.*, u.notify FROM push_subs s LEFT JOIN users u ON u.id = s.user_id').all()).results
+    .filter(s => { if (!kind || !s.notify) return true; try { return JSON.parse(s.notify)[kind] !== 0; } catch (e) { return true; } });
   await Promise.all(subs.map(async s => {
     try { const st = await sendPush(s, data, jwk, 'mailto:hello@vofasweets.com'); if (st === 404 || st === 410) await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(s.endpoint).run(); }
     catch (e) { console.log('push failed', e && e.message); }
@@ -587,14 +659,25 @@ async function api(req, env, ctx, path) {
   if (!user) return fail('signed_out', 401);
   if (path === '/api/me') {
     const pk = await env.DB.prepare('SELECT COUNT(*) n FROM passkeys WHERE user_id = ?').bind(user.id).first();
-    const drv = await env.DB.prepare("SELECT value FROM settings WHERE key = 'driver_phone'").first();
-    return json({ driver: drv ? drv.value : '', name: user.name, email: user.email, passkeys: pk.n, pushKey: env.VAPID_JWK ? vapidPublic(JSON.parse(env.VAPID_JWK)) : null, site: env.SITE });
+    const st = Object.fromEntries((await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('driver_phone', 'drivers', 'remind_on')").all()).results.map(r => [r.key, r.value]));
+    const nf = await env.DB.prepare('SELECT notify FROM users WHERE id = ?').bind(user.id).first();
+    let drivers = []; try { drivers = JSON.parse(st.drivers || '[]'); } catch (e) {}
+    if (!drivers.length && st.driver_phone) drivers = [{ n: 'المندوب', p: st.driver_phone }];
+    let notify = {}; try { notify = JSON.parse((nf && nf.notify) || '{}') || {}; } catch (e) {}
+    return json({ driver: drivers.length ? drivers[0].p : '', drivers, notify, remind_on: st.remind_on === '1', name: user.name, email: user.email, passkeys: pk.n, pushKey: env.VAPID_JWK ? vapidPublic(JSON.parse(env.VAPID_JWK)) : null, site: env.SITE });
+  }
+  if (path === '/api/me/notify' && m === 'PUT') {
+    const b = await req.json().catch(() => ({})), v = {};
+    for (const k of ['order', 'post', 'stock', 'report']) if (k in b) v[k] = b[k] ? 1 : 0;
+    await env.DB.prepare('UPDATE users SET notify = ? WHERE id = ?').bind(JSON.stringify(v), user.id).run();
+    return json({ ok: true });
   }
   if (path === '/api/auth/logout' && m === 'POST') { await env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(user.sid).run(); return json({ ok: true }, 200, { 'Set-Cookie': setCookie(COOKIE, '', 0) }); }
   if (path === '/api/auth/passkey/register-options' && m === 'POST') return passkeyRegOptions(req, env, user);
   if (path === '/api/auth/passkey/register' && m === 'POST') return passkeyRegister(req, env, user);
 
   if (path === '/api/store' && m === 'GET') return getStore(env);
+  if (path === '/api/items' && m === 'POST') return newItem(req, env, user);
   if (path === '/api/store/order' && m === 'PUT') return moveItems(req, env, user);
   if (path === '/api/settings' && m === 'PUT') return saveSettings(req, env, user);
   if (path === '/api/templates' && m === 'GET') return json({ templates: await loadTemplates(env.DB) });

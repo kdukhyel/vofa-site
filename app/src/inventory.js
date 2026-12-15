@@ -30,12 +30,16 @@ export async function saveMaterial(env, user, id, b, log) {
   const name = String(b.name == null ? (cur && cur.name) || '' : b.name).trim().slice(0, 60);
   const unit = UNITS.includes(b.unit) ? b.unit : cur ? cur.unit : UNITS[0];
   const full = 'full' in b ? num(b.full, 1e5) : cur ? cur.full : 0;
-  const cost = 'cost' in b ? num(b.cost, 1e5) : cur ? cur.cost / 100 : 0;
+  // «اشتريت كمية»: what was paid for it sets the price per unit and goes into «الحسابات» as a raw-materials expense
+  const paid = 'paid' in b && b.paid !== '' && b.paid != null ? num(b.paid, 1e6) : 0;
+  if (paid == null) return { error: 'bad_amount' };
+  let cost = 'cost' in b ? num(b.cost, 1e5) : cur ? cur.cost / 100 : 0;
   let qty = 'qty' in b ? num(b.qty, 1e5) : cur ? cur.qty : 0;
   const add = 'add' in b ? num(b.add, 1e5) : 0;
   if (!name) return { error: 'bad_name' };
   if (full == null || cost == null || qty == null || add == null) return { error: 'bad_amount' };
   qty = r3(qty + add);
+  if (paid && add) cost = Math.round(paid / add * 100) / 100;
   const costH = Math.round(cost * 100), pct = await lowPct(env);
   const lowSent = isLow({ qty, full }, pct) ? (cur ? cur.low_sent : 0) : 0; // a restock above the low level allows the next warning
   let mid = id;
@@ -43,6 +47,11 @@ export async function saveMaterial(env, user, id, b, log) {
   else mid = (await env.DB.prepare('INSERT INTO materials (name, unit, qty, full, cost, updated_at) VALUES (?, ?, ?, ?, ?, ?)').bind(name, unit, qty, full, costH, now).run()).meta.last_row_id;
   const delta = r3(qty - (cur ? cur.qty : 0));
   if (delta) await env.DB.prepare('INSERT INTO stock_log (ts, material_id, delta, reason, user_id) VALUES (?, ?, ?, ?, ?)').bind(now, mid, delta, add ? 'buy' : cur ? 'fix' : 'start', user ? user.id : null).run();
+  if (paid && add) {
+    const day = new Date(now + 3 * 36e5).toISOString().slice(0, 10), note = `${name}: ${r3(add)} ${unit}`.slice(0, 120);
+    await env.DB.prepare('INSERT INTO entries (kind, day, amount, cat, note, pay, order_ref, user_id, user_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?)')
+      .bind('out', day, Math.round(paid * 100), 'raw', note, user ? user.id : null, user ? user.name : null, now, now).run();
+  }
   await log(env, user, 'material', name, cur ? { qty: [cur.qty, qty], full: [cur.full, full], cost: [cur.cost / 100, cost] } : { new: true, qty, full, cost });
   return { ok: true, id: mid };
 }
@@ -70,12 +79,17 @@ async function moveStock(env, o, sign, user) {
   return need.map(n => n.m);
 }
 
+// Before an order's items are edited: give back what it took, so the new items can be taken out after (stockForOrder with relines).
+export async function stockBeforeEdit(env, o, user) { if (o.stock_out && (await invOn(env))) await moveStock(env, o, 1, user); }
+
 // Called after an order changed: take its materials out once it is being prepared, give them back if it is deleted.
 export async function stockForOrder(env, o, upd, user, notify) {
   if (!(await invOn(env))) return;
   // only when the order leaves «جديد» now: orders already past it when inventory was switched on are left alone
-  const deleted = 'deleted' in upd ? upd.deleted : o.deleted;
-  if (!o.stock_out && !deleted && upd.status && upd.status !== 'new' && o.status === 'new') {
+  // a cancelled order gives its materials back like a deleted one
+  const deleted = ('deleted' in upd ? upd.deleted : o.deleted) || (upd.status || o.status) === 'cancelled';
+  if (upd.relines) { if (o.stock_out && !deleted) { const ms = await moveStock(env, o, -1, user); if (ms.length) await lowAlerts(env, ms, notify); } return; }
+  if (!o.stock_out && !deleted && upd.status && upd.status !== 'new' && upd.status !== 'cancelled' && o.status === 'new') {
     const ms = await moveStock(env, o, -1, user);
     if (ms.length) await lowAlerts(env, ms, notify);
   } else if (o.stock_out && deleted) await moveStock(env, o, 1, user);

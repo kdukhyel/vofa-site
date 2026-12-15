@@ -14,7 +14,7 @@ export const discFor = itemsSum => Math.min(Math.round(itemsSum * LOYAL.pct / 10
 // A customer's card. except: an order left out of the count (the one asking for the gift, or being changed).
 export async function loyalOf(env, phone, except = 0) {
   const s = await startOf(env);
-  const r = await env.DB.prepare('SELECT SUM(CASE WHEN confirmed = 1 AND created_at >= ? AND id != ? THEN 1 ELSE 0 END) n, SUM(CASE WHEN coupon = 1 AND id != ? THEN 1 ELSE 0 END) used FROM orders WHERE deleted = 0 AND phone = ?')
+  const r = await env.DB.prepare('SELECT SUM(CASE WHEN confirmed = 1 AND created_at >= ? AND id != ? THEN 1 ELSE 0 END) n, SUM(CASE WHEN coupon = 1 AND id != ? THEN 1 ELSE 0 END) used FROM orders WHERE deleted = 0 AND status != \'cancelled\' AND phone = ?')
     .bind(s, except, except, phone).first() || {};
   const l = await env.DB.prepare('SELECT extra, tok FROM loyalty WHERE phone = ?').bind(phone).first();
   const counted = r.n || 0, n = Math.max(0, counted + (l ? l.extra : 0)), used = r.used || 0;
@@ -34,7 +34,7 @@ export async function loyalMap(env, phones) {
   const on = await loyalOn(env), out = { on, ...LOYAL, map: {} };
   if (!on || !phones.length) return out;
   const s = await startOf(env);
-  const rows = (await env.DB.prepare("SELECT phone, SUM(CASE WHEN confirmed = 1 AND created_at >= ? THEN 1 ELSE 0 END) n, SUM(coupon) used FROM orders WHERE deleted = 0 AND phone IS NOT NULL AND phone != '' GROUP BY phone").bind(s).all()).results;
+  const rows = (await env.DB.prepare("SELECT phone, SUM(CASE WHEN confirmed = 1 AND created_at >= ? THEN 1 ELSE 0 END) n, SUM(coupon) used FROM orders WHERE deleted = 0 AND status != 'cancelled' AND phone IS NOT NULL AND phone != '' GROUP BY phone").bind(s).all()).results;
   const L = Object.fromEntries((await env.DB.prepare('SELECT phone, extra, tok FROM loyalty').all()).results.map(r => [r.phone, r]));
   const by = Object.fromEntries(rows.map(r => [r.phone, r]));
   const need = [...new Set(phones)].filter(p => /^05\d{8}$/.test(p) && !(L[p] && L[p].tok));
