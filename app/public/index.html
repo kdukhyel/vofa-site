@@ -1499,7 +1499,7 @@ function renderInv() {
         <span class="mn">${esc(m.name)}${lowM(m) ? ' <span class="tag tg-unc">قليل</span>' : ''}</span><span class="mq">${QN(Math.max(0, m.qty))} ${esc(m.unit)}</span>
         <span class="mbar${lowM(m) ? ' low' : ''}"><i style="width:${p}%"></i></span></button>`; }).join('')}<button type="button" class="madd" data-madd>${ICON.plus}إضافة مادة</button></div>
       <p class="hint">قيمة المخزون الحالي: ${SAR(rnd(M.reduce((a, m) => a + Math.max(0, m.qty) * m.cost, 0) / 100))}</p>`
-      + (B.length ? `<h3 class="sec">الأساسيات</h3><p class="hint" style="margin-top:0">ما تخلص ولا تنقص ولا يجي منها تنبيه. سعرها يدخل في تكلفة كل منتج حسب وصفته.</p><div class="card list">${B.map(m => `<button type="button" class="mrow" data-mat="${m.id}"><span class="mn">${esc(m.name)}</span><span class="mq">${SAR(m.cost / 100)} لل${esc(m.unit)}</span></button>`).join('')}</div>` : '')
+      + (B.length ? `<button type="button" class="mrow card" data-basics style="margin-top:12px"><span class="mn">الأساسيات</span><span class="mq">${B.length === 1 ? 'مادة واحدة' : B.length === 2 ? 'مادتين' : N(B.length) + (B.length <= 10 ? ' مواد' : ' مادة')} ‹</span></button>` : '')
       : '<div class="card list"><p class="hint" style="margin:0">ما فيه مواد بعد. أضف أول مادة: الاسم والكمية وسعر الوحدة.</p><button type="button" class="btn olive wide" data-madd>إضافة مادة</button></div>')
     + `<h3 class="sec">وصفات المنتجات</h3>${(() => { const no = store.items.filter(it => !it.sizes.some(z => recOf(it.id, z.id).length)).length; return no ? `<p class="hint" style="margin-top:0">${N(no)} من ${N(store.items.length)} بدون وصفة. بدون الوصفة ما ينقص المخزون ولا يُحسب الربح.</p>` : ''; })()}<div class="card list">${store.items.map(it => { const zs = it.sizes.filter(z => recOf(it.id, z.id).length);
         const q = zs.length ? zs.map(z => (it.sizes.length > 1 ? (z.kg ? 'الكيلو' : z.label_ar || '') + ' ' : '') + 'ربح ' + SAR(rnd(priceOf(it, z) - costOf(it.id, z.id)))).join(' · ') : '<span class="hint" style="margin:0">بدون وصفة</span>';
@@ -1510,6 +1510,7 @@ $('sInv').addEventListener('click', e => {
   const m = e.target.closest('[data-mat]'); if (m) return matSheet(matOf(+m.dataset.mat));
   const r = e.target.closest('[data-rec]'); if (r) return recSheet(r.dataset.rec);
   if (e.target.closest('[data-shop]')) return shopSheet();
+  if (e.target.closest('[data-basics]')) return basicsSheet();
   if (e.target.closest('[data-madd]')) return matSheet();
 });
 // «القائمة | المخزون»: one wide bar; the brown thumb slides to the chosen side, tap or drag it (Khalid, 15 Dec 2026)
@@ -1577,8 +1578,8 @@ function micWire(s, id, o) {
     rec.start(1000);
   });
 }
-function matSheet(m) {
-  const isNew = !m; m = m || { name: '', unit: INV.units[0], qty: 0, full: 0, cost: 0 };
+function matSheet(m, after, asBasic) {
+  const isNew = !m; m = m || { name: '', unit: INV.units[0], qty: 0, full: 0, cost: 0, basic: asBasic ? 1 : 0 };
   const s = openSheet(isNew ? 'إضافة مادة' : m.name, `${micHtml('mMic', 'قل تفاصيل المادة بصوتك', isNew ? 'مثلاً: بيكان بالكيلو، عندي 3 كيلو، المليان 10 كيلو، الكيلو بـ 85 ريال.' : 'مثلاً: اشتريت 5 كيلو، أو: الكيلو صار بـ 90 ريال.')}
     ${isNew ? '' : `<div id="mBuy"${m.basic ? ' hidden' : ''}><h3 class="sec" style="margin-top:0">اشتريت</h3><div class="card list"><p class="hint" style="margin:0">عندك الحين ${QN(Math.max(0, m.qty))} ${esc(m.unit)}.</p>
       <div class="fld"><label for="mA">الكمية اللي اشتريتها (${esc(m.unit)})</label><input class="in" id="mA" inputmode="decimal" dir="ltr" style="text-align:right"></div>
@@ -1602,7 +1603,7 @@ function matSheet(m) {
     toast('عبّيت الحقول. راجعها قبل الحفظ.');
   } });
   s.addEventListener('change', e => { if (e.target.id !== 'mB') return; s.querySelectorAll('.mqty').forEach(x => x.hidden = e.target.checked); if (q('#mBuy')) q('#mBuy').hidden = e.target.checked; });
-  const send = async body => { try { await api('/api/inv/material' + (isNew ? '' : '/' + m.id), { method: isNew ? 'POST' : 'PUT', body }); s.close(); await loadInv(); return true; } catch (er) { toast(errText(er)); return false; } };
+  const send = async body => { try { await api('/api/inv/material' + (isNew ? '' : '/' + m.id), { method: isNew ? 'POST' : 'PUT', body }); s.close(); await loadInv(); if (after) after(); return true; } catch (er) { toast(errText(er)); return false; } };
   s.addEventListener('click', async e => {
     if (e.target.closest('#mSave')) {
       const name = q('#mN').value.trim(), qty = toNum(q('#mQ').value), full = toNum(q('#mF').value), cost = toNum(q('#mC').value);
@@ -1695,6 +1696,15 @@ function quickMat(name, done) {
     try { const r = await api('/api/inv/material', { method: 'POST', body }); INV = await api('/api/inv'); s.close(); const m = matOf(r.id); if (m) done(m); toast('أُضيفت ' + n); }
     catch (er) { toast(errText(er)); }
   });
+}
+// the basics in their own page, so the stock page stays short (Khalid, 15 Dec 2026)
+function basicsSheet() {
+  const s = openSheet('الأساسيات', '');
+  const draw = () => { const B = INV.materials.filter(m => m.basic);
+    s.querySelector('.wrap').innerHTML = `<p class="hint" style="margin-top:0">ما تخلص ولا يجي منها تنبيه. سعرها يدخل في تكلفة كل منتج حسب وصفته، وينخصم في «الحسابات» مع كل طلب مكتمل.</p>
+      <div class="card list">${B.map(m => `<button type="button" class="mrow" data-mat="${m.id}"><span class="mn">${esc(m.name)}</span><span class="mq">${SAR(m.cost / 100)} لل${esc(m.unit)}</span></button>`).join('')}<button type="button" class="madd" data-madd>${ICON.plus}إضافة مادة أساسية</button></div>`; };
+  draw();
+  s.addEventListener('click', e => { const m = e.target.closest('[data-mat]'); if (m) return matSheet(matOf(+m.dataset.mat), draw); if (e.target.closest('[data-madd]')) return matSheet(null, draw, true); });
 }
 function shopSheet() {
   const L = INV.materials.filter(lowM).map(m => [m, Math.ceil(Math.max(0, m.full - m.qty) * 10) / 10]);
