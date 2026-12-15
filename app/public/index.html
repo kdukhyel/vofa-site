@@ -2097,7 +2097,7 @@ function renderAcc() {
     ${(a.tray_open || []).map(o => `<button type="button" class="warn" data-atray="${o.id}"><span>طلب باسم ${esc(o.name)} فيه تعبئة صواني لم يُسجَّل سعرها</span><span>${N(o.ref)}</span></button>`).join('')}
     ${a.unpaid.length ? `<button type="button" class="warn" data-unpaid><span>طلبات مكتملة لم تُسجَّل مدفوعة: ${N(a.unpaid.length)}</span><span>${MNY(unpaid)} ر.س</span></button>` : ''}
     <div class="add"><button type="button" class="btn olive" data-add="out">إضافة مصروف</button><button type="button" class="btn line" data-add="in">إضافة دخل</button></div>
-    <h3 class="sec">أين ذهبت المصروفات</h3><div class="card">${bars(a.by_out)}</div>
+    <h3 class="sec">أين ذهبت المصروفات</h3><div class="card">${bars(a.by_out)}</div>${a.basics && a.basics.amount ? `<p class="hint">${'تكلفة الأساسيات'} تنحسب تلقائياً من وصفات ${a.basics.orders === 1 ? 'طلب واحد مكتمل' : a.basics.orders === 2 ? 'طلبين مكتملين' : N(a.basics.orders) + ' طلبات مكتملة'} هذا الشهر.</p>` : ''}
     <h3 class="sec">من أين جاء الدخل</h3><div class="card">${bars(a.by_in, 'inc')}</div>
     ${profitHtml()}
     <h3 class="sec">حركات الشهر</h3>
@@ -2167,7 +2167,7 @@ function entrySheet(kind, x) {
       <div class="fld"><label for="eAmt">المبلغ (ر.س)</label><input class="in ltr" id="eAmt" inputmode="decimal" dir="ltr" autocomplete="off" style="font:400 26px Regina,sans-serif"></div>
       <div><div class="lbl">النوع</div><div class="chips" style="flex-wrap:wrap" id="eCat">${Object.entries(C).map(([k, l]) => `<button type="button" class="chip" data-cat="${k}">${esc(l)}</button>`).join('')}</div></div>
       <div class="fld"><label for="eNote">${kind === 'out' ? 'وصف قصير (مثل: مكسرات بيكان)' : 'وصف قصير'}</label><input class="in" id="eNote" maxlength="120" autocomplete="off"></div>
-      ${kind === 'out' && !edit && INV.on && INV.materials.length ? `<div class="fld" id="eMatW"><label for="eMat">أضفها للمخزون (اختياري)</label><select class="in" id="eMat"><option value="">بدون</option>${INV.materials.map(m => `<option value="${m.id}">${esc(m.name)} (${esc(m.unit)})</option>`).join('')}</select><input class="in ltr" id="eMatQ" dir="ltr" inputmode="decimal" placeholder="الكمية" style="margin-top:8px" hidden></div>` : ''}
+      ${kind === 'out' && !edit && INV.on && INV.materials.length ? `<div class="fld" id="eMatW"><label for="eMat">أضفها للمخزون (اختياري)</label><select class="in" id="eMat"><option value="">بدون</option>${INV.materials.filter(m => !m.basic).map(m => `<option value="${m.id}">${esc(m.name)} (${esc(m.unit)})</option>`).join('')}</select><input class="in ltr" id="eMatQ" dir="ltr" inputmode="decimal" placeholder="الكمية" style="margin-top:8px" hidden></div>` : ''}
       ${kind === 'in' ? '<div class="fld"><label for="eRef">رقم الطلب (اختياري)</label><input class="in ltr" id="eRef" dir="ltr" placeholder="V-105" autocomplete="off"></div>' : ''}
       <div><div class="lbl">التاريخ</div><div class="chips" style="flex-wrap:wrap" id="eDay"><button type="button" class="chip" data-day="0">اليوم</button><button type="button" class="chip" data-day="1">أمس</button><label class="chip" style="display:inline-flex;align-items:center;gap:6px">تاريخ آخر<input type="date" id="eDate" lang="en" dir="ltr" style="border:0;background:none;font:15px Regina,sans-serif;color:inherit;max-width:130px"></label></div><p class="hint" id="eDayTxt" style="margin-top:4px"></p></div>
       <button type="button" class="btn olive wide" id="eGo">${ICON.ok}حفظ</button>
@@ -2205,6 +2205,10 @@ function entrySheet(kind, x) {
     if (!(amt > 0)) return toast('اكتب المبلغ.');
     const body = { kind, cat: v.cat, amount: amt, note: q('#eNote').value.trim(), day: v.day };
     if (kind === 'in') body.order_ref = q('#eRef').value.trim().toUpperCase();
+    // the basics are counted with every finished order, so buying them isn't an expense (Khalid, 15 Dec 2026)
+    const norm = t => String(t || '').replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/^ال/, '').trim();
+    const bm = kind === 'out' && !edit && body.note && INV.materials.find(m => m.basic && norm(body.note).split(/\s+/).some(w => w.length > 1 && (norm(m.name).includes(w.replace(/^ال/, '')) || w.replace(/^ال/, '').includes(norm(m.name)))));
+    if (bm && !(await ask('ترى «' + bm.name + '» من الأساسيات', 'الأساسيات ما تنسجّل مصروف، لأننا حاسبين تكلفتها مع كل طلب مكتمل. لو سجّلتها بتنحسب مرتين.', 'سجّلها مع هذا', 'العودة'))) return;
     const go = q('#eGo'); go.disabled = true;
     try {
       const qd = await api(edit ? '/api/entries/' + x.id : '/api/entries', { method: edit ? 'PUT' : 'POST', body, queue: true });

@@ -27,13 +27,21 @@ async function finishedOrders(db, from, to) {
     AND COALESCE(day, date((created_at / 1000) + 10800, 'unixepoch')) BETWEEN ? AND ?`).bind(from, to).all()).results;
 }
 const range = m => [m + '-01', m + '-31'];
+// «مادة أساسية» (Khalid, 15 Dec 2026): milk, butter, eggs … are never bought as expenses; each finished order takes
+// their cost (recipe × price per unit) as an expense «تكلفة الأساسيات», so nothing is counted twice. halalas per order.
+async function basicsCost(db, from, to) {
+  return (await db.prepare(`SELECT l.order_id oid, ROUND(SUM(l.qty * r.qty * m.cost)) c FROM order_lines l JOIN orders o ON o.id = l.order_id
+    JOIN recipes r ON r.item_id = l.item_id AND r.size_id = l.size_id JOIN materials m ON m.id = r.material_id AND m.basic = 1 AND m.deleted = 0
+    WHERE ${FIN_O} AND ${DAY_O} BETWEEN ? AND ? GROUP BY l.order_id`).bind(from, to).all()).results.filter(x => x.c > 0);
+}
+export const BASICS = 'تكلفة الأساسيات';
 
 async function totals(db, m) {
   const [a, b] = range(m);
   const os = await finishedOrders(db, a, b);
   const es = (await db.prepare('SELECT kind, amount FROM entries WHERE deleted = 0 AND day BETWEEN ? AND ?').bind(a, b).all()).results;
   const inc = os.reduce((s, o) => s + orderIncome(o), 0) + es.filter(e => e.kind === 'in').reduce((s, e) => s + e.amount, 0);
-  const out = es.filter(e => e.kind === 'out').reduce((s, e) => s + e.amount, 0);
+  const out = es.filter(e => e.kind === 'out').reduce((s, e) => s + e.amount, 0) + (await basicsCost(db, a, b)).reduce((s, x) => s + x.c, 0);
   return { income: inc, expense: out, net: inc - out };
 }
 
@@ -48,6 +56,8 @@ export async function monthView(env, m) {
   const cur = { income: 0, expense: 0 };
   os.forEach(o => cur.income += orderIncome(o));
   es.forEach(e => e.kind === 'in' ? cur.income += e.amount : cur.expense += e.amount);
+  const bas = await basicsCost(db, a, b), basT = bas.reduce((s, x) => s + x.c, 0);
+  cur.expense += basT;
   cur.net = cur.income - cur.expense;
 
   // where the income came from: products, gift wrap, and income added by hand
@@ -59,6 +69,7 @@ export async function monthView(env, m) {
   es.filter(e => e.kind === 'in').forEach(e => add(CATS.in[e.cat] || e.cat, e.amount));
   const outs = {};
   es.filter(e => e.kind === 'out').forEach(e => outs[e.cat] = (outs[e.cat] || 0) + e.amount);
+  if (basT) outs.basics = basT;
 
   const list = [
     ...os.map(o => ({ type: 'order', id: o.id, kind: 'in', day: orderDay(o), amount: orderIncome(o), title: `طلب ${o.name}`, ref: o.ref, paid: o.paid, at: o.created_at })),
@@ -89,7 +100,8 @@ export async function monthView(env, m) {
     // tray filling with no price yet, from any month (the price is agreed on WhatsApp)
     tray_open: (await db.prepare(`SELECT id, ref, name FROM orders WHERE deleted = 0 AND tray = 1 AND tray_price IS NULL AND total_adj IS NULL ORDER BY created_at DESC LIMIT 30`).all()).results,
     unpaid: os.filter(o => !o.paid).map(o => ({ id: o.id, ref: o.ref, name: o.name, amount: orderIncome(o) })),
-    by_out: Object.entries(outs).map(([k, v]) => ({ k, label: CATS.out[k] || k, v })).sort((x, y) => y.v - x.v),
+    basics: { amount: basT, orders: bas.length },
+    by_out: Object.entries(outs).map(([k, v]) => ({ k, label: k === 'basics' ? BASICS : CATS.out[k] || k, v })).sort((x, y) => y.v - x.v),
     by_in: Object.entries(src).map(([k, v]) => ({ label: k, v })).sort((x, y) => y.v - x.v),
     list, recent: rec.map(r => ({ kind: r.kind, cat: r.cat, note: r.note, amount: r.amount, pay: r.pay })),
     cats: CATS, pays: PAYS
@@ -129,12 +141,15 @@ export async function sheetFeed(env) {
     ...os.map(o => ({ day: orderDay(o), type: o.source === 'wa' ? 'طلب واتساب' : 'طلب من الموقع', what: [...lines.filter(l => l.order_id === o.id).map(l => `${l.nm} ×${l.qty}`), o.gift ? 'تغليف هدية' : '', o.tray ? 'تعبئة صواني' + (o.tray_price == null ? ' (بلا سعر)' : '') : '', o.total_adj != null ? 'مجموع معدّل' : ''].filter(Boolean).join('، '), ref: o.ref, name: o.name, amount: sar(orderIncome(o)), paid: o.paid ? 'نعم' : 'لا' })),
     ...es.filter(e => e.kind === 'in').map(e => ({ day: e.day, type: CATS.in[e.cat] || e.cat, what: e.note || '', ref: e.order_ref || '', name: '', amount: sar(e.amount), paid: 'نعم' }))
   ].sort((x, y) => y.day.localeCompare(x.day));
-  const expenses = es.filter(e => e.kind === 'out').map(e => ({ day: e.day, type: CATS.out[e.cat] || e.cat, what: e.note || '', amount: sar(e.amount), by: e.user_name || '' }));
+  const bas = new Map((await basicsCost(db, '0000-01-01', '9999-12-31')).map(x => [x.oid, x.c]));
+  const expenses = [...es.filter(e => e.kind === 'out').map(e => ({ day: e.day, type: CATS.out[e.cat] || e.cat, what: e.note || '', amount: sar(e.amount), by: e.user_name || '' })),
+    ...os.filter(o => bas.get(o.id)).map(o => ({ day: orderDay(o), type: BASICS, what: `طلب ${o.ref || ''} ${o.name || ''}`.trim(), amount: sar(bas.get(o.id)), by: '' }))].sort((x, y) => y.day.localeCompare(x.day));
   const months = {};
   const M = d => (months[d.slice(0, 7)] = months[d.slice(0, 7)] || { income: 0, expense: 0, orders: 0, items: {} });
   os.forEach(o => { const x = M(orderDay(o)); x.income += orderIncome(o); x.orders++; });
   lines.forEach(l => { const o = os.find(z => z.id === l.order_id); if (!o) return; const it = M(orderDay(o)).items; it[l.nm] = it[l.nm] || { qty: 0, amount: 0 }; it[l.nm].qty += l.qty; it[l.nm].amount += l.sum; });
   es.forEach(e => { const x = M(e.day); e.kind === 'in' ? x.income += e.amount : x.expense += e.amount; });
+  os.forEach(o => { if (bas.get(o.id)) M(orderDay(o)).expense += bas.get(o.id); });
   return {
     v: String(ver.v), updated: new Date().toISOString(), income, expenses,
     months: Object.entries(months).sort((a, b) => b[0].localeCompare(a[0])).map(([m, x]) => ({ month: m, income: sar(x.income), expense: sar(x.expense), net: sar(x.income - x.expense), orders: x.orders,
