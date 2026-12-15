@@ -164,7 +164,8 @@ async function getStore(env) {
   const menu = await loadMenu(env.DB, { includeHidden: true });
   // how often each item was ordered (the store page lists the most ordered first; Khalid, 14 Dec 2026)
   const sold = Object.fromEntries((await env.DB.prepare('SELECT l.item_id, SUM(l.qty) q FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE o.deleted = 0 AND l.item_id IS NOT NULL GROUP BY l.item_id').all()).results.map(r => [r.item_id, r.q]));
-  return json({ items: menu.items, settings: menu.settings, site: env.SITE, sold });
+  const sold30 = Object.fromEntries((await env.DB.prepare("SELECT l.item_id, COUNT(DISTINCT o.id) n FROM order_lines l JOIN orders o ON o.id = l.order_id WHERE o.deleted = 0 AND o.status != 'cancelled' AND o.created_at > ? AND l.item_id IS NOT NULL GROUP BY l.item_id").bind(Date.now() - 30 * DAY).all()).results.map(r => [r.item_id, r.n]));
+  return json({ items: menu.items, settings: menu.settings, site: env.SITE, sold, sold30 });
 }
 
 async function saveItem(req, env, user, id) {
@@ -345,7 +346,7 @@ async function updateOrder(req, env, user, id) {
   if (!o) return fail('not_found', 404);
   const upd = {}, changes = {};
   if ('status' in b) { if (!STATUSES.includes(b.status)) return fail('bad_status'); if (b.status !== o.status) upd.status = b.status; }
-  for (const k of ['paid', 'confirmed', 'deleted', 'pay_checked', 'bank_sent']) if (k in b) { const v = b[k] ? 1 : 0; if (v !== o[k]) upd[k] = v; }
+  for (const k of ['paid', 'confirmed', 'deleted', 'pay_checked', 'bank_sent', 'reminded']) if (k in b) { const v = b[k] ? 1 : 0; if (v !== o[k]) upd[k] = v; }
   if ('pay' in b) { if (b.pay && !PAYS[b.pay]) return fail('bad_pay'); if ((b.pay || null) !== o.pay) upd.pay = b.pay || null; }
   // total set by hand (SAR, null = worked out) and the tray-filling price, single or itemised
   if ('total_adj' in b) { const v = b.total_adj == null || b.total_adj === '' ? null : int(Math.round(Number(b.total_adj)), 0, 1e6); if (v == null && b.total_adj != null && b.total_adj !== '') return fail('bad_amount'); if (v !== o.total_adj) upd.total_adj = v; }

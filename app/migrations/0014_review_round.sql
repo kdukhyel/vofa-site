@@ -5,3 +5,5 @@ ALTER TABLE orders ADD COLUMN cancel_note TEXT;
 ALTER TABLE items ADD COLUMN soldout INTEGER NOT NULL DEFAULT 0;
 -- Which pushes each person gets: JSON {"order":1,"post":1,"stock":1,"report":1}; NULL = all.
 ALTER TABLE users ADD COLUMN notify TEXT;
+-- «تذكير بموعد الاستلام» sent (or skipped) the day before; the message stays off until Khalid approves its wording (remind_on).
+ALTER TABLE orders ADD COLUMN reminded INTEGER NOT NULL DEFAULT 0;

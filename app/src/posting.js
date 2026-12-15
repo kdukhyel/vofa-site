@@ -383,7 +383,7 @@ async function windsorCron(env, notify, now) {
 }
 export async function cron(event, env, notify) {
   const now = Date.now();
-  if (event.cron === '34 8 * * *') return gapCheck(env, notify, now); // 11:34 AM Riyadh
+  if (event.cron === '34 8 * * *') { try { await seasonCheck(env, notify, now); } catch (e) { console.log('season', e && e.message); } return gapCheck(env, notify, now); } // 11:34 AM Riyadh
   if (!env.IG_TOKEN && env.PUBLISHER === 'windsor') return windsorCron(env, notify, now);
   const due = (await env.DB.prepare("SELECT * FROM schedule WHERE status = 'scheduled' AND publish_at <= ? ORDER BY publish_at LIMIT 5").bind(now).all()).results;
   for (const s of due) {
@@ -406,6 +406,18 @@ export async function cron(event, env, notify) {
       await env.DB.prepare("UPDATE schedule SET status = 'due', notified = 1, updated_at = ? WHERE id = ?").bind(now, s.id).run();
       await notify(env, { title: 'حان وقت المنشور', body: `${KN[s.kind]}${s.caption ? ': ' + firstLine(s.caption) : ''}`, url: '/#p' + s.id, tag: 'post-' + s.id });
     }
+  }
+}
+// Seasons (the same list as the posting page; Hijri dates approximate): one push 10 days before, «جهّز منشور» (Khalid's list, 15 Dec 2026)
+const SEASON_DAYS = [['رمضان', '2027-02-08'], ['رمضان', '2028-01-28'], ['يوم التأسيس', '02-22'], ['عيد الفطر', '2027-03-10'], ['عيد الفطر', '2028-02-27'], ['عيد الأضحى', '2027-05-16'], ['عيد الأضحى', '2028-05-05'], ['اليوم الوطني', '09-23']];
+export async function seasonCheck(env, notify, now) {
+  const today = new Date(now + 3 * 3600e3).toISOString().slice(0, 10), y = +today.slice(0, 4);
+  for (const [n, d] of SEASON_DAYS) for (const full of d.length === 5 ? [y + '-' + d, (y + 1) + '-' + d] : [d]) {
+    const left = Math.round((Date.parse(full) - Date.parse(today)) / 864e5); if (left !== 10) continue;
+    const k = 'season_sent:' + n + ':' + full;
+    if (await env.DB.prepare('SELECT 1 FROM settings WHERE key = ?').bind(k).first()) continue;
+    await env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').bind(k, '1').run();
+    await notify(env, { title: n + ' بعد 10 أيام', body: 'جهّز منشور ' + n + ' من صفحة «أنشر».', url: '/#post', tag: 'post-season' });
   }
 }
 // One feed post every 3 days (Khalid, 14 Dec 2026). On the day one is due, if nothing is scheduled for today, say so.

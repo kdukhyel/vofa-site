@@ -13,7 +13,9 @@ export async function invView(env) {
   const [on, low] = [await invOn(env), await lowPct(env)];
   const materials = (await env.DB.prepare('SELECT id, name, unit, qty, full, cost FROM materials WHERE deleted = 0 ORDER BY name').all()).results;
   const recipes = (await env.DB.prepare('SELECT r.item_id item, r.size_id size, r.material_id m, r.qty q FROM recipes r JOIN materials m ON m.id = r.material_id WHERE m.deleted = 0').all()).results;
-  return { on, low, units: UNITS, materials, recipes };
+  // the basics (milk, butter, cream …) are not counted: one rough amount per item size (SAR), «تكلفة الأساسيات تقريباً» (Khalid, 15 Dec 2026)
+  let extra = {}; try { extra = JSON.parse(((await env.DB.prepare("SELECT value FROM settings WHERE key = 'rx'").first()) || {}).value || '{}'); } catch (e) {}
+  return { on, low, units: UNITS, materials, recipes, extra };
 }
 
 const num = (v, max) => { const x = Number(String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.')); return Number.isFinite(x) && x >= 0 && x <= max ? r3(x) : null; };
@@ -64,7 +66,13 @@ export async function saveRecipe(env, user, b, log) {
   const lines = (Array.isArray(b.lines) ? b.lines.slice(0, 30) : []).map(l => ({ m: +l.m, q: num(l.q, 1e4) })).filter(l => ids.has(l.m) && l.q > 0);
   await env.DB.batch([env.DB.prepare('DELETE FROM recipes WHERE item_id = ? AND size_id = ?').bind(item, size),
     ...lines.map(l => env.DB.prepare('INSERT INTO recipes (item_id, size_id, material_id, qty) VALUES (?, ?, ?, ?)').bind(item, size, l.m, l.q))]);
-  await log(env, user, 'recipe', item + ':' + size, { lines });
+  if ('extra' in b) {
+    const v = b.extra == null || b.extra === '' ? null : num(b.extra, 1e5);
+    let ex = {}; try { ex = JSON.parse(((await env.DB.prepare("SELECT value FROM settings WHERE key = 'rx'").first()) || {}).value || '{}'); } catch (e) {}
+    if (v) ex[item + ':' + size] = v; else delete ex[item + ':' + size];
+    await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('rx', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(ex)).run();
+  }
+  await log(env, user, 'recipe', item + ':' + size, { lines, extra: b.extra ?? null });
   return { ok: true };
 }
 

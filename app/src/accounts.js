@@ -23,7 +23,7 @@ const prevMonth = m => { const [y, mo] = m.split('-').map(Number); return mo ===
 
 async function finishedOrders(db, from, to) {
   // the order's own day, or the day it came in when it has none
-  return (await db.prepare(`SELECT id, ref, name, phone, method, total, total_adj, tray, tray_price, source, gift, paid, day, created_at, status FROM orders WHERE ${FINISHED}
+  return (await db.prepare(`SELECT id, ref, name, phone, method, total, total_adj, tray, tray_price, source, gift, paid, day, time, created_at, status FROM orders WHERE ${FINISHED}
     AND COALESCE(day, date((created_at / 1000) + 10800, 'unixepoch')) BETWEEN ? AND ?`).bind(from, to).all()).results;
 }
 const range = m => [m + '-01', m + '-31'];
@@ -77,6 +77,10 @@ export async function monthView(env, m) {
 
   const pm = prevMonth(m);
   return {
+    // busiest days and times, and delivery against pickup (report, Khalid's list, 15 Dec 2026)
+    weekdays: os.reduce((w, o) => { const d = new Date(orderDay(o) + 'T12:00:00Z').getUTCDay(); w[d]++; return w; }, [0, 0, 0, 0, 0, 0, 0]),
+    hours: os.reduce((h, o) => { const t = String(o.time || '').match(/^(\d{1,2})(?::\d{2})?\s*(AM|PM)?/i); if (t) { let x = +t[1]; if (/pm/i.test(t[2] || '') && x < 12) x += 12; if (!t[2] && x < 12 && x > 0) x += 12; h[x] = (h[x] || 0) + 1; } return h; }, {}),
+    methods: { delivery: os.filter(o => o.method === 'delivery').length, pickup: os.filter(o => o.method !== 'delivery').length },
     customers: phones.length, returning: phones.filter(p => before.has(p) || perPhone[p] > 1).length,
     order_income: os.reduce((s, o) => s + orderIncome(o), 0),
     top_qty: Object.entries(qty).map(([label, n]) => ({ label, n })).sort((x, y) => y.n - x.n).slice(0, 5),

@@ -31,7 +31,25 @@ const STORIES = {
 const TRAYS = { H: 1920, crop: { x: 0, y: 240, w: 1080, h: 1440 }, ax: 70, ay: 250, aw: 940, ah: 1340, rt: 470, rb: 30, hole: '#2a1b15',
   bg: c => { c.fillStyle = isB() ? '#33211A' : '#FFF5E1'; c.fillRect(0, 0, W, 1920); },
   top: c => { c.save(); archPath(c, 0); c.lineWidth = 2; c.strokeStyle = isB() ? '#FFE1A6' : '#6B6B3A'; c.stroke(); c.restore(); fanAt(c, 540, 130, 50, isB() ? '#FFE1A6' : '#6B6B3A'); logoAt(c, isB() ? 'cream' : 'brown', 150, 1728); } };
-const TPLS = { reel: [['basic', 'الأساسي'], ['trays', 'الصواني']], story: [['basic', 'الأساسي'], ['menu', 'القائمة'], ['occasions', 'المناسبات']] };
+// Ramadan campaign story in the app (approved look, docs/vofa-multi-post-banners.md, 4 Dec 2026): brown with the faint olive fan pattern,
+// gold lanterns from the top edge, the headline in sand gold fitted to ~900 px, two short cream lines, an olive arch ~600 px with the photo, cream logo.
+const RM = { h: '', l1: '', l2: '' };
+function lantern(c, x, len, s) {
+  c.save(); c.strokeStyle = '#FFE1A6'; c.fillStyle = '#FFE1A6'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(x, 0); c.lineTo(x, len); c.stroke();
+  const y = len; c.beginPath(); c.moveTo(x - 10 * s, y); c.lineTo(x + 10 * s, y); c.lineTo(x + 22 * s, y + 18 * s); c.lineTo(x - 22 * s, y + 18 * s); c.closePath(); c.fill();
+  c.globalAlpha = .9; c.beginPath(); c.moveTo(x - 22 * s, y + 22 * s); c.lineTo(x + 22 * s, y + 22 * s); c.lineTo(x + 18 * s, y + 70 * s); c.lineTo(x - 18 * s, y + 70 * s); c.closePath(); c.stroke();
+  c.globalAlpha = .35; c.fill(); c.globalAlpha = 1;
+  c.beginPath(); c.moveTo(x - 20 * s, y + 74 * s); c.lineTo(x + 20 * s, y + 74 * s); c.lineTo(x, y + 96 * s); c.closePath(); c.fill(); c.restore();
+}
+function fitText(c, t, maxW, size, y, col) { let fs = size; c.font = `400 ${fs}px Arsenica, Regina, sans-serif`; while (fs > 30 && c.measureText(t).width > maxW) { fs -= 2; c.font = `400 ${fs}px Arsenica, Regina, sans-serif`; } c.fillStyle = col; c.textAlign = 'center'; c.direction = 'rtl'; c.fillText(t, W / 2, y); }
+STORIES.ramadan = { H: 1920, crop: SC, ax: 240, ay: 700, aw: 600, ah: 760, rt: 300, hole: '#6B6B3A',
+  bg: c => { c.fillStyle = '#33211A'; c.fillRect(0, 0, W, 1920); c.save(); c.globalAlpha = .45; for (let y = 0; y < 1920; y += 132) for (let x = (y / 132) % 2 ? 60 : 0; x < W + 60; x += 120) fanAt(c, x, y, 55, '#6B6B3A'); c.restore(); },
+  top: c => { lantern(c, 230, 120, 1); lantern(c, 540, 60, 1.25); lantern(c, 850, 140, 1);
+    c.save(); archPath(c, -12); c.lineWidth = 3; c.strokeStyle = '#FFE1A6'; c.stroke(); c.restore();
+    if (RM.h) fitText(c, RM.h, 900, 96, 470, '#FFE1A6'); if (RM.l1) fitText(c, RM.l1, 860, 50, 560, '#FFF5E1'); if (RM.l2) fitText(c, RM.l2, 860, 50, 630, '#FFF5E1');
+    logoAt(c, 'cream', 165, 1590); } };
+const TPLS = { reel: [['basic', 'الأساسي'], ['trays', 'الصواني']], story: [['basic', 'الأساسي'], ['menu', 'القائمة'], ['occasions', 'المناسبات'], ['ramadan', 'رمضان']] };
 const MENUN = { dates: 'تمر العجوة المحشي بالبيكان', basbousa: 'البسبوسة', galash: 'ميني جلاش بالجوز والكاسترد', baklava: 'بقلاوة بالفستق والبرتقال', layali: 'ليالي لبنان', cheesecake: 'تشيز كيك التمر' };
 let revProd = '';
 const REVIEW = { H: 1920, crop: SC, ax: 150, ay: 480, aw: 780, ah: 860, rt: 24, rb: 24, hole: '#FFF5E1', minZ: 0.2,
@@ -57,7 +75,7 @@ const prodOf = t => { t = String(t || ''); for (const [k, ws] of KW) if (ws.some
 
 // ---------- seasons (blueprint §10); Hijri dates are approximate ----------
 const SEASONS = [
-  { n: 'رمضان', d: ['2027-02-08', '2028-01-28'], approx: 1, tags: ['رمضان', 'فطور', 'سحور', 'حلا', 'الرياض'], tip: 'قوالب ستوري رمضان المعتمدة (التهنئة والحملة) جاهزة في ملفات المشروع.' },
+  { n: 'رمضان', d: ['2027-02-08', '2028-01-28'], approx: 1, tags: ['رمضان', 'فطور', 'سحور', 'حلا', 'الرياض'], tip: 'قالب ستوري «رمضان» في المحرّر: ستوري ← رمضان. وصفوف رمضان المجدولة جاهزة في «المجدول».' },
   { n: 'يوم التأسيس', md: '02-22', tags: ['التأسيس', 'السعودية', 'ضيافة', 'حلا', 'الرياض'], tip: 'منشور ضيافة بالعجوة يناسبه.' },
   { n: 'عيد الفطر', d: ['2027-03-10', '2028-02-27'], approx: 1, tags: ['العيد', 'عيدية', 'ضيافة', 'حلا', 'الرياض'], tip: 'صواني العيد والهدايا. ذكّر العملاء يطلبون قبلها بيوم على الأقل.' },
   { n: 'عيد الأضحى', d: ['2027-05-16', '2028-05-05'], approx: 1, tags: ['الأضحى', 'العيد', 'ضيافة', 'حلا', 'الرياض'], tip: 'صواني الضيافة.' },
@@ -221,15 +239,24 @@ function renderMain() {
   const lastPost = data.posts[0];
   body.innerHTML = `
     <div class="pacts"><button type="button" class="btn wide" id="pNew">أنشر</button><button type="button" class="btn olive wide" id="pRevBtn">نشر رأي</button><label class="btn ghost wide" for="pMany">جدولة عدة صور</label><input type="file" id="pMany" accept="image/*" multiple hidden></div>
-    <details class="card pdd" id="pNext"><summary>وش أنزّل <small>${exp ? `اللون التالي <span class="ptg t${exp}">${TS[exp]}</span>` : ''}</small></summary><div class="in2" id="nxList"></div></details>
+    <details class="card pdd" id="pNext" open><summary>وش أنزّل <small>${exp ? `اللون التالي <span class="ptg t${exp}">${TS[exp]}</span>` : ''}</small></summary><div class="in2" id="nxList"></div></details>
+    ${bestMonth()}
     <h3 class="sec">المجدول</h3>
     <div class="card" id="qList"></div>
     <h3 class="sec">المواسم</h3>
     <div class="card" id="ssList"></div>`;
   renderNext(); renderQueue(); renderSeasons();
   $('pNew').onclick = () => openEditor({ mode: 'post' });
-  $('pMany').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) batchSchedule(fs); };
+  $('pMany').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; const g = await pickGap(fs.length); if (g) batchSchedule(fs, g); };
   $('pRevBtn').onclick = () => openEditor({ mode: 'review' });
+}
+// «أفضل منشور هذا الشهر» from reach and likes, once they are recorded
+function bestMonth() {
+  const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
+  const L = data.posts.filter(p => p.ts >= m0.getTime() && (p.reach != null || p.likes != null)).sort((a, b) => (b.reach || 0) - (a.reach || 0) || (b.likes || 0) - (a.likes || 0));
+  if (!L.length) return '';
+  const p = L[0];
+  return `<h3 class="sec">أفضل منشور هذا الشهر</h3><div class="card nx">${p.thumb_key ? `<img class="th" alt="" src="${pubUrl(p.thumb_key)}" style="width:56px;height:70px;object-fit:cover;border-radius:8px">` : fanSvg}<div class="n">${esc(MENUN[p.product] || KN[p.kind] || '')}<small>${p.reach != null ? 'وصل <span class="num">' + p.reach + '</span>' : ''}${p.likes != null ? ' · إعجابات <span class="num">' + p.likes + '</span>' : ''} · ${esc(fmtAt(p.ts))}</small></div></div>`;
 }
 function renderNext() {
   const last = {};
@@ -238,9 +265,11 @@ function renderNext() {
   const list = Object.keys(MENUN).map(k => { const d = days(k); return { k, d, score: (d == null ? 60 : d) + (k === 'dates' ? 7 : 0) }; }).sort((a, b) => b.score - a.score);
   const exp = chainTone();
   const lp = data.posts[0];
-  $('nxList').innerHTML = `<div class="nx"><span class="n">اللون اللي عليه الدور</span><span class="ptg${exp ? ' t' + exp : ''}">${exp ? TS[exp] : 'أي لون'}</span></div>` +
-    list.map((x, i) => `<div class="nx">${fanSvg}<div class="n">${esc(MENUN[x.k])}<small>${x.k === 'dates' ? 'الأكثر طلبًا · ' : ''}${x.d == null || x.d > 30 ? 'ما نزل في آخر 30 يوم' : x.d === 0 ? 'نزل اليوم' : 'آخر مرة قبل ' + `<span class="num">${x.d}</span>` + (x.d === 1 ? ' يوم' : x.d === 2 ? ' يوم' : ' أيام')}</small></div>${i === 0 ? '<span class="ptg gold">التالي</span>' : ''}<button type="button" class="btn ghost small" data-go="${x.k}">ابدأ</button></div>`).join('') +
-    (lp ? `<div class="nx"><div class="n"><small>آخر منشور مسجّل: ${KN[lp.kind]}${lp.tone ? ' · ' + TS[lp.tone] : ''}، ${esc(fmtAt(lp.ts))}</small></div><button type="button" class="btn ghost small" data-delpost="${lp.id}">حذف</button></div>` : '');
+  const row = (x, i) => `<div class="nx">${fanSvg}<div class="n">${esc(MENUN[x.k])}<small>${x.k === 'dates' ? 'الأكثر طلبًا · ' : ''}${x.d == null || x.d > 30 ? 'ما نزل في آخر 30 يوم' : x.d === 0 ? 'نزل اليوم' : 'آخر مرة قبل ' + `<span class="num">${x.d}</span>` + (x.d === 1 ? ' يوم' : x.d === 2 ? ' يوم' : ' أيام')}</small></div>${i === 0 ? '<span class="ptg gold">التالي</span>' : ''}<button type="button" class="btn ghost small" data-go="${x.k}">ابدأ</button></div>`;
+  // the first suggestion shows; the rest under «المزيد» (Khalid's list, 15 Dec 2026)
+  $('nxList').innerHTML = `<div class="nx"><span class="n">الدور على</span><span class="ptg${exp ? ' t' + exp : ''}">${exp ? TS[exp] : 'أي لون'}</span></div>` + row(list[0], 0)
+    + `<details class="pmore"><summary>المزيد</summary>${list.slice(1).map((x, i) => row(x, i + 1)).join('')}` +
+    (lp ? `<div class="nx"><div class="n"><small>آخر منشور مسجّل: ${KN[lp.kind]}${lp.tone ? ' · ' + TS[lp.tone] : ''}، ${esc(fmtAt(lp.ts))}</small></div><button type="button" class="btn ghost small" data-delpost="${lp.id}">حذف</button></div>` : '') + '</details>';
   $('nxList').querySelectorAll('[data-go]').forEach(b => b.onclick = () => openEditor({ mode: 'post', note: 'اختر صورة ' + MENUN[b.dataset.go] + '.' }));
   const dp = $('nxList').querySelector('[data-delpost]');
   if (dp) dp.onclick = async () => { if (!await ask('حذف آخر منشور من السجل؟', 'ينحذف من التطبيق بس، مو من إنستغرام. يفيد لو سجّلته بالغلط.', 'حذف', 'العودة', true)) return; try { await api('/api/posts/' + dp.dataset.delpost, { method: 'DELETE' }); refresh(); } catch (e) { toast(perr(e)); } };
@@ -270,11 +299,13 @@ function renderQueue() {
         ${s.caption ? `<span class="c">${esc(String(s.caption).split('\n')[0])}</span>` : ''}
         <span class="tags">${s.status === 'due' || (s.status === 'scheduled' && s.publish_at <= Date.now()) ? '<span class="ptg gold">حان وقته</span>' : ''}${s.status === 'failed' ? '<span class="ptg gold">ما انشر</span>' : ''}${s.status === 'windsor' || s.status === 'posted' ? '<span class="ptg gold">ينشر الحين</span>' : ''}${clash.has(s.id) ? '<span class="ptg line">نفس لون اللي قبله</span>' : ''}</span></button>
       <span class="b"><button type="button" class="btn small" data-pub="${s.id}">أنشر الآن</button><button type="button" class="btn olive small" data-edit="${s.id}">تعديل</button><button type="button" class="btn ghost small" data-del="${s.id}">حذف</button></span></div>`).join('')
-    : '<p class="hint" style="padding:6px 0">ما فيه منشورات مجدولة. ڤوفا ينزّل منشور كل يومين إلى ثلاثة.</p>') +
+    : (() => { const lf = data.posts.find(p => ['post', 'carousel', 'reel'].includes(p.kind)), dd = lf ? Math.floor((Date.now() - lf.ts) / 864e5) : null, nx = nextSlot();
+        return `<p class="hint" style="padding:6px 0">ما فيه منشورات مجدولة. منشور كل 3 أيام.${lf ? ` آخر منشور ${dd < 1 ? 'اليوم' : dd === 1 ? 'أمس' : 'قبل <span class="num">' + dd + '</span> أيام'}،` : ''} الموعد الجاي ${esc(fmtAt(nx))}.</p><button type="button" class="btn olive wide" id="qNew">جدولة منشور</button>`; })()) +
     (!data.ig ? '<p class="hint" style="margin-top:8px">النشر التلقائي يحتاج ربط إنستغرام بالتطبيق. لين ذاك يوصلك تنبيه وقت المنشور، وتنشره من هنا بضغطة.</p>' : data.igName === null ? '<p class="hint" style="margin-top:8px">مفتاح إنستغرام موجود بس ما قدرت أوصل للحساب. تأكد من المفتاح.</p>' : `<p class="hint" style="margin-top:8px">مربوط بإنستغرام${data.igName ? ' <span class="ltr">@' + esc(data.igName) + '</span>' : ''}: المجدول ينزل في وقته تلقائيًا.</p>`);
   // «تعديل» (Khalid, 14 Dec 2026) and a tap on the post: the full editor (photo, framing, caption, date); ready-made posts without originals (Ramadan rows) change their time
   const editIt = id => { const it = data.schedule.find(s => s.id === id); if (!it) return; if (!(it.media || []).length && it.kind !== 'review') readyItem(it); else openEditor({ item: it }); };
   el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => editIt(+b.dataset.open));
+  if ($('qNew')) $('qNew').onclick = () => openEditor({ mode: 'post' });
   el.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editIt(+b.dataset.edit));
   el.querySelectorAll('[data-view]').forEach(b => b.onclick = () => viewItem(data.schedule.find(s => s.id === +b.dataset.view)));
   el.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => {
@@ -299,7 +330,8 @@ function renderSeasons() {
   }
   list.sort((a, b) => a.left - b.left);
   $('ssList').innerHTML = list.map((x, i) => `<div class="ss"><div class="h"><span>${esc(x.n)} · ${esc(x.dt.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long' }))}</span><span class="ptg">${x.left === 0 ? 'اليوم' : 'بعد ' + `<span class="num">${x.left}</span>` + ' يوم'}${x.approx ? ' تقريبًا' : ''}</span></div>
-    <div class="hs">${esc(x.tags.map(t => '#' + t).join(' '))}</div>${x.tip ? `<p>${esc(x.tip)}</p>` : ''}<button type="button" class="btn ghost small" data-tags="${i}">نسخ الهاشتاقات</button></div>`).join('') + '<p class="hint" style="margin-top:8px">التواريخ الهجرية تقريبية، تتأكد مع الإعلان الرسمي.</p>';
+    <div class="hs">${esc(x.tags.map(t => '#' + t).join(' '))}</div>${x.tip ? `<p>${esc(x.tip)}</p>` : ''}<div class="prow"><button type="button" class="btn olive small" data-prep="${i}">جهّز منشور</button><button type="button" class="btn ghost small" data-tags="${i}">نسخ الهاشتاقات</button></div></div>`).join('') + '<p class="hint" style="margin-top:8px">التواريخ الهجرية تقريبية، تتأكد مع الإعلان الرسمي.</p>';
+  $('ssList').querySelectorAll('[data-prep]').forEach(b => b.onclick = () => { const x = list[+b.dataset.prep]; openEditor({ mode: 'post', note: 'منشور ' + x.n + '. الهاشتاقات: ' + x.tags.map(t => '#' + t).join(' ') }); });
   $('ssList').querySelectorAll('[data-tags]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(list[+b.dataset.tags].tags.map(t => '#' + t).join(' ')); toast('تم النسخ'); } catch (e) { toast('ما قدرت أنسخ'); } });
 }
 
@@ -310,6 +342,7 @@ function buildEditor() {
   <div class="wrap">
     <div class="seg3" id="mTabs"><button type="button" data-m="post">صورة</button><button type="button" data-m="reel">فيديو</button><button type="button" data-m="story">ستوري</button></div>
     <div class="seg3" id="tplRow" hidden></div>
+    <div id="rmTxt" class="list" hidden style="margin:10px 0"><input class="in" id="rmH" maxlength="40" placeholder="العنوان (ذهبي، سطر واحد)"><input class="in" id="rmL1" maxlength="50" placeholder="السطر الأول (كريمي)"><input class="in" id="rmL2" maxlength="50" placeholder="السطر الثاني (كريمي، اختياري)"><p class="hint" style="margin:0">نص الستوري يحتاج موافقة خالد قبل النشر.</p></div>
     <div class="seg3" id="tones"><button type="button" id="tB" data-undo>بني</button><button type="button" id="tC" data-undo>كريمي</button></div>
     <div class="stick">
       <div class="stage" id="stage" data-undo><canvas id="cv" width="1080" height="1350"></canvas><div class="phint" id="hint">اختر صورة</div><div class="porig" id="orig" hidden>الأصل</div></div>
@@ -322,7 +355,7 @@ function buildEditor() {
       <p class="pnote" id="revNote">اختر صورة المحادثة، وأنا أغبّش الأسماء والأرقام وأحطها في القالب. واسحب بإصبعك على أي شي ثاني تبي تغبّشه.</p>
       <div class="prow"><button type="button" class="btn ghost" id="blurBtn">غبّش بإصبعك</button><button type="button" class="btn ghost" id="blurUndo">تراجع عن آخر تغبيش</button></div>
       <div class="plog" id="revLog"></div>
-      <div class="pchat"><textarea class="in" id="revMsg" rows="1" placeholder="غبّش الاسم اللي تحت الصورة" aria-label="طلب تعديل"></textarea><button type="button" class="btn" id="revSend">أرسل</button></div>
+      <div class="pchat"><textarea class="in" id="revMsg" rows="1" placeholder="غبّش الاسم اللي تحت الصورة" aria-label="طلب تعديل"></textarea><button type="button" class="btn" id="revSend">طبّق</button></div>
       <label class="lbl" for="revSel">المنتج</label><select class="in" id="revSel"></select>
       <label class="lbl" for="revText">نص الرأي (يظهر في الموقع تحت المنتج)</label><textarea class="in" id="revText" rows="3"></textarea>
     </section>
@@ -362,11 +395,12 @@ function buildEditor() {
       <textarea class="in" id="capTxt" rows="6" aria-label="التعليق" style="margin-top:8px"></textarea>
     </details>
     <div class="pfoot">
-      <button type="button" class="btn ghost" id="gridBtn">معاينة الشبكة</button>
+      <button type="button" class="btn ghost" id="gridBtn">شكلها في الحساب</button>
       <button type="button" class="btn ghost" id="save">حفظ الصورة</button>
       <button type="button" class="btn olive" id="schedBtn">جدولة</button>
       <button type="button" class="btn" id="pubBtn">أنشر الآن</button>
     </div>
+    <p class="hint pcenter" id="footHint">«حفظ» ينزّلها في صور جوالك · «جدولة» تنزل في إنستغرام بموعدها · «أنشر الآن» يفتح المشاركة الحين</p>
     <p class="pnote" id="note"></p>
   </div>`;
   document.body.appendChild(s);
@@ -496,14 +530,15 @@ function setMode(m) {
   $('pickLbl').textContent = R ? 'اختر الصورة' : editing && !R ? (m === 'reel' || (m === 'story' && sVid) ? 'تغيير الفيديو' : 'تغيير الصورة') : m === 'reel' ? 'اختر فيديو' : m === 'story' ? 'اختر صورة أو فيديو' : 'اختر صورة';
   $('hint').textContent = hasMedia ? (isV() ? 'اسحب لتحريك الفيديو' : 'اسحب لتحريك الصورة') : $('pickLbl').textContent;
   $('vidRow').hidden = !isV(); $('dCov').hidden = m !== 'reel'; $('dCar').hidden = m !== 'post'; $('dCap').hidden = m === 'story' || R;
-  $('dStory').hidden = !(m === 'story' && stpl === 'basic'); $('tones').hidden = R; renderTpl();
+  $('dStory').hidden = !(m === 'story' && stpl === 'basic'); $('tones').hidden = R || (m === 'story' && stpl === 'ramadan'); renderTpl();
+  $('rmTxt').hidden = !(m === 'story' && stpl === 'ramadan');
   $('vidPickNote').hidden = !(m === 'reel' || m === 'story');
   $('dRev').hidden = !R; setBlurMode(false); $('blurBtn').hidden = true; $('reset').hidden = R; $('undo').hidden = R;
   $('dAdj').hidden = R; $('frameNote').hidden = R || !hasMedia; $('gridBtn').hidden = m === 'story' || R;
   $('gridLbl').textContent = m === 'story' ? 'معاينة الأجزاء اللي يغطيها إنستغرام' : 'معاينة قصّ الشبكة في الحساب';
   bgL = null;
   $('save').textContent = isV() ? 'احفظ المقطع' : 'حفظ الصورة';
-  $('pubBtn').textContent = R ? 'أنشر' : 'أنشر الآن'; $('pubBtn').classList.toggle('full', R || m === 'story');
+  $('pubBtn').textContent = 'أنشر الآن'; $('pubBtn').classList.toggle('full', R || m === 'story');
   $('schedBtn').textContent = editing ? 'حفظ التعديل' : 'جدولة';
   $('edTitle').textContent = R ? 'نشر رأي' : editing ? 'منشور مجدول' : 'أنشر';
   if (isV()) { if (vid.src) vid.play().catch(() => {}); } else vid.pause();
@@ -515,8 +550,8 @@ function fitZ() { const [w, h] = srcSize(); if (!w) return 1; const s0 = Math.ma
 function setTone(t) { tone = t; $('tB').classList.toggle('on', t === 'b'); $('tC').classList.toggle('on', t === 'c'); bgL = null; draw(); }
 function markExpected() {
   const e = mode === 'story' || special ? null : expected;
-  $('tB').innerHTML = 'بني' + (e === 'b' ? '<small>التالي</small>' : '');
-  $('tC').innerHTML = 'كريمي' + (e === 'c' ? '<small>التالي</small>' : '');
+  $('tB').innerHTML = 'بني' + (e === 'b' ? '<small>الدور عليه</small>' : '');
+  $('tC').innerHTML = 'كريمي' + (e === 'c' ? '<small>الدور عليه</small>' : '');
 }
 // the checkerboard guard (blueprint §5)
 function toneWarn(exp, t) {
@@ -994,7 +1029,14 @@ async function doPublish() {
   });
 }
 // several photos at once: each becomes its own post, GAP days apart, tones alternating, product and caption from the AI
-async function batchSchedule(files) {
+// «جدولة عدة صور» asks how far apart (Khalid's list, 15 Dec 2026): every day, every 2 days or every 3 days
+function pickGap(n) {
+  return new Promise(res => {
+    const d = overlay(`<h3>جدولة ${n} ${n === 1 ? 'صورة' : 'صور'}</h3><p>كل كم يوم تنزل وحدة؟</p><div class="prow" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn olive" data-g="1">كل يوم</button><button type="button" class="btn olive" data-g="2">كل يومين</button><button type="button" class="btn olive" data-g="3">كل 3 أيام</button></div><button type="button" class="btn ghost" data-g="0" style="margin-top:10px">العودة</button>`);
+    d.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; d.remove(); res(+b.dataset.g); });
+  });
+}
+async function batchSchedule(files, gap = GAP) {
   if (!$('pEd')) buildEditor();
   files = files.slice(0, 20);
   const d = overlay(`<h3>جدولة ${files.length} صور</h3><p data-p>أجهّز الصورة الأولى…</p><div class="pbar" style="background:rgba(255,245,225,.2)"><i data-b style="background:var(--gold)"></i></div>`);
@@ -1010,7 +1052,7 @@ async function batchSchedule(files) {
       await new Promise((res, rej) => { photo.onerror = rej; const h = () => { photo.removeEventListener('load', h); setTimeout(res, 30); }; photo.addEventListener('load', h); photo.src = url; });
       await identify();
       const r = await renderAll('');
-      const at = nextSlot(used); used.push(at);
+      const at = nextSlot(used, gap); used.push(at);
       await api('/api/schedule', { method: 'POST', body: await schedBody(r, at) });
       ok++; t = t === 'b' ? 'c' : 'b';
     }
@@ -1073,15 +1115,15 @@ async function schedBody(r, at) {
   return { publish_at: at, kind: r.kind, tone: r.kind === 'story' || r.kind === 'review' || special ? null : tone, template: templateName(), story_room: mode === 'story' && sticker, media, framing: framingNow(), video_edit: videoEditNow(), audio, cover_time: mode === 'reel' ? +coverT.toFixed(2) : null, cover_key, out_keys, thumb_key, caption: caption(), product: mode === 'review' ? revProd : prod, review: await reviewParts() };
 }
 // the first free day: GAP days after the last feed post, and GAP days clear of any feed post already scheduled
-function nextSlot(extra = []) {
+function nextSlot(extra = [], gap = GAP) {
   const feed = k => ['post', 'carousel', 'reel'].includes(k), day = t => Math.floor((t + 3 * 3600e3) / 864e5);
   const lp = data.posts.find(p => feed(p.kind));
   const taken = data.schedule.filter(x => feed(x.kind)).map(x => day(x.publish_at)).concat(extra.map(day));
   const hour = data.auto ? data.auto[0][0] : data.best && data.best[0] ? data.best[0].hour : 20;
-  let d = Math.max(day(Date.now()), lp ? day(lp.ts) + GAP : 0);
+  let d = Math.max(day(Date.now()), lp ? day(lp.ts) + gap : 0);
   for (let moved = true, n = 0; moved && n < 400; n++) {
     moved = false;
-    for (const t of taken) if (Math.abs(t - d) < GAP) { d = t + GAP; moved = true; }
+    for (const t of taken) if (Math.abs(t - d) < gap) { d = t + gap; moved = true; }
     if (!moved && d * 864e5 + (hour - 3) * 3600e3 < Date.now() + 30 * 60e3) { d++; moved = true; }
   }
   return d * 864e5 + (hour - 3) * 3600e3;
@@ -1231,6 +1273,7 @@ function wire() {
   $('mTabs').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.m === mode) return; const keep = { tone }; resetEditor(); setTone(keep.tone); expected = chainTone(); setMode(b.dataset.m); });
   $('tB').onclick = () => pickTone('b'); $('tC').onclick = () => pickTone('c');
   $('sticker').onchange = e => { sticker = e.target.checked; setMode('story'); };
+  [['rmH', 'h'], ['rmL1', 'l1'], ['rmL2', 'l2']].forEach(([id, k]) => $(id).oninput = e => { RM[k] = e.target.value.trim(); bgL = null; draw(); });
   $('reset').onclick = reset;
   $('zoom').oninput = e => { userFramed = true; st.z = +e.target.value; clamp(); draw(); };
   $('bright').oninput = e => { adj.b = +e.target.value; draw(); };
