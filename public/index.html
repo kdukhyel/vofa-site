@@ -117,31 +117,32 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
 </header>
 
 <style>
-.hero{position:relative;background:var(--brown);color:var(--cream);overflow:hidden;isolation:isolate}
-.hero svg.pat{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.hero .wrap{display:grid;justify-items:center;text-align:center;padding-block:clamp(52px,8vw,96px)}
-.hero .card{background:var(--brown);width:min(340px,100%);padding:clamp(64px,9vw,84px) clamp(22px,4vw,40px) clamp(40px,5vw,52px);border-radius:999px 999px 28px 28px;border:1.5px solid var(--gold);display:grid;justify-items:center;gap:0}
+/* front (Khalid, 15 Dec 2026, «بطاقة الهدية» B): plain brown, thin double sand-gold frame like the gift card, cream logo and the two buttons; no pattern, no fans; bigger on computer and iPad */
+.hero{position:relative;background:var(--brown);color:var(--cream);overflow:hidden;isolation:isolate;display:grid;place-items:center;min-height:calc(100svh - 66px - 84px)}
+.hero .frame{position:absolute;inset:clamp(16px,2.4vw,30px);border:1.5px solid var(--gold);pointer-events:none}
+.hero .frame::after{content:"";position:absolute;inset:5px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
+.hero .wrap{display:grid;justify-items:center;text-align:center;padding-block:clamp(70px,9vw,96px)}
+.hero .card{display:grid;justify-items:center;gap:0}
 .hero .hlogo,.toplogo svg,.gcard svg{overflow:visible}
-.hero .hlogo{display:block;width:clamp(200px,24vw,240px);height:auto;fill:#FFF5E2}
-.hero h1{margin:10px 0 4px;font-size:clamp(24px,2.8vw,30px);line-height:1.15;font-weight:400;color:var(--gold)}
-.hero p{margin:0 0 6px;font-size:17px;max-width:30em}
-.hero .slogan{font-size:clamp(19px,2.2vw,23px);color:var(--cream);letter-spacing:.01em}
-.hero .acts{display:grid;grid-template-columns:minmax(0,210px);justify-content:center;gap:12px;width:100%;margin-top:clamp(36px,5vw,48px)}
+.hero .hlogo{display:block;width:clamp(210px,24vw,260px);height:auto;fill:#FFF5E2}
+.hero h1{margin:0;font-size:inherit;font-weight:400}
+.hero .acts{display:grid;grid-template-columns:minmax(0,210px);justify-content:center;gap:12px;width:100%;margin-top:clamp(32px,5vw,44px)}
 .hero .acts .btn{width:100%}
+@media(min-width:700px){
+.hero{min-height:min(calc(100svh - 66px - 52px),96vw)}
+.hero .hlogo{width:min(42vw,46vh,440px)}
+.hero .acts{grid-template-columns:minmax(0,min(300px,24vw));gap:16px;margin-top:clamp(40px,6vh,64px)}
+.hero .acts .btn{min-height:58px;font-size:19px}
+.hero .acts .btn svg{width:22px;height:22px}
+}
 .btn-gold{background:var(--gold);color:var(--brown)}
 .btn-line{border:1.5px solid var(--cream);color:var(--cream)}
 </style>
 <section class="hero" id="top">
-  <svg class="pat" aria-hidden="true">
-    <defs>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
       <path id="m" d="M154.88,87.52l16.74-34.18h-31.23l9.6-34.54h-33l1.99-18.8h-56.61l2.22,18.8H31.81l9.63,34.54H10.17l17.15,34.18c-11.03-.17-27.33,0-27.33,0l90.85,117.37,91.41-117.37h-27.39ZM90.72,158.28L72.32,8.48h36.72l-18.32,149.8ZM79.77,146.62L42.44,27.94h23.82l13.51,118.67ZM103.54,140.4c1.8-39.66,7.66-74.37,11.87-112.45h23.8l-35.67,112.45ZM71.28,151.08L22.96,61.69h21.45l26.87,89.39ZM112.37,147.37l25.09-85.68h20.88l-45.97,85.68ZM59.56,150.89L10.17,93.89h16.65l32.74,57.01ZM121.92,151.11l31.79-57.22h17.6l-49.39,57.22Z"/>
-      <pattern id="p" width="120" height="132" patternUnits="userSpaceOnUse">
-        <use href="#m" transform="translate(3,3) scale(.3)" fill="#6B6B3A"/>
-        <use href="#m" transform="translate(63,69) scale(.3)" fill="#6B6B3A"/>
-      </pattern>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#p)" opacity=".45"/>
-  </svg>
+    </defs></svg>
+  <div class="frame" aria-hidden="true"></div>
   <div class="wrap">
     <div class="card">
       <h1 style="margin:0"><svg class="hlogo" viewBox="0 0 271.12 259.14" role="img" aria-label="ڤوفا Vofa Sweets"><use href="#vlogo"/></svg></h1>

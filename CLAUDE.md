@@ -74,7 +74,7 @@ Read this whole file before any work in this repo. It holds every brand rule and
 
 - A symmetrical fan-shaped emblem: flat top bar, three stepped tiers, sides tapering to a point at the bottom, seven blades converging on that point. Shape: `docs/brand/fan.svg` (the `<path id="m">` in `public/index.html`).
 - **Use sparingly**, the way the gift card does: **one small fan, or one short row of five small fans.** Never rows all around, never big patterns.
-- **Or as a faint tone-on-tone pattern** behind content: the site hero uses an olive fan pattern on brown at **opacity .45**, tile 120 × 132, fans at scale .3. Keep patterns at low visual weight and never behind small text.
+- **Or as a faint tone-on-tone pattern** behind content (e.g. the post template: olive fan pattern on brown at **opacity .45**, tile 120 × 132, fans at scale .3). Keep patterns at low visual weight and never behind small text. The site front no longer has a pattern (see §12).
 - Never stretch it out of proportion.
 
 ## 8. The door (الباب)
@@ -82,7 +82,7 @@ Read this whole file before any work in this repo. It holds every brand rule and
 - A full half-circle top with straight sides, **always standing on an edge** (bottom of a post, a band, a box edge), open at the bottom, like a home's doorway (it says تفضّل).
 - Olive door on brown or cream, or brown door on cream. Optional thin inner line in sand gold or cream, set in from the edge, open at the bottom.
 - Holds the product photo or the logo. **One door per design, no text inside it.**
-- An arch floating mid-surface is "the window" (a different shape). The site hero's tall rounded card (`border-radius: 999px 999px 28px 28px`, 1.5px sand-gold border) is the site's arch.
+- An arch floating mid-surface is "the window" (a different shape). The product photos' arch-topped frames are the site's arch (the front's arch was replaced by the gift-card frame, 15 Dec 2026).
 
 ## 9. Words
 
@@ -124,7 +124,7 @@ Read this whole file before any work in this repo. It holds every brand rule and
 
 ## 12. Site decisions (don't undo)
 
-- Front: the logo inside the tall arch only, with **two stacked buttons of equal width**: «تصفّح القائمة» (sand gold) and an Instagram icon with «تابعنا» (cream outline). **No slogan, no QR code, no written WhatsApp number line, no prices in the header.**
+- Front (Khalid, 15 Dec 2026, «بطاقة الهدية» option B; replaces the olive fan pattern and the arch): **plain brown, a thin double sand-gold frame** set in from the edges like the gift card, the cream logo and **two stacked buttons of equal width**: «تصفّح القائمة» (sand gold) and an Instagram icon with «تابعنا» (cream outline). No pattern, no fans. On computer and iPad the logo and buttons are bigger (logo `min(42vw,46vh,440px)`, buttons 300 × 58) and the front is at most 96vw tall. **No slogan or tagline, no product photo, no QR code, no written WhatsApp number line, no prices in the header.**
 - Instagram buttons: icon + «تابعنا», no username.
 - Best-seller badge: the **olive hanging tab with the gold fan**, on the **right in Arabic, left in English**. Best seller listed first.
 - Keep the hover zoom on product photos, **only on devices that really hover** (`@media (hover:hover) and (pointer:fine)`).
