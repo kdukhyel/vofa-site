@@ -6,11 +6,13 @@ import site from './index.js';
 import page from '../public/index.html';
 import leafletJs from '../public/vendor/leaflet/leaflet.js.txt';
 import leafletCss from '../public/vendor/leaflet/leaflet.css';
+import cardPage from '../public/card.html';
 
 // Files on this branch that the live site doesn't have yet.
 const NEW = {
   '/vendor/leaflet/leaflet.js': [leafletJs, 'text/javascript; charset=utf-8'],
-  '/vendor/leaflet/leaflet.css': [leafletCss, 'text/css; charset=utf-8']
+  '/vendor/leaflet/leaflet.css': [leafletCss, 'text/css; charset=utf-8'],
+  '/card.html': [cardPage, 'text/html; charset=utf-8']
 };
 
 const LIVE = 'https://vofasweets.com';

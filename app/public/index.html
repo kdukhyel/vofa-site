@@ -193,6 +193,9 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 
 /* home */
 .hdate{font-size:18px!important}
+.lfans{display:inline-flex;gap:3px;align-items:center;color:var(--olive)}.lfans svg{fill:currentColor;flex:none}
+.loyr{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:18px}.okline{margin:0;color:var(--olive);font-size:15.5px}
+.loyl{flex-basis:100%;display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 12px;border-radius:99px;border:1.5px dashed var(--line);background:transparent;color:var(--brown);font:inherit;font-size:14.5px;cursor:pointer;text-align:start}.loyl .e{margin-inline-start:auto;color:var(--olive)}
 .stepper{display:flex;align-items:center;gap:6px}.stepper button{width:40px;height:40px;border-radius:99px;border:1.5px solid var(--line);background:var(--cream);color:var(--brown);font-size:22px;line-height:1;cursor:pointer;font-family:Regina,sans-serif}.stepper b{min-width:26px;text-align:center;font-weight:400;font-family:Regina,sans-serif;font-size:18px}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.srow:last-child{border-bottom:0}.srow small{display:block;color:var(--soft);font-size:13px}
 .trow{display:grid;grid-template-columns:1fr 62px 84px auto;gap:6px;align-items:center;margin-bottom:8px}.trow .in{min-height:46px;padding:8px 10px}.trow .x{background:none;border:0;color:var(--soft);font:inherit;font-size:14px;cursor:pointer;padding:6px}
@@ -340,6 +343,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N = n => `<span class="num">${esc(n)}</span>`;
 const SAR = n => `${N(n)} ر.س`;
+const MINUS = n => `<span class="num" dir="ltr" style="unicode-bidi:isolate">-${esc(n)}</span> ر.س`; // a discount; Arsenica's minus is nearly invisible
+const PCT = n => `<span class="num" dir="ltr" style="unicode-bidi:isolate">${esc(n)}%</span>`;
 const ICON = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
   pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>',
@@ -532,6 +537,53 @@ async function offerFaceId() {
 
 // ---------- orders ----------
 let cust = {}; // orders per mobile number (2 or more: «عميل مميز»)
+// ---------- Vofa card «بطاقة ڤوفا» (Khalid, 15 Dec 2026): every 5 orders by one mobile give 20% off the next (up to 100 SAR) ----------
+let LOY = { on: false, every: 5, pct: 20, cap: 100, map: {} };
+const loyOf = o => LOY.on && o && o.phone ? LOY.map[o.phone] || null : null;
+const loyAvail = c => c ? Math.max(0, Math.floor(c.n / LOY.every) - c.used) : 0;
+const loyStep = n => n > 0 && n % LOY.every === 0 ? LOY.every : n % LOY.every; // fans on the card now
+const AR_ORD = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر', 'السادس عشر', 'السابع عشر', 'الثامن عشر', 'التاسع عشر', 'العشرين'];
+const enOrd = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const AR_LEFT = ['', 'باقي طلب واحد وتوصلك هديتك 🎁', 'باقي طلبين وتوصلك هديتك 🎁', 'باقي 3 طلبات وتوصلك هديتك 🎁', 'باقي 4 طلبات وتوصلك هديتك 🎁'];
+// The card lines added at the end of the order-confirmation message, with the card link (its preview shows the card).
+function loyText(o) {
+  const c = loyOf(o); if (!c || !c.tok || c.n < 1) return '';
+  const n = c.n, k = n % LOY.every, en = o.lang === 'en';
+  const link = (SITE() || 'https://vofasweets.com').replace(/\/$/, '') + '/c/' + c.tok + '-' + n + (en ? '?lang=en' : '');
+  if (en) return (k ? `Vofa card: this is your ${enOrd(n)} order with us ✨\n${LOY.every - k === 1 ? 'One more order' : (LOY.every - k) + ' more orders'} and your gift is yours 🎁` : `Your Vofa card is complete ✨\nYour gift: ${LOY.pct}% off your next order 🎁`) + '\n' + link;
+  return (k ? `بطاقة ڤوفا: هذا طلبك ${AR_ORD[n] || 'رقم ' + n} معنا ✨\n${AR_LEFT[LOY.every - k]}` : `اكتملت بطاقة ڤوفا ✨\nهديتك خصم ${LOY.pct}% على طلبك الجاي 🎁`) + '\n' + link;
+}
+const withLoy = (key, o, text) => { const l = /_new$/.test(key) ? loyText(o) : ''; return l ? text + '\n\n' + l : text; };
+const fans = (k, size = 22) => `<span class="lfans" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<svg viewBox="0 0 182.26 204.89" style="width:${size}px;height:${Math.round(size * 1.124)}px;opacity:${i < k ? 1 : .2}"><use href="#m"/></svg>`).join('')}</span>`;
+function loyCard(o) {
+  const c = loyOf(o); if (!c) return '';
+  // the gift is for the order after the 5th, so this order itself is left out of the count when offering it (as the server does)
+  const k = loyStep(c.n), av = loyAvail({ n: c.n - (o.confirmed && !o.deleted ? 1 : 0), used: c.used });
+  return `<h3 class="sec">بطاقة ڤوفا</h3><div class="card list loyc">
+    <div class="loyr">${fans(k)}<span><span class="num">${N(k)}</span> من <span class="num">${N(LOY.every)}</span></span></div>
+    <p class="hint" style="margin:0">${c.n === 1 ? 'طلب واحد في البطاقة' : c.n === 2 ? 'طلبين في البطاقة' : N(c.n) + (c.n <= 10 ? ' طلبات' : ' طلب') + ' في البطاقة'}${c.used ? ` · استخدم ${c.used === 1 ? 'هدية واحدة' : N(c.used) + ' هدايا'}` : ''}</p>
+    ${o.coupon ? `<p class="okline">استخدم هديته في هذا الطلب: خصم ${SAR(o.disc)}</p><button type="button" class="btn ghost wide" data-act="uncoupon">إلغاء الخصم</button>`
+      : av > 0 && !o.deleted ? `<p class="okline">عنده هدية: خصم ${N(LOY.pct)}%، حتى ${SAR(LOY.cap)}</p><button type="button" class="btn olive wide" data-act="coupon">طبّق الخصم على هذا الطلب</button>` : ''}
+    <button type="button" class="btn ghost wide" data-act="loyedit">تعديل عدد الطلبات</button></div>`;
+}
+// «تعديل عدد الطلبات»: for customers who ordered before the card started (the count starts from zero on launch day)
+function loySheet(phone, name) {
+  const c = LOY.map[phone] || { n: 0, counted: 0, used: 0 }; let n = c.n;
+  const s = openSheet('بطاقة ڤوفا', '<div class="lb"></div>');
+  const draw = () => { s.querySelector('.lb').innerHTML = `<p class="hint" style="margin-top:0">${esc(name || '')} · <span class="ltr">${esc(phone)}</span></p>
+    <div class="card" style="text-align:center"><div style="margin:6px 0 10px">${fans(loyStep(n), 30)}</div>
+      <div class="stepper" style="justify-content:center"><button type="button" data-ld="-1" aria-label="أقل">−</button><b style="font-size:26px;min-width:44px">${n}</b><button type="button" data-ld="1" aria-label="أكثر">+</button></div>
+      <p class="hint">عدد طلباته في البطاقة، مع طلباته قبل بداية البطاقة. كل ${N(LOY.every)} طلبات تعطيه هدية.</p></div>
+    <button type="button" class="btn olive wide" id="lSave" style="margin-top:16px">حفظ</button>`; };
+  draw();
+  s.addEventListener('click', async e => {
+    const d = e.target.closest('[data-ld]'); if (d) { n = Math.max(0, Math.min(500, n + +d.dataset.ld)); return draw(); }
+    if (!e.target.closest('#lSave')) return;
+    try { const r = await api('/api/loyal', { method: 'PUT', body: { phone, n } }); LOY.map[phone] = { n: r.n, counted: r.counted, used: r.used, tok: r.tok };
+      s.close(); toast('حُفظت بطاقة ڤوفا: ' + r.n); renderOrders(); renderHome(); const sh = $('sheets').querySelector('.sheet[data-order]'); if (sh) fillOrder(sh, orders.get(+sh.dataset.order)); }
+    catch (er) { toast(errText(er)); }
+  });
+}
 const visits = o => (o.phone && cust[o.phone]) || 1, vipTag = o => visits(o) > 1 ? '<span class="tag tg-vip">عميل مميز</span>' : '';
 let orders = new Map(), since = 0, oFilter = 'now', pollT = 0, firstLoad = true;
 const FILTERS = [['now', 'الحالية'], ['unc', 'بانتظار التأكيد'], ['done', 'المكتملة'], ['all', 'الكل'], ['del', 'المحذوفة']];
@@ -548,7 +600,7 @@ function progress(o) {
 }
 const stepsOf = o => o.method === 'delivery' ? STAT : STAT.slice(0, 4);
 const fltr = { now: o => !o.deleted && !isDone(o), unc: o => !o.deleted && !o.confirmed, done: o => !o.deleted && isDone(o), all: o => !o.deleted, del: o => o.deleted };
-function saveOrdersSnap() { if (since) cput('/api/orders', { orders: [...orders.values()], cust, now: since + 2000 }); }
+function saveOrdersSnap() { if (since) cput('/api/orders', { orders: [...orders.values()], cust, loyal: LOY, now: since + 2000 }); }
 async function loadOrders() {
   try {
     if (qGet().length) await flushQ();
@@ -556,6 +608,7 @@ async function loadOrders() {
     if (d.cached && since) return;
     let fresh = 0;
     if (d.cust) cust = d.cust;
+    if (d.loyal) LOY = { ...d.loyal, map: { ...(d.cached ? {} : LOY.map), ...(d.loyal.map || {}) } };
     d.orders.forEach(o => { if (!orders.has(o.id) && !firstLoad && !o.deleted) fresh++; orders.set(o.id, o); });
     since = d.now - 2000; firstLoad = false; if (!d.cached) saveOrdersSnap();
     if (fresh) toast(fresh === 1 ? 'وصل طلب جديد' : `وصلت ${fresh} طلبات جديدة`);
@@ -683,10 +736,11 @@ function fillOrder(s, o) {
     ${otherOrders(o)}
     <h3 class="sec">الأصناف</h3>
     <div class="card"><ul class="lines">${o.lines.map(l => `<li><span>${l.size_id === 'k' ? `${esc(l.name)} · ${N(l.qty)} كيلو × ${N(l.unit)}` : `${N(l.qty)} × ${esc(l.name)}`}</span><span class="sub">${SAR(l.sum)}</span></li>`).join('')}
-      ${o.gift ? `<li><span>تغليف هدية مع بطاقة</span><span class="sub">${SAR(15)}</span></li>` : ''}${dl ? `<li><span>التوصيل داخل الرياض</span><span class="sub">${SAR(40)}</span></li>` : ''}${o.tray ? trayLis(o) : ''}</ul>
+      ${o.gift ? `<li><span>تغليف هدية مع بطاقة</span><span class="sub">${SAR(15)}</span></li>` : ''}${dl ? `<li><span>التوصيل داخل الرياض</span><span class="sub">${SAR(40)}</span></li>` : ''}${o.disc ? `<li><span>خصم بطاقة ڤوفا ${PCT(LOY.pct)}</span><span class="sub">${MINUS(o.disc)}</span></li>` : ''}${o.tray ? trayLis(o) : ''}</ul>
       ${o.total_adj != null ? `<div class="sumrow"><span>المجموع المحسوب</span><span><s>${SAR(o.total + (o.tray_price || 0))}</s></span></div><div class="sumrow soft" style="font-size:18px;color:var(--brown)"><span>المجموع المعدّل</span><span>${SAR(o.total_adj)}</span></div>${o.adj_note ? `<p class="hint" style="margin-top:6px">${esc(o.adj_note)}</p>` : ''}` : `<div class="sumrow"><span>المجموع</span><span>${SAR(finalT(o))}</span></div>`}
       ${o.client_total != null && o.client_total !== o.total ? `<p class="hint" style="margin-top:8px">المبلغ في رسالة العميل ${SAR(o.client_total)}. راجعه معه.</p>` : ''}
       ${o.deleted ? '' : `<div class="row2"><button type="button" class="btn ghost small" data-act="total">تعديل المجموع</button>${o.tray ? `<button type="button" class="btn ghost small" data-act="tray">${o.tray_price == null ? 'سجّل سعر الصواني' : 'تعديل سعر الصواني'}</button>` : ''}</div>`}</div>
+    ${loyCard(o)}
     ${o.deleted ? '' : `<h3 class="sec">الدفع</h3>
     <label class="card sw"><span class="t">مدفوع<small>${o.paid ? 'تم الدفع' : 'لم يُدفع بعد'}</small></span><input type="checkbox" data-act="paid" ${o.paid ? 'checked' : ''}></label>
     ${o.paid ? '' : `<div class="card list">${bankBtns(o, '')}${o.bank_sent ? '<p class="hint">أُرسلت معلومات البنك لهذا الطلب.</p>' : ''}</div>`}
@@ -719,6 +773,8 @@ async function orderAct(s, e) {
   if (a === 'confirm') return setOrder(id, { confirmed: true });
   if (a === 'tray') return traySheet(orders.get(id));
   if (a === 'total') return totalSheet(orders.get(id));
+  if (a === 'loyedit') { const o = orders.get(id); return loySheet(o.phone, o.name); }
+  if (a === 'coupon' || a === 'uncoupon') { try { await putOrder(id, { coupon: a === 'coupon' }, a === 'coupon' ? 'انطبق خصم بطاقة ڤوفا' : 'أُلغي خصم بطاقة ڤوفا'); } catch (er) { toast(er.message === 'no_coupon' ? 'ما عنده هدية متاحة الحين' : errText(er)); } return; }
   if (a === 'restore') return setOrder(id, { deleted: false });
   if (a === 'delete' && await ask('حذف هذا الطلب؟', 'يختفي من القائمة، ويمكن استرجاعه من «المحذوفة».', 'احذف الطلب', 'العودة', true)) { await setOrder(id, { deleted: true }); s.close(); }
 }
@@ -727,7 +783,7 @@ async function setOrder(id, ch) {
   Object.assign(o, Object.fromEntries(Object.entries(ch).map(([k, v]) => [k, typeof v === 'boolean' ? (v ? 1 : 0) : v])));
   if (ch.status && ch.status !== 'new') o.confirmed = 1;
   renderOrders(); const sh = $('sheets').querySelector(`.sheet[data-order="${id}"]`); if (sh) fillOrder(sh, o);
-  try { const qd = await api('/api/orders/' + id, { method: 'PUT', body: ch, queue: true }); saveOrdersSnap(); if (qd.queued) toast('انحفظ، ويرسل أول ما يرجع الاتصال'); else if (ch.status) toast('الحالة: ' + stName(ch.status)); else if ('paid' in ch) toast(ch.paid ? 'سُجّل الطلب مدفوعاً' : 'سُجّل الطلب غير مدفوع'); else if (ch.confirmed) toast('تم تأكيد الطلب'); }
+  try { const qd = await api('/api/orders/' + id, { method: 'PUT', body: ch, queue: true }); saveOrdersSnap(); if (qd.queued) toast('انحفظ، ويرسل أول ما يرجع الاتصال'); else if (ch.status) toast('الحالة: ' + stName(ch.status)); else if ('paid' in ch) toast(ch.paid ? 'سُجّل الطلب مدفوعاً' : 'سُجّل الطلب غير مدفوع'); else if (ch.confirmed) toast('تم تأكيد الطلب'); if (!qd.queued && (ch.confirmed || 'deleted' in ch || (ch.status && !old.confirmed)) && LOY.on) loadOrders(); }
   catch (e) { orders.set(id, old); renderOrders(); if (sh) fillOrder(sh, old); toast(errText(e)); }
 }
 
@@ -808,7 +864,7 @@ async function waSheet() {
   if (!store) await loadStore();
   if (!store) return toast('تعذّر تحميل القائمة. حاول مرة ثانية.');
   const items = store.items.filter(it => !it.hidden && it.sizes.length);
-  const qty = {}, v = { method: 'pickup', day: ymd(new Date(Date.now() + 864e5)), gift: false, tray: false };
+  const qty = {}, v = { method: 'pickup', day: ymd(new Date(Date.now() + 864e5)), gift: false, tray: false, coupon: false };
   const rateOf = (it, kilos) => { const T = [...it.tiers].sort((a, b) => a.kg - b.kg); let p = T.length ? T[0].price : 0; T.forEach(t => { if (kilos >= t.kg) p = t.price; }); return p; };
   const s = openSheet('طلب من الواتساب', `
     ${navigator.mediaDevices && window.MediaRecorder ? `<button type="button" class="btn olive wide mic" id="wMic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>قل تفاصيل الطلب بصوتك</span></button>
@@ -836,6 +892,7 @@ async function waSheet() {
     <label class="lbl" for="wNote">ملاحظات</label><textarea class="in" id="wNote" maxlength="600"></textarea>
     <h3 class="sec">المجموع</h3>
     <div class="card"><ul class="lines" id="wLines"></ul><div class="sumrow"><span>المجموع المحسوب</span><span id="wTotal"></span></div></div>
+    <div id="wLoy"></div>
     <label class="lbl" for="wAdj">تعديل المجموع (اختياري)</label><input class="in" id="wAdj" inputmode="decimal" autocomplete="off" placeholder="اتركه فاضياً إذا ما فيه تعديل">
     <input class="in" id="wAdjNote" maxlength="120" placeholder="السبب، مثل: خصم" style="margin-top:8px" hidden>
     <button type="button" class="btn olive wide" id="wGo" style="margin-top:20px">حفظ الطلب</button>`);
@@ -850,11 +907,13 @@ async function waSheet() {
       q(`#wQ-${it.id}-${z.id}`).textContent = n;
       if (n) L.push([`${N(n)} × ${esc(it.name_ar)}${z.kg ? ' (كيلو)' : z.label_ar ? ' (' + esc(z.label_ar) + ')' : ''}`, unit * n]);
     }));
+    const itemsSum = L.reduce((a, x) => a + x[1], 0);
+    if (v.coupon && itemsSum) L.push([`خصم بطاقة ڤوفا ${PCT(LOY.pct)}`, -Math.min(Math.round(itemsSum * LOY.pct / 100), LOY.cap)]);
     if (v.gift) L.push(['تغليف هدية مع بطاقة', 15]);
     if (v.method === 'delivery') L.push(['التوصيل داخل الرياض', 40]);
     const tp = v.tray ? toNum(q('#wTrayAmt').value) : null;
     if (v.tray) L.push(['تعبئة الصواني', tp]);
-    q('#wLines').innerHTML = L.length ? L.map(([a, b]) => `<li><span>${a}</span><span class="sub">${b == null ? 'بحاجة لتسعير' : SAR(b)}</span></li>`).join('') : '<li><span class="hint" style="margin:0">لا أصناف بعد.</span></li>';
+    q('#wLines').innerHTML = L.length ? L.map(([a, b]) => `<li><span>${a}</span><span class="sub">${b == null ? 'بحاجة لتسعير' : b < 0 ? MINUS(-b) : SAR(b)}</span></li>`).join('') : '<li><span class="hint" style="margin:0">لا أصناف بعد.</span></li>';
     q('#wTotal').innerHTML = SAR(L.reduce((a, x) => a + (x[1] || 0), 0));
   };
   const dayTxt = () => { q('#wDayName').textContent = dayName(v.day); s.querySelectorAll('[data-wd]').forEach(b => b.setAttribute('aria-pressed', ymd(new Date(Date.now() + +b.dataset.wd * 864e5)) === v.day)); q('#wDate').value = v.day; };
@@ -924,6 +983,7 @@ async function waSheet() {
       lines: Object.entries(qty).filter(([, n]) => n).map(([k, n]) => { const [item, size] = k.split(':'); return { item, size, qty: n }; }) };
     if (v.method === 'delivery') { body.loc = q('#wLoc').value.trim(); body.naddr = q('#wNaddr').value.trim(); }
     if (v.tray) body.tray_price = toNum(q('#wTrayAmt').value);
+    if (v.coupon) body.coupon = true;
     const adj = toNum(q('#wAdj').value); if (adj != null) { body.total_adj = adj; body.adj_note = q('#wAdjNote').value.trim() || null; }
     b.disabled = true;
     try { const r = await api('/api/orders', { method: 'POST', body }); s.close(); await loadOrders(); toast('أُضيف الطلب ' + r.ref); openOrder(r.id); }
@@ -931,6 +991,7 @@ async function waSheet() {
   });
   s.addEventListener('input', e => {
     const t = e.target;
+    if (t.id === 'wPhone') wLoy(t.value);
     if (t.id === 'wPhone') { const p = t.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); const old = /^05\d{8}$/.test(p) && [...orders.values()].find(o => o.phone === p); if (old && !q('#wName').value.trim()) { q('#wName').value = old.name; toast('عميل سابق: ' + old.name); } }
     if (t.id === 'wTrayAmt') calc();
     if (t.id === 'wAdj') q('#wAdjNote').hidden = toNum(t.value) == null;
@@ -938,9 +999,21 @@ async function waSheet() {
   });
   s.addEventListener('change', e => {
     if (e.target.id === 'wGift') { v.gift = e.target.checked; calc(); }
+    if (e.target.id === 'wCoupon') { v.coupon = e.target.checked; calc(); }
     if (e.target.id === 'wTray') { v.tray = e.target.checked; q('#wTrayP').hidden = !v.tray; calc(); }
     if (e.target.id === 'wDate' && e.target.value) { v.day = e.target.value; dayTxt(); }
   });
+  // the Vofa card: the customer's count, and their gift when they have one (on by itself)
+  let loyAt = '';
+  async function wLoy(val) {
+    const p = String(val).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').replace(/^(966|00966)5/, '05');
+    if (!/^05\d{8}$/.test(p)) { if (loyAt) { loyAt = ''; v.coupon = false; q('#wLoy').innerHTML = ''; calc(); } return; }
+    if (p === loyAt) return; loyAt = p;
+    try { const r = await api('/api/loyal?phone=' + p); if (loyAt !== p) return;
+      const av = r.on ? Math.max(0, Math.floor(r.n / LOY.every) - r.used) : 0; v.coupon = av > 0;
+      q('#wLoy').innerHTML = !r.on || (!r.n && !av) ? '' : `<label class="card sw" style="margin-top:10px"><span class="t"><span>بطاقة ڤوفا: ${N(loyStep(r.n))} من ${N(LOY.every)}</span><small>${av ? `عنده هدية: خصم ${N(LOY.pct)}%، حتى ${SAR(LOY.cap)} على هذا الطلب` : 'هذا الطلب يُضاف لبطاقته بعد الحفظ'}</small></span>${av ? '<input type="checkbox" id="wCoupon" checked>' : ''}</label>`;
+      calc(); } catch (e) {}
+  }
   setTimeout(() => q('#wPhone').focus(), 50);
 }
 $('oAdd').addEventListener('click', waSheet);
@@ -986,12 +1059,12 @@ function msgSection(o) {
   const thx = thanksDue(o) && tplOf('thanks') && msgLink(o, 'thanks');
   if (thx) return `<h3 class="sec">رسالة شكر وطلب رأي</h3><div class="card list"><a class="btn olive wide" href="${esc(thx)}"${waTarget()} data-othx="${o.id}">أرسل رسالة الشكر</a></div>`;
   if (!t && !drv) return '';
-  const wa = waMsg(o.phone, t ? fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang) : '');
+  const wa = waMsg(o.phone, t ? withLoy(t.key, o, fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang)) : '');
   return `<h3 class="sec">رسالة للعميل</h3>
     <div class="card list">${t ? `<a class="btn olive wide" href="${esc(wa)}"${waTarget()} data-msg="${t.key}">${MSG_BTN[t.key] || esc(t.label)}</a>` : '<p class="hint">لا توجد رسالة للعميل في هذه الحالة.</p>'}
       ${drv && DRV() ? `<a class="btn olive wide" href="${esc(waMsg(DRV(), driverText(o)))}"${waTarget()}>أرسل للمندوب</a>` : ''}
       ${drv ? '<button type="button" class="btn ghost wide" data-act="driver">نسخ معلومات التوصيل للمندوب</button>' : ''}
-      ${t ? `<p class="hint">تفتح محادثة العميل والرسالة مكتوبة${o.lang === 'en' ? ' بالإنجليزي' : ''}، وأنت تضغط إرسال.${o.status === 'new' && t.key.endsWith('_new') ? ' ويتحوّل الطلب إلى «قيد التحضير».' : ''}</p>` : ''}</div>`;
+      ${t ? `<p class="hint">تفتح محادثة العميل والرسالة مكتوبة${o.lang === 'en' ? ' بالإنجليزي' : ''}${t.key.endsWith('_new') && loyText(o) ? '، ومعها بطاقة ڤوفا' : ''}، وأنت تضغط إرسال.${o.status === 'new' && t.key.endsWith('_new') ? ' ويتحوّل الطلب إلى «قيد التحضير».' : ''}</p>` : ''}</div>`;
 }
 // «أرسل معلومات البنك» opens the customer's chat with the bank message; «نسخ معلومات البنك» is the spare (Khalid, 14 Dec 2026).
 function bankText(o, amt) { const t = tplOf('bank'); if (amt != null) o = { ...o, total_adj: amt }; return t ? fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang) : ''; }
@@ -1245,6 +1318,8 @@ function renderMe() {
       ${push ? `<button type="button" class="btn olive" id="mePush">${Notification.permission === 'granted' ? 'تجربة تنبيه' : 'تفعيل تنبيه الطلبات الجديدة'}</button>` : '<p class="hint">التنبيهات غير متاحة هنا بعد.</p>'}</div>
     <h3 class="sec">رسائل العملاء</h3>
     <div class="card list">${tpls.length ? tpls.map(t => `<button type="button" class="btn ${t.edited ? 'line' : 'ghost'} wide tplb" data-tpl="${t.key}">${esc(t.label)}</button>`).join('') + '<p class="hint">اضغط على الرسالة لتعديل نصها.</p>' : '<p class="hint">جارٍ التحميل…</p>'}</div>
+    <h3 class="sec">بطاقة ڤوفا</h3>
+    <div class="card list"><label class="sw"><span class="t">بطاقة ڤوفا<small>كل ${N(LOY.every)} طلبات بنفس الجوال: خصم ${N(LOY.pct)}% على الطلب اللي بعدها، حتى ${SAR(LOY.cap)}، وينطبق في الموقع تلقائي. تُضاف لرسالة تأكيد الطلب.</small></span><input type="checkbox" id="meLoy"${LOY.on ? ' checked' : ''}></label></div>
     <h3 class="sec">المندوب</h3>
     <div class="card list"><label class="lbl" for="meDrv" style="margin-top:0">رقم جوال المندوب الثابت</label>
       <input class="in" id="meDrv" inputmode="tel" autocomplete="off" placeholder="05xxxxxxxx" dir="ltr" style="text-align:right" value="${esc(DRV())}">
@@ -1268,6 +1343,7 @@ $('meBody').addEventListener('click', async e => {
   if (e.target.closest('#meFid')) { if (await addFaceId()) { me.passkeys++; renderMe(); } }
   if (e.target.closest('#mePush')) enablePush();
   if (e.target.closest('#meSheetKey')) linkSheet();
+  if (e.target.id === 'meLoy') { const on = e.target.checked; api('/api/settings', { method: 'PUT', body: { loyal_on: on } }).then(() => { LOY.on = on; toast(on ? 'بطاقة ڤوفا شغّالة' : 'بطاقة ڤوفا موقفة'); since = 0; loadOrders(); }).catch(er => { e.target.checked = !on; toast(errText(er)); }); }
   if (e.target.id === 'meWab') { try { localStorage.setItem('vofa-wab', e.target.checked ? '1' : '0'); } catch (er) {} toast(e.target.checked ? 'الرسائل تفتح في واتساب للأعمال' : 'الرسائل تفتح في واتساب'); renderHome(); }
   if (e.target.closest('#meDrvSave')) {
     const v = $('meDrv').value.trim();
@@ -1285,7 +1361,7 @@ const NEXT = {
   pickup: { new: ['pickup_new', 'preparing', 'أرسل رسالة التأكيد'], preparing: ['pickup_ready', 'ready', 'صار جاهز، أرسل للعميل'], ready: ['pickup_picked', 'picked_up', 'استلمه المندوب، أرسل للعميل'] },
   delivery: { new: ['delivery_new', 'preparing', 'أرسل رسالة التأكيد'], preparing: [null, 'ready', 'صار جاهز'], ready: ['delivery_picked', 'picked_up', 'استلمه المندوب، أرسل للعميل'], picked_up: ['delivery_done', 'delivered', 'تم التوصيل، أرسل للعميل'] }
 };
-const msgLink = (o, key) => { const t = tplOf(key); return t && o.phone ? waMsg(o.phone, fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang)) : null; };
+const msgLink = (o, key) => { const t = tplOf(key); return t && o.phone ? waMsg(o.phone, withLoy(key, o, fillTpl(o.lang === 'en' && t.en ? t.en : t.ar, o, o.lang))) : null; };
 function renderHome() {
   if (!$('hList')) return;
   $('hDate').textContent = `الله حيّ، ${String(me && me.name || '').trim().split(/\s+/)[0]}!`;
@@ -1315,13 +1391,14 @@ function renderHome() {
       <span class="meta" style="font-size:15px;color:var(--soft)">${o.method === 'delivery' ? 'توصيل' : 'استلام'} · ${esc(dayName(o.day))}${o.time ? ' ' + esc(o.time) : ''} · ${N(o.ref)}</span>
       ${progress(o)}
       ${o.confirmed && !trayOpen(o) && !(o.bank_sent && !o.paid) ? '' : `<span class="tags">${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}${trayOpen(o) ? '<span class="tag tg-unc">سعر الصواني ناقص</span>' : ''}${o.bank_sent && !o.paid ? '<span class="tag tg-unc">أُرسلت معلومات البنك</span>' : ''}</span>`}</button>
-      <div class="next">${btn}${o.method === 'delivery' && ['ready', 'picked_up'].includes(o.status) ? (DRV() && tplOf('driver') ? `<a class="btn olive" href="${esc(waMsg(DRV(), driverText(o)))}"${waTarget()}>أرسل للمندوب</a>` : '') + '<button type="button" class="btn ghost" data-hdrv="' + o.id + '">نسخ معلومات التوصيل للمندوب</button>' : ''}</div></div>`;
+      <div class="next">${btn}${o.confirmed && o.status === 'new' && loyOf(o) ? `<button type="button" class="loyl" data-hloy="${o.id}">${fans(loyStep(loyOf(o).n), 14)}<span>بطاقة ڤوفا: ${N(loyStep(loyOf(o).n))} من ${N(LOY.every)}${loyAvail(loyOf(o)) > 0 && !o.coupon ? ' · عنده هدية' : ''}</span><span class="e">تعديل</span></button>` : ''}${o.method === 'delivery' && ['ready', 'picked_up'].includes(o.status) ? (DRV() && tplOf('driver') ? `<a class="btn olive" href="${esc(waMsg(DRV(), driverText(o)))}"${waTarget()}>أرسل للمندوب</a>` : '') + '<button type="button" class="btn ghost" data-hdrv="' + o.id + '">نسخ معلومات التوصيل للمندوب</button>' : ''}</div></div>`;
   }).join('');
 }
 $('vHome').addEventListener('click', e => {
   if (e.target.closest('[data-go]')) { oFilter = 'now'; show('vOrders'); renderOrders(); return; }
   const tb = e.target.closest('[data-htray]'); if (tb) return traySheet(orders.get(+tb.dataset.htray));
   const cb = e.target.closest('[data-hconf]'); if (cb) return setOrder(+cb.dataset.hconf, { confirmed: true }).then(renderHome);
+  const lb = e.target.closest('[data-hloy]'); if (lb) { const o = orders.get(+lb.dataset.hloy); return loySheet(o.phone, o.name); }
   const pb = e.target.closest('[data-hpaid]'); if (pb) return setOrder(+pb.dataset.hpaid, { paid: pb.dataset.v === '1', pay_checked: true }).then(renderHome);
   const nb = e.target.closest('[data-hnext]');
   if (nb) { const o = orders.get(+nb.dataset.hnext), nx = o && NEXT[o.method][o.status]; if (!nx) return;

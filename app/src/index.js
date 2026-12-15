@@ -10,6 +10,7 @@ import { sendPush, vapidPublic, b64u } from './push.js';
 import { TEMPLATES, loadTemplates } from './templates.js';
 import { monthView, checkEntry, sheetFeed, CATS, PAYS } from './accounts.js';
 import * as P from './posting.js';
+import { loyalOf, loyalMap, loyalOn, discFor, setCount, siteLoyal, cardOf as loyalCard } from './loyal.js';
 
 const DAY = 864e5;
 const SESSION_DAYS = 30;
@@ -240,7 +241,7 @@ async function moveItems(req, env, user) {
 
 async function saveSettings(req, env, user) {
   const b = await req.json().catch(() => ({}));
-  const allowed = { msg_on: v => v ? '1' : '0', driver_phone: v => { const d = String(v || '').replace(/\D/g, '').replace(/^(966|00966)/, '0').replace(/^5/, '05'); return d === '' ? '' : /^05\d{8}$/.test(d) ? d : null; }, sheet_url: v => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(String(v)) ? String(v).slice(0, 300) : null };
+  const allowed = { msg_on: v => v ? '1' : '0', driver_phone: v => { const d = String(v || '').replace(/\D/g, '').replace(/^(966|00966)/, '0').replace(/^5/, '05'); return d === '' ? '' : /^05\d{8}$/.test(d) ? d : null; }, loyal_on: v => v ? '1' : '0', inv_on: v => v ? '1' : '0', inv_low: v => { const n = int(Number(v), 5, 80); return n == null ? null : String(n); }, sheet_url: v => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(String(v)) ? String(v).slice(0, 300) : null };
   const stmts = [], changes = {};
   const cur = Object.fromEntries((await env.DB.prepare('SELECT key, value FROM settings').all()).results.map(r => [r.key, r.value]));
   for (const [k, f] of Object.entries(allowed)) if (k in b) { const v = f(b[k]); if (v == null) return fail('bad_' + k); if (v !== cur[k]) { changes[k] = [cur[k], v]; stmts.push(env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, v)); } }
@@ -280,7 +281,8 @@ async function listOrders(req, env) {
   }
   // orders per mobile number, so a customer who orders again shows as «عميل مميز» (Khalid, 14 Dec 2026)
   const cust = Object.fromEntries((await env.DB.prepare("SELECT phone, COUNT(*) n FROM orders WHERE deleted = 0 AND phone IS NOT NULL AND phone != '' GROUP BY phone HAVING n > 1").all()).results.map(r => [r.phone, r.n]));
-  return json({ orders, cust, now: Date.now() });
+  const loyal = await loyalMap(env, orders.map(o => o.phone).filter(Boolean));
+  return json({ orders, cust, loyal, now: Date.now() });
 }
 
 // order search (Khalid, 14 Dec 2026): name, mobile or order number, across every order, old ones included
@@ -323,6 +325,15 @@ async function updateOrder(req, env, user, id) {
   if (upd.status && upd.status !== 'new' && !o.confirmed && !('confirmed' in upd)) upd.confirmed = 1; // moving it forward confirms it
   if ('paid' in b && !o.pay_checked) upd.pay_checked = 1; // the paid question is answered
   if ('thanks' in b) { const v = int(Number(b.thanks), 0, 2); if (v == null) return fail('bad_request'); if (v !== o.thanks) upd.thanks = v; }
+  // the Vofa card gift on this order (20% of the items, at most 100 SAR), on or off by hand
+  if ('coupon' in b && (b.coupon ? 1 : 0) !== o.coupon) {
+    if (b.coupon) {
+      if (!o.phone || !(await loyalOn(env))) return fail('no_coupon');
+      const c = await loyalOf(env, o.phone, o.id); if (c.avail < 1) return fail('no_coupon');
+      const sub = ((await env.DB.prepare('SELECT SUM(sum) s FROM order_lines WHERE order_id = ?').bind(o.id).first()) || {}).s || 0;
+      const d = discFor(sub); upd.coupon = 1; upd.disc = d; upd.total = o.total + (o.disc || 0) - d;
+    } else { upd.coupon = 0; upd.disc = 0; upd.total = o.total + (o.disc || 0); }
+  }
   if (!Object.keys(upd).length) return json({ ok: true });
   for (const k in upd) changes[k] = [o[k], upd[k]];
   // when the order reaches its last step, note the time: the thank-you message comes 24 hours later
@@ -360,7 +371,10 @@ async function createOrder(req, env, user) {
   // a location link pasted from WhatsApp: keep the point when it has one, otherwise the link as the address
   const locRaw = str(b.loc, 300), pt = locRaw.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
   const t = trayOf(tray ? b : {}); if (t.error) return fail(t.error);
-  const total = lines.reduce((a, l) => a + l.sum, 0) + (gift ? GIFT : 0) + (method === 'delivery' ? DEL : 0);
+  let total = lines.reduce((a, l) => a + l.sum, 0) + (gift ? GIFT : 0) + (method === 'delivery' ? DEL : 0);
+  // the Vofa card gift, when the customer has one
+  let coupon = 0, disc = 0;
+  if (b.coupon && lines.length && (await loyalOn(env)) && (await loyalOf(env, phone)).avail > 0) { coupon = 1; disc = discFor(lines.reduce((a, l) => a + l.sum, 0)); total -= disc; }
   let adj = b.total_adj == null || b.total_adj === '' ? null : int(Math.round(Number(b.total_adj)), 0, 1e6);
   if (adj == null && b.total_adj != null && b.total_adj !== '') return fail('bad_amount');
   if (adj === total + (t.price || 0)) adj = null;
@@ -369,7 +383,7 @@ async function createOrder(req, env, user) {
     ref, created_at: now, updated_at: now, lang: 'ar', name, phone, method, source: 'wa', confirmed: 1, pay_checked: 1,
     address: method === 'delivery' ? (pt ? null : locRaw || null) : null, loc: method === 'delivery' && pt ? normLoc(pt[1] + ',' + pt[2]) : null,
     naddr: method === 'delivery' ? normNaddr(b.naddr) : null, day, time: str(b.time, 30) || null,
-    tray, tray_price: t.price, tray_lines: t.lines, gift, note: str(b.note, 600) || null, total, total_adj: adj, adj_note: adj != null ? str(b.adj_note, 120) || null : null
+    tray, tray_price: t.price, tray_lines: t.lines, gift, note: str(b.note, 600) || null, total, coupon, disc, total_adj: adj, adj_note: adj != null ? str(b.adj_note, 120) || null : null
   };
   const r = await env.DB.prepare(`INSERT INTO orders (${Object.keys(vals).join(', ')}) VALUES (${Object.keys(vals).map(() => '?').join(', ')}) RETURNING id`).bind(...Object.values(vals)).first();
   if (lines.length) await env.DB.batch(lines.map(l => env.DB.prepare('INSERT INTO order_lines (order_id, pos, item_id, size_id, name, qty, unit, sum) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(r.id, l.pos, l.item_id, l.size_id, l.name, l.qty, l.unit, l.sum)));
@@ -469,6 +483,11 @@ export async function saveOrder(env, p, ipHash) {
   // The same order number from the same mobile within two days is the same order sent again (edited): update it.
   const prev = await env.DB.prepare('SELECT id, status FROM orders WHERE ref = ? AND phone = ? AND deleted = 0 AND created_at > ? ORDER BY id DESC LIMIT 1').bind(ref, phone, now - 2 * DAY).first();
   let id, isNew = false;
+  // the Vofa card gift: the site asks for it when the mobile has one; checked again here
+  vals.coupon = 0; vals.disc = 0;
+  if (p.coupon && (await loyalOn(env)) && (await loyalOf(env, phone, prev ? prev.id : 0)).avail > 0) {
+    vals.coupon = 1; vals.disc = discFor(lines.reduce((a, l) => a + l.sum, 0)); vals.total = total - vals.disc;
+  }
   if (prev && prev.status === 'new') {
     id = prev.id;
     await env.DB.batch([
@@ -481,7 +500,7 @@ export async function saveOrder(env, p, ipHash) {
     id = r.id; isNew = true;
   }
   await env.DB.batch(lines.map(l => env.DB.prepare('INSERT INTO order_lines (order_id, pos, item_id, size_id, name, qty, unit, sum) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, l.pos, l.item_id, l.size_id, l.name, l.qty, l.unit, l.sum)));
-  return { ok: true, id, isNew, ref, name, total };
+  return { ok: true, id, isNew, ref, name, total: vals.total };
 }
 
 // outage alerts (Khalid, 14 Dec 2026): every 5 minutes the site is opened; after two failed checks in a row
@@ -586,6 +605,13 @@ async function api(req, env, ctx, path) {
   if (path === '/api/orders/search' && m === 'GET') return searchOrders(req, env);
   if (path === '/api/orders' && m === 'POST') return createOrder(req, env, user);
   if ((r = path.match(/^\/api\/orders\/(\d+)$/)) && m === 'PUT') return updateOrder(req, env, user, +r[1]);
+  if (path === '/api/loyal' && m === 'GET') { const ph = normPhone(new URL(req.url).searchParams.get('phone') || ''); if (!/^05\d{8}$/.test(ph)) return fail('bad_phone'); return json({ on: await loyalOn(env), ...(await loyalOf(env, ph)) }); }
+  if (path === '/api/loyal' && m === 'PUT') {
+    const b = await req.json().catch(() => ({})), ph = normPhone(str(b.phone, 30)), n = int(Number(b.n), 0, 500);
+    if (!/^05\d{8}$/.test(ph) || n == null) return fail('bad_request');
+    const r2 = await setCount(env, ph, n); await log(env, user, 'loyal', ph.slice(0, 3) + '…' + ph.slice(-3), { n: [r2.from, r2.n] });
+    return json({ ok: true, ...r2 });
+  }
 
   if (path === '/api/accounts' && m === 'GET') return json(await monthView(env, new URL(req.url).searchParams.get('month')));
   if (path === '/api/entries' && m === 'POST') return saveEntry(req, env, user, 0);
@@ -666,6 +692,8 @@ export class Site extends WorkerEntrypoint {
   async menu() { const m = siteShape(await loadMenu(this.env.DB)); try { m.reviews = await P.siteReviews(this.env); } catch (e) { m.reviews = []; } return m; }
   async media(key) { return media(this.env, key); }
   async newRef() { return nextRef(this.env); }
+  async loyal(phone) { return siteLoyal(this.env, normPhone(String(phone || ''))); }
+  async card(tok) { return loyalCard(this.env, String(tok || '')); }
   async order(payload, ip) {
     const r = await saveOrder(this.env, payload, ip ? await sha256('ip:' + ip) : null);
     if (r.ok && r.isNew) this.ctx.waitUntil(notifyTeam(this.env, { title: 'طلب جديد ' + r.ref, body: `${r.name} · ${r.total} ر.س`, url: '/#o' + r.id }));

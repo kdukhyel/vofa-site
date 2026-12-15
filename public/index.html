@@ -634,6 +634,8 @@ body.has-bar{padding-bottom:76px}
     <p class="nudge" id="nudge" hidden></p>
     <div class="feerow" id="feeRow" hidden><span data-en="Gift wrap with card">تغليف هدية مع بطاقة</span><span data-en="15 SAR">15 ر.س</span></div>
     <div class="feerow" id="delRow" hidden><span data-en="Delivery within Riyadh">التوصيل داخل الرياض</span><span data-en="40 SAR">40 ر.س</span></div>
+    <div class="feerow" id="discRow" hidden><span id="discLbl"></span><span id="discAmt"></span></div>
+    <p class="nudge" id="discNote" hidden></p>
     <div class="tot"><span data-en="Total">المجموع</span><span class="en" id="total"></span></div>
     <div class="fld">
       <label for="custName" data-en="Name">الاسم</label>
@@ -740,6 +742,15 @@ body.has-bar{padding-bottom:76px}
   // gift card message writing: switched in the team app (off since 5 Dec 2026)
   const MSG_ON = MENU && typeof MENU.msgOn === 'boolean' ? MENU.msgOn : false;
   const PHONE = '966535724622';
+  // the Vofa card (Khalid, 15 Dec 2026): a mobile with a gift gets 20% off the items (up to 100 SAR) by itself, no code
+  let loyal = null, loyAt = '';
+  const DISC = L => { if (!loyal || !loyal.avail) return 0; const s = L.reduce((a, l) => a + l.sum, 0); return Math.min(Math.round(s * loyal.pct / 100), loyal.cap); };
+  function checkLoyal() {
+    const p = normPhone(($('custPhone') || {}).value || '');
+    if (!/^05\d{8}$/.test(p)) { if (loyal) { loyal = null; loyAt = ''; drawAll(); } return; }
+    if (p === loyAt) return; loyAt = p;
+    fetch('/api/loyal?phone=' + p, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (loyAt !== p) return; const had = !!(loyal && loyal.avail); loyal = j && j.on ? j : null; if (had || (loyal && loyal.avail)) drawAll(); }).catch(() => {});
+  }
   const WA = 'https://wa.me/' + PHONE + '?text=';
   const BUILTIN = [
     {id:'basbousa', cat:'sweets', g:["img/g/basbousa-1.jpg"], ar:'البسبوسة', en:'Basbousa', img:'img/basbousa.jpg',
@@ -890,8 +901,10 @@ body.has-bar{padding-bottom:76px}
 
   function drawAll() {
     items.forEach((_, i) => drawCard(i));
-    const L = lines(), n = L.reduce((a, l) => a + l.q, 0), t = L.reduce((a, l) => a + l.sum, 0) + (n && giftOn() ? GIFT : 0) + (n && ful() === 'delivery' ? DEL : 0);
+    const L = lines(), n = L.reduce((a, l) => a + l.q, 0), dc = n ? DISC(L) : 0, t = L.reduce((a, l) => a + l.sum, 0) + (n && giftOn() ? GIFT : 0) + (n && ful() === 'delivery' ? DEL : 0) - dc;
     $('feeRow').hidden = !giftOn(); $('delRow').hidden = ful() !== 'delivery';
+    $('discRow').hidden = $('discNote').hidden = !dc;
+    if (dc) { $('discLbl').innerHTML = tr('خصم بطاقة ڤوفا ', 'Vofa card discount ') + `<bdi class="en">${loyal.pct}%</bdi>`; $('discAmt').innerHTML = `<bdi class="en">-${dc}</bdi> ` + tr('ر.س', 'SAR'); $('discNote').textContent = tr('اكتملت بطاقة ڤوفا، وانطبق خصم هديتك على هذا الطلب.', 'Your Vofa card is complete, and your gift discount is on this order.'); }
     $('rcpBox').hidden = !sendFor();
     $('again').hidden = !!n || !lastOrder();
     $('bar').hidden = !n; document.body.classList.toggle('has-bar', !!n);
@@ -996,6 +1009,7 @@ body.has-bar{padding-bottom:76px}
     L.forEach(l => out.push((l.z.kg ? `• ${nm(l.it)}: ${A ? l.q + ' كيلو × ' + l.u + ' ر.س' : l.q + ' kg × ' + l.u + ' SAR'} = ${l.sum}${S}` : `• ${l.q} × ${lineName(l.it, l.z)}: ${l.sum}${S}`) ));
     if (giftOn()) out.push((A ? 'تغليف هدية مع بطاقة: ' : 'Gift wrap with card: ') + GIFT + S);
     if (dl) out.push((A ? 'التوصيل داخل الرياض: ' : 'Delivery within Riyadh: ') + DEL + S);
+    const dc = DISC(L); if (dc) out.push((A ? `خصم بطاقة ڤوفا (${loyal.pct}%): ` : `Vofa card discount (${loyal.pct}%): `) + '−' + dc + S);
     out.push((A ? '*المجموع:* ' : '*Total:* ') + t + S, '');
     out.push(A ? '*التفاصيل*' : '*Details*');
     const n = $('custName').value.trim(); if (n) out.push((A ? 'الاسم: ' : 'Name: ') + n);
@@ -1013,7 +1027,7 @@ body.has-bar{padding-bottom:76px}
     return out.join('\n');
   }
   function buildLink() {
-    const L = lines(), dl = ful() === 'delivery', t = L.reduce((a, l) => a + l.sum, 0) + (giftOn() ? GIFT : 0) + (dl ? DEL : 0);
+    const L = lines(), dl = ful() === 'delivery', t = L.reduce((a, l) => a + l.sum, 0) + (giftOn() ? GIFT : 0) + (dl ? DEL : 0) - DISC(L);
     $('sendWa').href = WA + encodeURIComponent(compose(L, dl, t));
     saveDraft();
   }
@@ -1030,6 +1044,7 @@ body.has-bar{padding-bottom:76px}
   }));
   document.querySelectorAll('input[name=tod]').forEach(r => r.addEventListener('change', buildLink));
   ['custName', 'custPhone', 'naddr'].forEach(id => $(id).addEventListener('input', () => { $('err').textContent = ''; buildLink(); }));
+  $('custPhone').addEventListener('input', checkLoyal); $('custPhone').addEventListener('blur', checkLoyal);
   $('sendFor').addEventListener('change', () => { if ($('sendFor').checked && ful() !== 'delivery') { const d = document.querySelector('input[name=ful][value=delivery]'); d.checked = true; d.dispatchEvent(new Event('change')); } fulLabels(); drawAll(); if ($('sendFor').checked) $('rcpName').focus(); });
   $('giftOpt').addEventListener('change', () => { $('giftBox').hidden = !giftOn(); fulLabels(); drawAll(); if (giftOn() && MSG_ON) $('giftMsg').focus(); });
   ['rcpName', 'rcpPhone'].forEach(id => $(id).addEventListener('input', () => { $('err').textContent = ''; buildLink(); }));
@@ -1160,7 +1175,7 @@ body.has-bar{padding-bottom:76px}
       const body = JSON.stringify({ ref, lang, name: $('custName').value.trim(), phone: normPhone($('custPhone').value.trim()), method: dl ? 'delivery' : 'pickup', loc: dl ? pinLoc : '', naddr: dl && NADDR.test(nad()) ? nad() : '',
         day: date.value, time: tod() || '', tray: $('trayOpt').checked, gift: giftOn(), sendFor: sendFor(), rcpName: $('rcpName').value.trim(), rcpPhone: $('rcpPhone').value.trim(),
         giftMsg: giftOn() && MSG_ON ? $('giftMsg').value.trim() : '', note: $('note').value.trim(),
-        total: L.reduce((a, l) => a + l.sum, 0) + (giftOn() ? GIFT : 0) + (dl ? DEL : 0), lines: L.map(l => ({ item: l.it.id, size: l.z.id, qty: l.q })) });
+        total: L.reduce((a, l) => a + l.sum, 0) + (giftOn() ? GIFT : 0) + (dl ? DEL : 0) - DISC(L), coupon: DISC(L) > 0, lines: L.map(l => ({ item: l.it.id, size: l.z.id, qty: l.q })) });
       if (navigator.sendBeacon && navigator.sendBeacon('/api/order', new Blob([body], { type: 'text/plain;charset=UTF-8' }))) return;
       fetch('/api/order', { method: 'POST', body, headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(() => {});
     } catch (e) {}
@@ -1168,7 +1183,7 @@ body.has-bar{padding-bottom:76px}
   $('sendWa').addEventListener('click', e => { const p = problem(); if (!p) { saveCust(); keepOrder(); try { localStorage.setItem('vofa-last', JSON.stringify({ cart })); } catch (e) {} setTimeout(() => showDone(true), 300); return; } if (p) { e.preventDefault(); $('err').textContent = p; const f = !$('custName').value.trim() ? $('custName') : !/^05\d{8}$/.test(normPhone($('custPhone').value)) ? $('custPhone') : (ful() === 'delivery' && ((nad() && !NADDR.test(nad())) || (!pinLoc && !nad()))) ? (nad() ? $('naddr') : $('pinBtn')) : !date.value ? date : !tod() ? document.querySelector('input[name=tod]') : (sendFor() && $('rcpPhone').value.trim()) ? $('rcpPhone') : null; if (f) { f.focus(); f.scrollIntoView({ behavior: SB(), block: 'center' }); } } });
 
   let lastFocus = null;
-  function openSheet() { getRef(); fixDate(); lastFocus = document.activeElement; showDone(false); $('sheet').hidden = false; $('closeSheet').focus(); }
+  function openSheet() { getRef(); fixDate(); checkLoyal(); lastFocus = document.activeElement; showDone(false); $('sheet').hidden = false; $('closeSheet').focus(); }
   function closeSheet() { if ($('sheet').hidden) return; $('sheet').hidden = true; if (lastFocus) lastFocus.focus(); }
   $('openSheet').addEventListener('click', openSheet);
   $('closeSheet').addEventListener('click', closeSheet);

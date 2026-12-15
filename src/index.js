@@ -37,6 +37,38 @@ function secure(res, path) {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
 
+const AR_LEFT = ['', 'باقي طلب واحد وتوصلك هديتك', 'باقي طلبين وتوصلك هديتك', 'باقي 3 طلبات وتوصلك هديتك', 'باقي 4 طلبات وتوصلك هديتك'];
+const esc = v => String(v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+async function cardPage(env, url, c) {
+  const en = url.searchParams.get('lang') === 'en';
+  const every = c.every || 5, k = c.n > 0 && c.n % every === 0 ? every : c.n % every, gift = c.avail > 0;
+  const base = (env.CANON ? 'https://' + env.CANON : url.origin) + '/';
+  const N = v => `<span class="num">${v}</span>`;
+  const fan = on => `<svg viewBox="0 0 182.26 204.89"${on ? ' class="on"' : ''}><use href="#m"/></svg>`;
+  const title = gift && k === every ? (en ? 'Your Vofa card is complete' : 'اكتملت بطاقتك') : (en ? 'Vofa card' : 'بطاقة ڤوفا');
+  const left = every - k, leftTxt = en ? (left === 1 ? 'One more order and your gift is yours' : `${left} more orders and your gift is yours`) : AR_LEFT[left];
+  const body = `<div class="card"><svg class="logo" viewBox="0 0 271.12 259.14" role="img" aria-label="${en ? 'Vofa Sweets' : 'حلويات ڤوفا'}"><use href="#vlogo"/></svg>
+    <h1>${title}</h1>${c.name ? `<div class="nm">${esc(c.name)}</div>` : '<div class="nm"></div>'}
+    <div class="fans" role="img" aria-label="${en ? `${k} of ${every}` : `${k} من ${every}`}">${Array.from({ length: every }, (_, i) => fan(i < k)).join('')}</div>
+    ${k < every ? `<div class="cnt">${en ? `${N(k)} of ${N(every)} orders` : `${N(k)} من ${N(every)} طلبات`}</div><div class="left">${leftTxt}</div>` : ''}
+    ${gift ? `<div class="gift">${en ? `Your gift: ${N(c.pct + '%')} off` : `هديتك: خصم <span class="num" dir="ltr">${c.pct}%</span>`}</div>` : ''}</div>
+    <p class="rule">${en ? `Every ${N(every)} orders, you get ${N(c.pct + '%')} off the next one, up to ${N(c.cap)} SAR.` : `كل ${N(every)} طلبات، يجيك خصم <span class="num" dir="ltr">${c.pct}%</span> على طلبك اللي بعدها، حتى ${N(c.cap)} ر.س.`}</p>
+    <p class="hint">${en ? 'The discount applies by itself when you order on the site with your mobile number.' : 'الخصم ينطبق تلقائي لما تطلب من الموقع برقم جوالك.'}</p>
+    <a class="btn" href="/${en ? '?lang=en' : ''}#menu">${en ? 'Browse the menu' : 'تصفّح القائمة'}</a>`;
+  const img = base + 'img/card/' + (en ? 'en' : 'ar') + '-' + (gift ? 'gift' : k) + '.jpg';
+  const ogTitle = (gift ? (en ? 'Your Vofa card is complete' : 'اكتملت بطاقة ڤوفا') : (en ? `Vofa card · ${k} of ${every}` : `بطاقة ڤوفا · ${k} من ${every}`)) + (c.name ? ' · ' + c.name : '');
+  const m = { 'og:title': ogTitle, 'og:image': img, 'og:url': base + url.pathname.slice(1) + (en ? '?lang=en' : ''), 'og:description': en ? 'Vofa Sweets · حلويات ڤوفا' : 'حلويات ڤوفا · Vofa Sweets' };
+  const res = await env.ASSETS.fetch(new Request(url.origin + '/card.html'));
+  const out = new HTMLRewriter()
+    .on('main#card', { element(el) { el.setInnerContent(body, { html: true }); } })
+    .on('meta[property]', { element(el) { const kk = el.getAttribute('property'); if (m[kk] !== undefined) el.setAttribute('content', m[kk]); } })
+    .on('title', { element(el) { el.setInnerContent(ogTitle); } })
+    .on('html', { element(el) { if (en) { el.setAttribute('lang', 'en'); el.setAttribute('dir', 'ltr'); } } })
+    .transform(res);
+  const r = new Response(out.body, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+  return r;
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -66,6 +98,24 @@ export default {
       let body; try { body = JSON.parse(text); } catch (e) { return new Response(null, { status: 400 }); }
       try { const r = await env.APP.order(body, req.headers.get('CF-Connecting-IP') || ''); return new Response(null, { status: r && r.ok ? 204 : 400 }); }
       catch (e) { return new Response(null, { status: 502 }); }
+    }
+
+    // the Vofa card (Khalid, 15 Dec 2026): does this mobile have a gift? (yes or no and the terms; nothing else)
+    if (url.pathname === '/api/loyal') {
+      const origin = req.headers.get('Origin');
+      if (origin && origin !== url.origin) return new Response(null, { status: 403 });
+      if (!env.APP) return new Response(null, { status: 503 });
+      try { return new Response(JSON.stringify(await env.APP.loyal(url.searchParams.get('phone') || '')), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }); }
+      catch (e) { return new Response(null, { status: 502 }); }
+    }
+
+    // a customer's card page, opened from the order-confirmation message: vofasweets.com/c/<card>-<count>
+    const cm = url.pathname.match(/^\/c\/([a-z0-9]{6,12})(?:-\d{1,4})?\/?$/);
+    if (cm) {
+      let c = null;
+      try { c = env.APP ? await env.APP.card(cm[1]) : null; } catch (e) { c = null; }
+      if (!c) return Response.redirect(url.origin + '/', 302);
+      return secure(await cardPage(env, url, c), '/c');
     }
 
     if (url.pathname.startsWith('/m/')) {
