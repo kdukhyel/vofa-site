@@ -3,6 +3,7 @@
 // item size (materials per unit sold), stock taken out when an order reaches «قيد التحضير» (orders.stock_out),
 // given back if that order is deleted, and one push when a material falls under the low level (inv_low, % of full).
 export const UNITS = ['كيلو', 'غرام', 'لتر', 'علبة', 'حبة', 'كيس', 'صينية'];
+import { CATS } from './accounts.js';
 const r3 = x => Math.round(x * 1000) / 1000;
 const setting = async (env, k) => ((await env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first()) || {}).value;
 export const invOn = async env => (await setting(env, 'inv_on')) === '1';
@@ -53,7 +54,9 @@ export async function saveRecipe(env, user, b, log) {
   if (!item || !size || !(await env.DB.prepare('SELECT 1 FROM sizes WHERE item_id = ? AND id = ?').bind(item, size).first())) return { error: 'not_found' };
   const ids = new Set((await env.DB.prepare('SELECT id FROM materials WHERE deleted = 0').all()).results.map(r => r.id));
   const lines = (Array.isArray(b.lines) ? b.lines.slice(0, 30) : []).map(l => ({ m: +l.m, q: num(l.q, 1e4) })).filter(l => ids.has(l.m) && l.q > 0);
-  await env.DB.batch([env.DB.prepare('DELETE FROM recipes WHERE item_id = ? AND size_id = ?').bind(item, size),
+  // A product sold by the kilo has one recipe, the kilo's (Khalid, 15 Dec 2026); its half kilo is worked out from it.
+  const kg = await env.DB.prepare('SELECT 1 FROM sizes WHERE item_id = ? AND id = ? AND kg IS NOT NULL').bind(item, size).first();
+  await env.DB.batch([env.DB.prepare(kg ? "DELETE FROM recipes WHERE item_id = ? AND (size_id = ? OR size_id = 'h')" : 'DELETE FROM recipes WHERE item_id = ? AND size_id = ?').bind(item, size),
     ...lines.map(l => env.DB.prepare('INSERT INTO recipes (item_id, size_id, material_id, qty) VALUES (?, ?, ?, ?)').bind(item, size, l.m, l.q))]);
   await log(env, user, 'recipe', item + ':' + size, { lines });
   return { ok: true };
@@ -61,7 +64,10 @@ export async function saveRecipe(env, user, b, log) {
 
 // An order's materials (its lines × the recipes); sign -1 takes them out, +1 gives them back.
 async function moveStock(env, o, sign, user) {
-  const need = (await env.DB.prepare('SELECT r.material_id m, SUM(r.qty * l.qty) q FROM order_lines l JOIN recipes r ON r.item_id = l.item_id AND r.size_id = l.size_id WHERE l.order_id = ? GROUP BY r.material_id').bind(o.id).all()).results;
+  // a half kilo with no recipe of its own takes half of the kilo's recipe
+  const need = (await env.DB.prepare(`SELECT r.material_id m, SUM(r.qty * l.qty * CASE WHEN r.size_id = l.size_id THEN 1 ELSE 0.5 END) q FROM order_lines l JOIN recipes r ON r.item_id = l.item_id
+    AND (r.size_id = l.size_id OR (l.size_id = 'h' AND r.size_id = 'k' AND NOT EXISTS (SELECT 1 FROM recipes x WHERE x.item_id = l.item_id AND x.size_id = 'h')))
+    WHERE l.order_id = ? GROUP BY r.material_id`).bind(o.id).all()).results;
   const now = Date.now(), stmts = need.filter(n => n.q).flatMap(n => [
     env.DB.prepare('UPDATE materials SET qty = ROUND(qty + ?, 3), updated_at = ? WHERE id = ?').bind(sign * n.q, now, n.m),
     env.DB.prepare('INSERT INTO stock_log (ts, material_id, delta, reason, order_id, user_id) VALUES (?, ?, ?, ?, ?, ?)').bind(now, n.m, r3(sign * n.q), sign < 0 ? 'order' : 'back', o.id, user ? user.id : null)]);
@@ -94,22 +100,28 @@ async function lowAlerts(env, ids, notify) {
 
 // Voice fill for «إضافة مادة» and «الوصفة» (Khalid, 15 Dec 2026): the phone records, Workers AI Whisper writes it down
 // (Saudi Arabic), and the text model turns it into the sheet's fields. Nothing is saved here: the team checks and presses «حفظ».
-// b: { audio (base64 16 kHz WAV) | text, kind: 'material' | 'recipe', item, size (names, for the recipe's wording) }
+// Also «إضافة مصروف» / «إضافة دخل» (Khalid, 15 Dec 2026): kind 'entry', type 'out' | 'in'.
+// b: { audio (base64 16 kHz WAV) | text, kind: 'material' | 'recipe' | 'entry', item, size (names, for the recipe's wording), type (entry) }
 export async function aiInv(env, b) {
   const typed = b && typeof b.text === 'string' ? String(b.text).slice(0, 1500).trim() : '';
-  if (!b || !['material', 'recipe'].includes(b.kind) || (!typed && (typeof b.audio !== 'string' || b.audio.length < 1000 || b.audio.length > 8e6))) return { error: 'bad_request' };
+  if (b && b.kind === 'entry' && !CATS[b.type]) return { error: 'bad_request' };
+  if (!b || !['material', 'recipe', 'entry'].includes(b.kind) || (!typed && (typeof b.audio !== 'string' || b.audio.length < 1000 || b.audio.length > 8e6))) return { error: 'bad_request' };
   if (!env.AI) return { error: 'ai_failed' };
   const mats = (await env.DB.prepare('SELECT id, name, unit, cost FROM materials WHERE deleted = 0 ORDER BY name').all()).results;
   const names = mats.map(m => m.name).join('، ');
   let text = typed;
   if (!text) try {
     const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: b.audio, language: 'ar', task: 'transcribe',
-      initial_prompt: 'مواد مخزون مخبز حلويات باللهجة السعودية: ' + (names ? names + '، ' : '') + 'بيكان، تمر عجوة، تين مجفف، سمن، سكر، طحين، فستق، جوز، علب، كيلو، غرام، نص كيلو، ربع كيلو، لتر، حبة، كيس، صينية، الكيلو بخمسين ريال، المخزون المليان عشرة كيلو.' });
+      initial_prompt: b.kind === 'entry' ? 'مصروفات ودخل مخبز حلويات باللهجة السعودية: اشتريت بيكان بمية وخمسين ريال، علب وتغليف، توصيل، إعلان انستقرام، أدوات، اشتراك، تعبئة صواني، طلب خارج الموقع، اليوم، أمس، أول أمس، يوم الخميس، طلب رقم مية وخمسة.' : 'مواد مخزون مخبز حلويات باللهجة السعودية: ' + (names ? names + '، ' : '') + 'بيكان، تمر عجوة، تين مجفف، سمن، سكر، طحين، فستق، جوز، علب، كيلو، غرام، نص كيلو، ربع كيلو، لتر، حبة، كيس، صينية، الكيلو بخمسين ريال، المخزون المليان عشرة كيلو.' });
     text = String((r && r.text) || '').trim();
   } catch (e) { console.log('whisper inv', e && e.message); return { error: e && /limit|quota|429|neuron/i.test(e.message) ? 'ai_limit' : 'ai_failed' }; }
   if (!text) return { error: 'ai_empty' };
   const rules = 'Write numbers as 0-9 (decimals with a dot). نص = 0.5, ربع = 0.25, ثلث = 0.333, كيلو ونص = 1.5. Fill only what was clearly said; leave anything not said empty (null). Never invent a value.';
-  const prompt = b.kind === 'material'
+  const today = new Date(Date.now() + 3 * 36e5), ymd = d => d.toISOString().slice(0, 10);
+  const C = CATS[b.type] || {};
+  const prompt = b.kind === 'entry'
+    ? `A team member of a Saudi home bakery described one ${b.type === 'out' ? 'expense (money paid out)' : 'income (money received, not from a website order)'} out loud (Saudi Arabic). Transcript:\n«${text}»\n\nToday is ${ymd(today)} (${today.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })}), Riyadh.\nTypes (key: name): ${Object.entries(C).map(([k, l]) => k + ': ' + l).join(' | ')}\n${rules}\nFields: amount = the total in SAR; cat = the key of the type that fits best (other if none fits); note = a short Arabic description of what it was (2 to 6 words, e.g. مكسرات بيكان, علب كرتون للتمر); day = the date it happened as YYYY-MM-DD (اليوم = today, أمس = yesterday, أول أمس = 2 days ago, a weekday name = the most recent such day before today; never a future date; null if not said)${b.type === 'in' ? '; ref = the order number if one was said, digits only' : ''}.\nAnswer with JSON only:\n{"amount":null,"cat":"","note":"","day":null${b.type === 'in' ? ',"ref":null' : ''}}`
+    : b.kind === 'material'
     ? `A team member of a Saudi home bakery described one stock material out loud (Saudi Arabic). Transcript:\n«${text}»\n\nUnits (use one exactly as written): ${UNITS.join(' | ')}\n${rules}\nFields: name = the material's short name in Arabic (e.g. بيكان, تمر عجوة, علب كرتون); unit = the unit it is counted in; qty = the amount there is now; full = the amount when the stock is full; cost = the price in SAR of ONE unit (if a total price for several units was said, divide it); add = an amount just bought (اشتريت/جبت), only if said.\nAnswer with JSON only:\n{"name":"","unit":"","qty":null,"full":null,"cost":null,"add":null}`
     : `A team member of a Saudi home bakery said out loud the materials used for one unit (${String(b.size || 'one').slice(0, 40)}) of the product «${String(b.item || '').slice(0, 80)}» (Saudi Arabic). Transcript:\n«${text}»\n\nThe stock materials (id: name, unit):\n${mats.map(m => `${m.id}: ${m.name} (${m.unit})`).join('\n')}\n${rules}\nGive each amount in that material's own unit: convert when another unit was said (غرام → كيلو: divide by 1000; كيلو → غرام: multiply by 1000; مل → لتر: divide by 1000). Use only the ids above; skip a material that is not in the list.\nAnswer with JSON only:\n{"lines":[{"m":0,"q":0}],"missing":["names said that are not in the list"]}`;
   let j = null;
@@ -122,6 +134,11 @@ export async function aiInv(env, b) {
     } catch (e) { console.log('ai inv', model, e && e.message); if (/limit|quota|429|neuron/i.test(e && e.message)) return { error: 'ai_limit' }; }
   }
   if (!j) return { text, fill: null };
+  if (b.kind === 'entry') {
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(j.day || '') && j.day <= ymd(today) && j.day >= '2024-01-01' ? j.day : null;
+    const ref = String(j.ref == null ? '' : j.ref).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d]/g, '').slice(0, 8);
+    return { text, fill: { amount: num(j.amount, 1e7) || null, cat: C[j.cat] ? j.cat : '', note: String(j.note || '').trim().slice(0, 120), day, ref: b.type === 'in' && ref ? ref : '' } };
+  }
   if (b.kind === 'material') {
     const name = String(j.name || '').trim().slice(0, 60);
     const nn = v => v == null || v === '' ? null : num(v, 1e6); // not said stays empty, not 0
@@ -132,4 +149,25 @@ export async function aiInv(env, b) {
     .filter(l => ids.has(l.m) && l.q > 0 && !seen.has(l.m) && seen.add(l.m)).slice(0, 60);
   const missing = (Array.isArray(j.missing) ? j.missing : []).map(x => String(x || '').trim().slice(0, 40)).filter(Boolean).slice(0, 10);
   return { text, fill: { lines, missing } };
+}
+
+// «مشاركة الوصفة» in English or French (Khalid, 15 Dec 2026): the material names are typed in Arabic, so the text model
+// gives each a name in that language. Nothing is saved; the share sheet shows the text so the team can fix it before sending.
+// b: { names: [Arabic names], lang: 'en' | 'fr' }
+const LANGS = { en: { name: 'English', eg: 'تمر عجوة = Ajwa dates, بيكان = pecans, سمن = ghee, علب كرتون = cardboard boxes' }, fr: { name: 'French', eg: 'تمر عجوة = dattes Ajwa, بيكان = noix de pécan, سمن = beurre clarifié, علب كرتون = boîtes en carton' } };
+export async function aiTr(env, b) {
+  const L = b && LANGS[b.lang];
+  const names = (b && Array.isArray(b.names) ? b.names : []).map(x => String(x || '').trim().slice(0, 100)).filter(Boolean).slice(0, 80);
+  if (!L || !names.length) return { error: 'bad_request' };
+  if (!env.AI) return { error: 'ai_failed' };
+  const prompt = `Translate these product, ingredient and packaging names from a Saudi home bakery (Arabic) into short, natural ${L.name} names as a baker would write them in a recipe (e.g. ${L.eg}). Keep the same order and give exactly one name for each line.\n${names.map((n, i) => i + ': ' + n).join('\n')}\nAnswer with JSON only: {"t":["..."]}`;
+  for (const model of ['@cf/qwen/qwen3.8-27b', '@cf/meta/llama-4-scout-17b-16e-instruct']) {
+    try {
+      const r = await env.AI.run(model, { messages: [{ role: 'user', content: prompt }], max_tokens: 900, temperature: 0.1, ...(/qwen3/.test(model) ? { chat_template_kwargs: { enable_thinking: false } } : {}) });
+      const out = r && (r.response !== undefined ? r.response : r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content);
+      const j = typeof out === 'object' && out ? out : (() => { const t = String(out || ''), a = t.indexOf('{'), z = t.lastIndexOf('}'); try { return a >= 0 && z > a ? JSON.parse(t.slice(a, z + 1)) : null; } catch (e) { return null; } })();
+      if (j && Array.isArray(j.t)) return { map: Object.fromEntries(names.map((n, i) => [n, String(j.t[i] || '').trim().slice(0, 100) || n])) };
+    } catch (e) { console.log('ai tr', model, e && e.message); if (/limit|quota|429|neuron/i.test(e && e.message)) return { error: 'ai_limit' }; }
+  }
+  return { error: 'ai_failed' };
 }
