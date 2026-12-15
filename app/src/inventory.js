@@ -112,7 +112,7 @@ async function lowAlerts(env, ids, notify) {
 // b: { audio (base64 16 kHz WAV) | text, kind: 'material' | 'recipe', item, size (names, for the recipe's wording) }
 export async function aiInv(env, b) {
   const typed = b && typeof b.text === 'string' ? String(b.text).slice(0, 1500).trim() : '';
-  if (!b || !['material', 'recipe'].includes(b.kind) || (!typed && (typeof b.audio !== 'string' || b.audio.length < 1000 || b.audio.length > 8e6))) return { error: 'bad_request' };
+  if (!b || !['material', 'recipe', 'entry'].includes(b.kind) || (!typed && (typeof b.audio !== 'string' || b.audio.length < 1000 || b.audio.length > 8e6))) return { error: 'bad_request' };
   if (!env.AI) return { error: 'ai_failed' };
   const mats = (await env.DB.prepare('SELECT id, name, unit, cost FROM materials WHERE deleted = 0 ORDER BY name').all()).results;
   const names = mats.map(m => m.name).join('، ');
@@ -124,6 +124,24 @@ export async function aiInv(env, b) {
   } catch (e) { console.log('whisper inv', e && e.message); return { error: e && /limit|quota|429|neuron/i.test(e.message) ? 'ai_limit' : 'ai_failed' }; }
   if (!text) return { error: 'ai_empty' };
   const rules = 'Write numbers as 0-9 (decimals with a dot). نص = 0.5, ربع = 0.25, ثلث = 0.333, كيلو ونص = 1.5. Fill only what was clearly said; leave anything not said empty (null). Never invent a value.';
+  // «إضافة مصروف» / «إضافة دخل» by voice (Khalid, 15 Dec 2026)
+  const cats = b.kind === 'entry' && b.cats && typeof b.cats === 'object' ? Object.entries(b.cats).slice(0, 12).map(([k, l]) => [String(k).slice(0, 20), String(l).slice(0, 40)]) : [];
+  if (b.kind === 'entry') {
+    const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+    const pr = `A team member of a Saudi home bakery said out loud one ${b.entry === 'in' ? 'income' : 'expense'} entry (Saudi Arabic). Transcript:\n«${text}»\n\nToday is ${today} (Riyadh).\nTypes (key: label): ${cats.map(([k, l]) => k + ': ' + l).join(' | ')}\n${rules}\nFields: amount = the money in SAR (number); cat = the key of the type that fits best, or null; note = a short description in Arabic of what it was (e.g. مكسرات بيكان), or null; day = the date as YYYY-MM-DD if a day was said (اليوم = today, أمس = yesterday), else null; ref = an order number like V-105 if said, else null.\nAnswer with JSON only: {"amount":…,"cat":…,"note":…,"day":…,"ref":…}`;
+    let j = null;
+    for (const model of ['@cf/qwen/qwen3.8-27b', '@cf/meta/llama-4-scout-17b-16e-instruct']) {
+      try {
+        const r = await env.AI.run(model, { messages: [{ role: 'user', content: pr }], max_tokens: 300, temperature: 0.1, ...(/qwen3/.test(model) ? { chat_template_kwargs: { enable_thinking: false } } : {}) });
+        const out = r && (r.response !== undefined ? r.response : r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content);
+        j = typeof out === 'object' && out ? out : (() => { const t = String(out || ''), a = t.indexOf('{'), z = t.lastIndexOf('}'); try { return a >= 0 && z > a ? JSON.parse(t.slice(a, z + 1)) : null; } catch (e) { return null; } })();
+        if (j) break;
+      } catch (e) { console.log('ai entry', model, e && e.message); if (/limit|quota|429|neuron/i.test(e && e.message)) return { error: 'ai_limit' }; }
+    }
+    if (!j) return { text, fill: null };
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(String(j.day || '')) && String(j.day) <= today ? String(j.day) : null;
+    return { text, fill: { amount: j.amount == null || j.amount === '' ? null : num(j.amount, 1e7), cat: cats.some(([k]) => k === j.cat) ? j.cat : null, note: j.note ? String(j.note).trim().slice(0, 120) : '', day, ref: /^V-?\d{3,6}$/i.test(String(j.ref || '')) ? String(j.ref).toUpperCase().replace(/^V-?/, 'V-') : '' } };
+  }
   const prompt = b.kind === 'material'
     ? `A team member of a Saudi home bakery described one stock material out loud (Saudi Arabic). Transcript:\n«${text}»\n\nUnits (use one exactly as written): ${UNITS.join(' | ')}\n${rules}\nFields: name = the material's short name in Arabic (e.g. بيكان, تمر عجوة, علب كرتون); unit = the unit it is counted in; qty = the amount there is now; full = the amount when the stock is full; cost = the price in SAR of ONE unit (if a total price for several units was said, divide it); add = an amount just bought (اشتريت/جبت), only if said.\nAnswer with JSON only:\n{"name":"","unit":"","qty":null,"full":null,"cost":null,"add":null}`
     : `A team member of a Saudi home bakery said out loud the materials used for one unit (${String(b.size || 'one').slice(0, 40)}) of the product «${String(b.item || '').slice(0, 80)}» (Saudi Arabic). Transcript:\n«${text}»\n\nThe stock materials (id: name, unit):\n${mats.map(m => `${m.id}: ${m.name} (${m.unit})`).join('\n')}\n${rules}\nGive each amount in that material's own unit: convert when another unit was said (غرام → كيلو: divide by 1000; كيلو → غرام: multiply by 1000; مل → لتر: divide by 1000). Use only the ids above; skip a material that is not in the list.\nAnswer with JSON only:\n{"lines":[{"m":0,"q":0}],"missing":["names said that are not in the list"]}`;
