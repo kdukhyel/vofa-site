@@ -136,7 +136,8 @@ export async function saveSchedule(req, env, user, log, id) {
   if (!old || old.status === 'published') return fail('not_found', 404);
   const cols = Object.keys(f); if (!cols.length) return json({ id });
   // a new time or new files put a failed or due item back in the queue
-  const reset = f.publish_at !== undefined || f.out_keys !== undefined ? ", status = 'scheduled', error = NULL, notified = 0" : '';
+  // a post held for Khalid's yes (status 'wait') stays held after an edit
+  const reset = f.publish_at !== undefined || f.out_keys !== undefined ? ", status = CASE WHEN status = 'wait' THEN 'wait' ELSE 'scheduled' END, error = NULL, notified = 0" : '';
   await env.DB.prepare(`UPDATE schedule SET ${cols.map(c => c + ' = ?').join(', ')}, updated_at = ?${reset} WHERE id = ?`).bind(...cols.map(c => f[c]), now, id).run();
   // files replaced by the edit are deleted
   const nu = { ...old, ...f }, keep = new Set(keysOf(nu));

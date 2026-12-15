@@ -31,7 +31,14 @@ const STORIES = {
 const TRAYS = { H: 1920, crop: { x: 0, y: 240, w: 1080, h: 1440 }, ax: 70, ay: 250, aw: 940, ah: 1340, rt: 470, rb: 30, hole: '#2a1b15',
   bg: c => { c.fillStyle = isB() ? '#33211A' : '#FFF5E1'; c.fillRect(0, 0, W, 1920); },
   top: c => { c.save(); archPath(c, 0); c.lineWidth = 2; c.strokeStyle = isB() ? '#FFE1A6' : '#6B6B3A'; c.stroke(); c.restore(); fanAt(c, 540, 130, 50, isB() ? '#FFE1A6' : '#6B6B3A'); logoAt(c, isB() ? 'cream' : 'brown', 150, 1728); } };
-const TPLS = { reel: [['basic', 'الأساسي'], ['trays', 'الصواني']], story: [['basic', 'الأساسي'], ['menu', 'القائمة'], ['occasions', 'المناسبات']] };
+// Feed posts (Khalid, 15 Dec 2026): his two templates, brown and cream, carry the checkerboard; the photo shows through the opening
+const PCROP = { x: 34, y: 0, w: 1012, h: 1350 };
+const POSTN = {
+  b: { H: 1350, ax: 136, ay: 143, aw: 809, ah: 915, img: 'b', crop: PCROP },
+  c: { H: 1350, ax: 114, ay: 121, aw: 852, ah: 959, rt: 10, rb: 10, img: 'c', crop: PCROP }
+};
+const TIMG = {};
+const TPLS = { post: [['arch', 'الأساسي'], ['old', 'السابق']], reel: [['basic', 'الأساسي'], ['trays', 'الصواني']], story: [['basic', 'الأساسي'], ['menu', 'القائمة'], ['occasions', 'المناسبات']] };
 const MENUN = { dates: 'تمر العجوة المحشي بالبيكان', basbousa: 'البسبوسة', galash: 'ميني جلاش بالجوز والكاسترد', baklava: 'بقلاوة بالفستق والبرتقال', layali: 'ليالي لبنان', cheesecake: 'تشيز كيك التمر' };
 let revProd = '';
 const REVIEW = { H: 1920, crop: SC, ax: 150, ay: 480, aw: 780, ah: 860, rt: 24, rb: 24, hole: '#FFF5E1', minZ: 0.2,
@@ -158,7 +165,7 @@ details.grp[open]>summary::after{transform:rotate(135deg)}
 // ---------- state ----------
 let data = { posts: [], schedule: [], lastTone: null, expected: null, ig: false, best: [], bestFrom: 0 };
 let body = null, built = false;
-let mode = 'post', M = MODES.post, sVid = false, sticker = false, showOrig = false, stpl = 'basic', rtpl = 'basic';
+let mode = 'post', M = MODES.post, sVid = false, sticker = false, showOrig = false, stpl = 'basic', rtpl = 'basic', ptpl = 'arch';
 let st = { z: 1, r: 0, x: 0, y: 0 }, adj = { b: 0, w: 0 }, showGrid = false, recording = false;
 let curFile = null, origKey = null, userFramed = false, slides = [], cur = 0, pending = null, restoring = false;
 let special = false, batch = false;
@@ -268,7 +275,7 @@ function renderQueue() {
       <button type="button" class="t" data-open="${s.id}"><span>${esc(fmtAt(s.publish_at))}</span>
         <small>${KN[s.kind] || ''}${s.tone ? ' · ' + TS[s.tone] : ['post', 'carousel', 'reel'].includes(s.kind) ? ' · مميز' : ''}</small>
         ${s.caption ? `<span class="c">${esc(String(s.caption).split('\n')[0])}</span>` : ''}
-        <span class="tags">${s.status === 'due' || (s.status === 'scheduled' && s.publish_at <= Date.now()) ? '<span class="ptg gold">حان وقته</span>' : ''}${s.status === 'failed' ? '<span class="ptg gold">ما انشر</span>' : ''}${s.status === 'windsor' || s.status === 'posted' ? '<span class="ptg gold">ينشر الحين</span>' : ''}${clash.has(s.id) ? '<span class="ptg line">نفس لون اللي قبله</span>' : ''}</span></button>
+        <span class="tags">${s.status === 'due' || (s.status === 'scheduled' && s.publish_at <= Date.now()) ? '<span class="ptg gold">حان وقته</span>' : ''}${s.status === 'failed' ? '<span class="ptg gold">ما انشر</span>' : ''}${s.status === 'wait' ? '<span class="ptg gold">بانتظار موافقتك</span>' : ''}${s.status === 'windsor' || s.status === 'posted' ? '<span class="ptg gold">ينشر الحين</span>' : ''}${clash.has(s.id) ? '<span class="ptg line">نفس لون اللي قبله</span>' : ''}</span></button>
       <span class="b"><button type="button" class="btn small" data-pub="${s.id}">أنشر الآن</button><button type="button" class="btn olive small" data-edit="${s.id}">تعديل</button><button type="button" class="btn ghost small" data-del="${s.id}">حذف</button></span></div>`).join('')
     : '<p class="hint" style="padding:6px 0">ما فيه منشورات مجدولة. ڤوفا ينزّل منشور كل يومين إلى ثلاثة.</p>') +
     (!data.ig ? '<p class="hint" style="margin-top:8px">النشر التلقائي يحتاج ربط إنستغرام بالتطبيق. لين ذاك يوصلك تنبيه وقت المنشور، وتنشره من هنا بضغطة.</p>' : data.igName === null ? '<p class="hint" style="margin-top:8px">مفتاح إنستغرام موجود بس ما قدرت أوصل للحساب. تأكد من المفتاح.</p>' : `<p class="hint" style="margin-top:8px">مربوط بإنستغرام${data.igName ? ' <span class="ltr">@' + esc(data.igName) + '</span>' : ''}: المجدول ينزل في وقته تلقائيًا.</p>`);
@@ -439,10 +446,11 @@ function rr(c, x, y, w, h, rt, rb) { c.beginPath(); c.moveTo(x, y + h - rb); c.l
 function layers() {
   const H = M.H, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
   bgL = mk(); let c = bgL.getContext('2d');
-  if (M.bg) M.bg(c); else { c.fillStyle = tone === 'b' ? '#33211A' : '#FFF5E1'; c.fillRect(0, 0, W, H); }
+  if (M.img) { c.fillStyle = M.img === 'b' ? '#33211A' : '#FFF5E1'; c.fillRect(0, 0, W, H); } else if (M.bg) M.bg(c); else { c.fillStyle = tone === 'b' ? '#33211A' : '#FFF5E1'; c.fillRect(0, 0, W, H); }
   c.save(); archPath(c, 0); c.fillStyle = M.hole || '#2a1b15'; c.fill(); c.restore();
   topL = mk(); c = topL.getContext('2d'); c.imageSmoothingQuality = 'high';
-  if (M.top) M.top(c); else {
+  if (M.img) { const T = TIMG[M.img]; if (T && T.naturalWidth) c.drawImage(T, 0, 0, W, H); }
+  else if (M.top) M.top(c); else {
     c.save(); archPath(c, -10 * (M.aw / 853)); c.lineWidth = 3; c.strokeStyle = tone === 'b' ? '#FFE1A6' : '#6B6B3A'; c.stroke(); c.restore();
     logoAt(c, tone === 'b' ? 'cream' : 'brown', M.lw, M.lc);
   }
@@ -481,12 +489,13 @@ let raf = 0;
 function loop() { ctrl(); if (!recording) draw(); if (isV() && !vid.paused && !recording) raf = requestAnimationFrame(loop); }
 
 // ---------- modes, tones ----------
+function postM() { return ptpl === 'old' ? MODES.post : POSTN[tone === 'c' ? 'c' : 'b']; }
 function reelM() { return rtpl === 'trays' ? TRAYS : MODES.reel; }
 function storyM() { return stpl === 'basic' ? (sticker ? MODES.storyS : MODES.story) : STORIES[stpl]; }
 const coverAlt = () => mode === 'reel' && rtpl !== 'basic';
 function withBasic(fn) { const keepM = M, keepSt = { ...st }; M = MODES.reel; bgL = null; clamp(); draw(true); const r = fn(); M = keepM; st = keepSt; bgL = null; draw(); return r; }
 function setMode(m) {
-  mode = m; M = m === 'review' ? REVIEW : m === 'story' ? storyM() : m === 'reel' ? reelM() : MODES[m]; cv.height = M.H;
+  mode = m; M = m === 'review' ? REVIEW : m === 'story' ? storyM() : m === 'reel' ? reelM() : m === 'post' ? postM() : MODES[m]; cv.height = M.H;
   $('zoom').min = M.minZ || 1;
   $('stage').style.aspectRatio = W + '/' + M.H; $('stage').style.setProperty('--ar', W / M.H);
   $('mTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
@@ -512,7 +521,7 @@ function setMode(m) {
 }
 function reset() { st = { z: mode === 'review' ? fitZ() : 1, r: 0, x: 0, y: 0 }; $('zoom').value = st.z; draw(); if (isV() && !vid.paused) { cancelAnimationFrame(raf); loop(); } }
 function fitZ() { const [w, h] = srcSize(); if (!w) return 1; const s0 = Math.max(M.aw / w, M.ah / h), s1 = Math.min(M.aw / w, M.ah / h); return Math.max(M.minZ || .2, s1 / s0); }
-function setTone(t) { tone = t; $('tB').classList.toggle('on', t === 'b'); $('tC').classList.toggle('on', t === 'c'); bgL = null; draw(); }
+function setTone(t) { tone = t; if (mode === 'post') { M = postM(); clamp(); } $('tB').classList.toggle('on', t === 'b'); $('tC').classList.toggle('on', t === 'c'); bgL = null; draw(); }
 function markExpected() {
   const e = mode === 'story' || special ? null : expected;
   $('tB').innerHTML = 'بني' + (e === 'b' ? '<small>التالي</small>' : '');
@@ -535,9 +544,9 @@ async function pickTone(t) {
 }
 function renderTpl() {
   const list = TPLS[mode], row = $('tplRow'); row.hidden = !list; if (!list) return;
-  const c = mode === 'reel' ? rtpl : stpl;
+  const c = mode === 'reel' ? rtpl : mode === 'post' ? ptpl : stpl;
   row.innerHTML = list.map(([k, n]) => `<button type="button" data-t="${k}" class="${k === c ? 'on' : ''}">${n}</button>`).join('');
-  row.querySelectorAll('button').forEach(b => b.onclick = () => { if (mode === 'reel') rtpl = b.dataset.t; else stpl = b.dataset.t; setMode(mode); if (!userFramed && hasMedia) autoAI(); });
+  row.querySelectorAll('button').forEach(b => b.onclick = () => { if (mode === 'reel') rtpl = b.dataset.t; else if (mode === 'post') ptpl = b.dataset.t; else stpl = b.dataset.t; setMode(mode); if (!userFramed && hasMedia) autoAI(); });
 }
 
 // ---------- video editor ----------
@@ -1063,7 +1072,7 @@ function shareFlow(r) {
     d.remove(); toast(r.kind === 'review' ? 'تسجّل، والرأي انضاف للموقع.' : 'تسجّل'); afterPublish();
   });
 }
-function templateName() { return mode === 'reel' ? rtpl : mode === 'story' ? stpl : mode === 'review' ? 'review' : 'post'; }
+function templateName() { return mode === 'reel' ? rtpl : mode === 'story' ? stpl : mode === 'review' ? 'review' : ptpl === 'old' ? 'post' : 'arch'; }
 async function schedBody(r, at) {
   const media = await uploadOriginals();
   const out_keys = []; for (const f of r.files) out_keys.push(await upload(f));
@@ -1167,7 +1176,7 @@ function resetEditor() {
   hasMedia = false; curFile = null; origKey = null; userFramed = false; slides = []; cur = 0; pending = null; restoring = false; levels = [];
   st = { z: 1, r: 0, x: 0, y: 0 }; adj = { b: 0, w: 0 }; $('zoom').value = 1; $('bright').value = 0; $('warm').value = 0;
   prod = ''; capEdited = false; $('capTxt').value = ''; $('aiNote').textContent = 'أتعرف على المنتج من الصورة وأكتب التعليق هنا، وتقدر تعدّله.';
-  special = false; sticker = false; $('sticker').checked = false; stpl = 'basic'; rtpl = 'basic'; sVid = false; toneOk = false; editing = null;
+  special = false; sticker = false; $('sticker').checked = false; stpl = 'basic'; rtpl = 'basic'; ptpl = 'arch'; sVid = false; toneOk = false; editing = null;
   revOrig = null; revOrigImg = null; blurBoxes = []; revBlob = null; revText = ''; revSaved = null; revProd = ''; $('revLog').innerHTML = ''; $('revText').value = ''; $('revSel').value = '';
   $('revNote').textContent = 'اختر صورة المحادثة، وأنا أغبّش الأسماء والأرقام وأحطها في القالب. واسحب بإصبعك على أي شي ثاني تبي تغبّشه.';
   ed = { s: 0, e: 0, segs: [] }; sel = null; coverT = 0; $('coverT').value = 0; clearAudio(); $('volV').value = 0; // the clip starts silent (Khalid, 14 Dec 2026); «الصوت» has its slider $('volA').value = 80; setVol();
@@ -1181,7 +1190,7 @@ function openEditor(o) {
   if (it) {
     const m = it.kind === 'carousel' ? 'post' : it.kind;
     restoring = true; userFramed = true; capEdited = true; prod = it.product || ''; toneOk = true;
-    rtpl = it.template === 'trays' ? 'trays' : 'basic'; stpl = STORIES[it.template] ? it.template : 'basic'; sticker = !!it.story_room; $('sticker').checked = sticker;
+    rtpl = it.template === 'trays' ? 'trays' : 'basic'; ptpl = it.template === 'post' ? 'old' : 'arch'; stpl = STORIES[it.template] ? it.template : 'basic'; sticker = !!it.story_room; $('sticker').checked = sticker;
     const media = it.media || [];
     sVid = m === 'story' && media[0] && media[0].type === 'video';
     setTone(it.tone === 'c' ? 'c' : 'b'); special = !it.tone && ['post', 'carousel', 'reel'].includes(it.kind); // Ramadan rows etc. stay outside the checkerboard
@@ -1219,6 +1228,7 @@ function wire() {
   photo = new Image(); vid = document.createElement('video');
   vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.loop = true; vid.muted = true; vid.preload = 'auto';
   logo.onload = logoB.onload = () => { bgL = null; draw(); };
+  for (const k of ['b', 'c']) { const i = new Image(); i.onload = () => { bgL = null; draw(); }; i.src = '/tpl-post-' + k + '.png'; TIMG[k] = i; }
   document.fonts && document.fonts.load('58px Arsenica', 'من رسائل عملائنا').then(() => { bgL = null; if (mode === 'review') draw(); }).catch(() => {});
   photo.onload = () => { if (!photo.src || !hasMedia) return; buildLevels(); if (pending) applyPending(); else reset(); $('hint').textContent = 'اسحب لتحريك الصورة'; showHint(); if (!isV() && !restoring && !batch && mode !== 'review') autoAI(); };
   vid.addEventListener('loadedmetadata', () => { if (pending && pending.ed) { ed = pending.ed; edDraw(); strip(); } else edInit(); });
