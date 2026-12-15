@@ -109,7 +109,7 @@ export function checkEntry(b, isNew) {
   if ('cat' in b || isNew) v.cat = String(b.cat || '');
   if ('note' in b) v.note = String(b.note || '').trim().slice(0, 120) || null;
   if ('pay' in b) { if (b.pay && !PAYS[b.pay]) return { error: 'bad_pay' }; v.pay = b.pay || null; }
-  if ('order_ref' in b) { const r = String(b.order_ref || '').trim().toUpperCase(); if (r && !/^V-\d{4}-\d{3}$/.test(r) && !/^\d{1,7}$/.test(r)) return { error: 'bad_ref' }; v.order_ref = r || null; }
+  if ('order_ref' in b) { const r = String(b.order_ref || '').trim().toUpperCase(); if (r && !/^V-\d{4}-\d{3}$/.test(r) && !/^V?-?\d{1,7}$/.test(r)) return { error: 'bad_ref' }; v.order_ref = r || null; }
   return { ok: true, vals: v };
 }
 

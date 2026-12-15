@@ -758,7 +758,7 @@ function oMatch(o, q) {
 function oCard(o, withDay) {
   return `<button type="button" class="card ocard${o.confirmed ? '' : ' unc'}" data-o="${o.id}">
       <span class="top"><span class="nm">${esc(o.name)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
-      <span class="meta">${N(o.ref)} · ${o.method === 'delivery' ? 'توصيل' : 'استلام'}${o.time ? ' · ' + esc(o.time) : ''}${withDay ? ' · ' + esc(dayName(o.day)) : ''}</span>
+      <span class="meta">${N(o.ref)} · ${o.method === 'delivery' ? 'توصيل' : 'استلام'}${o.time ? ' · ' + TM(o.time) : ''}${withDay ? ' · ' + esc(dayName(o.day)) : ''}</span>
       <span class="bot"><span class="tags">${vipTag(o)}${o.deleted ? '<span class="tag tg-unc">محذوف</span>' : ''}${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}<span class="tag ${o.paid ? 'tg-paid' : 'tg-unpaid'}">${o.paid ? 'مدفوع' : 'غير مدفوع'}</span>${o.gift ? '<span class="tag tg-soft">هدية</span>' : ''}${o.source === 'wa' ? '<span class="tag tg-soft">واتساب</span>' : ''}${trayOpen(o) ? '<span class="tag tg-unc">الصواني بلا سعر</span>' : o.tray ? '<span class="tag tg-soft">تعبئة صواني</span>' : ''}</span><span class="total">${SAR(finalT(o))}</span></span>
     </button>`;
 }
@@ -818,7 +818,7 @@ function fillOrder(s, o) {
   if (dl && o.loc) rows.push(['الموقع', `<a href="${esc(mapUrl(o.loc))}" target="_blank" rel="noopener">افتح الموقع في الخريطة</a>`]);
   if (dl && o.naddr) rows.push(['العنوان الوطني', `<span class="ltr">${esc(o.naddr)}</span>`]);
   if (dl && o.address) rows.push(['العنوان', esc(o.address)]);
-  rows.push(['اليوم', esc(dayName(o.day))], ['الوقت', esc(o.time || '—')]);
+  rows.push(['اليوم', esc(dayName(o.day))], ['الوقت', o.time ? TM(o.time) : '—']);
   if (o.source === 'wa') rows.splice(0, 0, ['المصدر', 'واتساب']);
   if (o.tray) rows.push(['تعبئة الصواني', o.tray_price != null || o.total_adj != null ? 'نعم' : 'نعم، السعر لم يُسجَّل']);
   if (o.gift) rows.push(['تغليف هدية', 'نعم']);
@@ -1532,8 +1532,10 @@ function resize(file) {
 }
 
 // ---------- account ----------
-const LOGT = { login: 'دخل التطبيق', passkey_add: 'فعّل Face ID', item_edit: 'عدّل صنفاً', items_order: 'غيّر ترتيب القائمة', settings: 'غيّر الإعدادات', order: 'حدّث طلباً' };
+const LOGT = { login: 'دخل التطبيق', passkey_add: 'فعّل Face ID', item_edit: 'عدّل صنفاً', items_order: 'غيّر ترتيب القائمة', settings: 'غيّر الإعدادات', order: 'حدّث طلباً', loyal: 'عدّل بطاقة ڤوفا', recipe: 'عدّل وصفة', material: 'عدّل مادة في المخزون', post_new: 'سجّل منشوراً', post_del: 'حذف منشوراً', sched_new: 'جدول منشوراً', sched_edit: 'عدّل منشوراً مجدولاً', sched_del: 'حذف منشوراً مجدولاً' };
 const FIELD = { name_ar: 'الاسم بالعربي', name_en: 'الاسم بالإنجليزي', short_en: 'السطر الإنجليزي', desc_ar: 'الوصف بالعربي', desc_en: 'الوصف بالإنجليزي', best: 'الأكثر طلبًا', hidden: 'الإخفاء', photos_added: 'أضاف صوراً', photos_removed: 'حذف صوراً', photos_order: 'رتّب الصور', photos_zoom: 'كبّر صورة', msg_on: 'عبارة البطاقة', status: 'الحالة', paid: 'الدفع', confirmed: 'التأكيد', deleted: 'الحذف' };
+// a Latin time such as «4:00 PM» kept in its own direction, so it doesn't show as «PM 4:00» in Arabic lines
+const TM = t => `<bdi dir="ltr">${esc(t)}</bdi>`;
 function logLine(r) {
   let d = {}; try { d = JSON.parse(r.detail || '{}') || {}; } catch (e) {}
   const it = store && store.items.find(x => x.id === r.target);
@@ -1543,6 +1545,9 @@ function logLine(r) {
   if (r.action === 'order_new') what = `أضاف طلب واتساب ${r.target}: ${d.name || ''} ${d.total != null ? d.total + ' ر.س' : ''}`;
   if (r.action === 'template') { const t = tplOf(r.target); what = (d.reset ? 'استرجع النص المعتمد لرسالة: ' : 'عدّل رسالة: ') + (t ? t.label : r.target); }
   if (r.action === 'entry') what = d.add ? `أضاف ${d.kind === 'out' ? 'مصروفاً' : 'دخلاً'}: ${d.note || ''} ${(d.amount / 100).toLocaleString('en-US')} ر.س` : d.deleted ? (d.deleted[1] ? 'حذف قيداً: ' : 'استرجع قيداً: ') + (d.note || '') : 'عدّل قيداً: ' + (d.note || '');
+  if (r.action === 'material') what = (d.deleted ? 'حذف مادة من المخزون: ' : 'عدّل مادة في المخزون: ') + (r.target || '');
+  if (r.action === 'recipe') { const [ii, zz] = String(r.target || '').split(':'), ri = store && store.items.find(x => x.id === ii), rz = ri && ri.sizes.find(x => x.id === zz); what = 'عدّل وصفة: ' + (ri ? ri.name_ar + (ri.sizes.length > 1 && rz ? ' · ' + rz.label_ar : '') : r.target); }
+  if (r.action === 'settings' && !d.msg_on) { const k = Object.keys(d)[0], v = k && d[k] && d[k][1]; const S = { inv_on: ['شغّل المخزون', 'أطفأ المخزون'], loyal_on: ['شغّل بطاقة ڤوفا', 'أطفأ بطاقة ڤوفا'] }; if (S[k]) what = S[k][v === '1' ? 0 : 1]; else if (k === 'driver_phone') what = v ? 'غيّر رقم المندوب' : 'حذف رقم المندوب'; else if (k === 'inv_low') what = 'غيّر تنبيه المواد إلى ' + v + '%'; }
   if (r.action === 'sheet_key') what = 'ربط Google Sheet';
   if (r.action === 'login') what = r.target === 'faceid' ? 'دخل بـ Face ID' : 'دخل برمز البريد';
   if (r.action === 'settings' && d.msg_on) what = d.msg_on[1] === '1' ? 'شغّل عبارة بطاقة الهدية' : 'أطفأ عبارة بطاقة الهدية';
@@ -1638,7 +1643,7 @@ function renderHome() {
       : !nx ? '' : nx[0] && !tpls.length ? `<button type="button" class="btn olive" disabled>${nx[2]}</button>` : link ? `<a class="btn olive" href="${esc(link)}"${waTarget()} data-hnext="${o.id}">${nx[2]}</a>` : `<button type="button" class="btn" data-hnext="${o.id}">${nx[2]}</button>`;
     return `<div class="card hcard"><button type="button" class="tap" data-o="${o.id}">
       <span class="top" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:19px">${esc(o.name)} ${vipTag(o)}</span><span class="tag st-${o.status}">${stName(o.status)}</span></span>
-      <span class="meta" style="font-size:15px;color:var(--soft)">${o.method === 'delivery' ? 'توصيل' : 'استلام'} · ${esc(dayName(o.day))}${o.time ? ' ' + esc(o.time) : ''} · ${N(o.ref)}</span>
+      <span class="meta" style="font-size:15px;color:var(--soft)">${o.method === 'delivery' ? 'توصيل' : 'استلام'} · ${esc(dayName(o.day))}${o.time ? ' ' + TM(o.time) : ''} · ${N(o.ref)}</span>
       ${progress(o)}
       ${o.confirmed && !trayOpen(o) && !(o.bank_sent && !o.paid) ? '' : `<span class="tags">${o.confirmed ? '' : '<span class="tag tg-unc">بانتظار التأكيد</span>'}${trayOpen(o) ? '<span class="tag tg-unc">سعر الصواني ناقص</span>' : ''}${o.bank_sent && !o.paid ? '<span class="tag tg-unc">أُرسلت معلومات البنك</span>' : ''}</span>`}</button>
       <div class="next">${btn}${o.confirmed && o.status === 'new' && loyOf(o) ? `<button type="button" class="loyl" data-hloy="${o.id}">${fans(loyStep(loyOf(o).n), 14)}<span>بطاقة ڤوفا: ${N(loyStep(loyOf(o).n))} من ${N(LOY.every)}${loyAvail(loyOf(o)) > 0 && !o.coupon ? ' · عنده هدية' : ''}</span><span class="e">تعديل</span></button>` : ''}${o.method === 'delivery' && ['ready', 'picked_up'].includes(o.status) ? (DRV() && tplOf('driver') ? `<a class="btn olive" href="${esc(waMsg(DRV(), driverText(o)))}"${waTarget()}>أرسل للمندوب</a>` : '') + '<button type="button" class="btn ghost" data-hdrv="' + o.id + '">نسخ معلومات التوصيل للمندوب</button>' : ''}</div></div>`;
