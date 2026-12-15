@@ -11,6 +11,7 @@ import { TEMPLATES, loadTemplates } from './templates.js';
 import { monthView, checkEntry, sheetFeed, CATS, PAYS } from './accounts.js';
 import * as P from './posting.js';
 import { loyalOf, loyalMap, loyalOn, discFor, setCount, siteLoyal, cardOf as loyalCard } from './loyal.js';
+import { invView, saveMaterial, saveRecipe, stockForOrder } from './inventory.js';
 
 const DAY = 864e5;
 const SESSION_DAYS = 30;
@@ -340,6 +341,7 @@ async function updateOrder(req, env, user, id) {
   if (upd.status) { const fin = s => s === 'delivered' || (o.method === 'pickup' && s === 'picked_up'); if (fin(upd.status) && !fin(o.status)) upd.done_at = Date.now(); else if (!fin(upd.status) && fin(o.status)) upd.done_at = null; }
   await env.DB.prepare(`UPDATE orders SET ${Object.keys(upd).map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...Object.values(upd), Date.now(), id).run();
   await log(env, user, 'order', o.ref, changes);
+  try { await stockForOrder(env, o, upd, user, notifyTeam); } catch (e) { console.log('stock failed', e && e.message); } // never blocks the order
   return json({ ok: true });
 }
 
@@ -612,6 +614,14 @@ async function api(req, env, ctx, path) {
     const r2 = await setCount(env, ph, n); await log(env, user, 'loyal', ph.slice(0, 3) + '…' + ph.slice(-3), { n: [r2.from, r2.n] });
     return json({ ok: true, ...r2 });
   }
+
+  // inventory and profit per product (switch inv_on in «الإعدادات»)
+  if (path === '/api/inv' && m === 'GET') return json(await invView(env));
+  if ((r = path.match(/^\/api\/inv\/material(?:\/(\d+))?$/)) && (m === 'POST' || m === 'PUT')) {
+    const x = await saveMaterial(env, user, r[1] ? +r[1] : 0, await req.json().catch(() => ({})), log);
+    return x.error ? fail(x.error, x.error === 'not_found' ? 404 : 400) : json(x);
+  }
+  if (path === '/api/inv/recipe' && m === 'PUT') { const x = await saveRecipe(env, user, await req.json().catch(() => ({})), log); return x.error ? fail(x.error, 404) : json(x); }
 
   if (path === '/api/accounts' && m === 'GET') return json(await monthView(env, new URL(req.url).searchParams.get('month')));
   if (path === '/api/entries' && m === 'POST') return saveEntry(req, env, user, 0);

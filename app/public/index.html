@@ -194,6 +194,11 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 /* home */
 .hdate{font-size:18px!important}
 .lfans{display:inline-flex;gap:3px;align-items:center;color:var(--olive)}.lfans svg{fill:currentColor;flex:none}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;width:100%;background:none;border:0;padding:10px 0;font:inherit;color:inherit;text-align:start;cursor:pointer;border-bottom:1px solid var(--line)}.mrow:last-child{border-bottom:0}.mrow .mn{font-size:17px}.mrow .mq{font-size:16px;white-space:nowrap}
+.mbar{grid-column:1/-1;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.mbar i{display:block;height:100%;background:var(--olive);border-radius:9px}.mbar.low i{background:var(--brown)}
+.invlow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--gold);border-color:var(--gold);margin-bottom:12px}
+.rrow{display:grid;grid-template-columns:1fr 96px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.rrow:last-child{border-bottom:0}.rrow label{font-size:16.5px}.rrow label small{display:block;font-size:13.5px;color:var(--olive)}.rrow .in{text-align:center}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.three>div{background:var(--brown);color:var(--cream);border-radius:16px;padding:10px;text-align:center}.three small{display:block;font-size:13.5px;opacity:.85}.three b{font-weight:400;font-size:22px;color:var(--gold)}.three .neg b{color:var(--cream)}
 .loyr{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:18px}.okline{margin:0;color:var(--olive);font-size:15.5px}
 .loyl{flex-basis:100%;display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 12px;border-radius:99px;border:1.5px dashed var(--line);background:transparent;color:var(--brown);font:inherit;font-size:14.5px;cursor:pointer;text-align:start}.loyl .e{margin-inline-start:auto;color:var(--olive)}
 .stepper{display:flex;align-items:center;gap:6px}.stepper button{width:40px;height:40px;border-radius:99px;border:1.5px solid var(--line);background:var(--cream);color:var(--brown);font-size:22px;line-height:1;cursor:pointer;font-family:Regina,sans-serif}.stepper b{min-width:26px;text-align:center;font-weight:400;font-family:Regina,sans-serif;font-size:18px}
@@ -305,10 +310,14 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
   <section id="vStore" hidden>
     <header class="head"><div class="row"><h2>المتجر</h2><button type="button" class="btn ghost small" id="sOrderBtn">ترتيب القائمة</button></div></header>
     <div class="wrap">
+      <div class="chips" id="sSeg" role="group" aria-label="المتجر" hidden></div>
+      <div id="sMenu">
       <div class="card" id="sSettings"></div>
       <h3 class="sec">الأصناف</h3>
       <div id="sList" class="list"></div>
       <p class="hint" style="margin-top:14px">الأكثر طلبًا يظهر أولاً في الموقع دائماً.</p>
+      </div>
+      <div id="sInv" hidden></div>
     </div>
   </section>
   <section id="vAcc" hidden>
@@ -495,7 +504,8 @@ async function start(afterCode) {
   show(location.hash.startsWith('#s') ? 'vStore' : location.hash === '#me' ? 'vMe' : location.hash === '#orders' ? 'vOrders' : location.hash === '#acc' ? 'vAcc' : location.hash === '#post' || location.hash.startsWith('#p') ? 'vPost' : 'vHome');
   if (/^#p\d+$/.test(location.hash)) { const id = +location.hash.slice(2); history.replaceState(null, '', '#post'); openPostItem(id); }
   if (/^#r\d{4}-\d{2}$/.test(location.hash)) { const m = location.hash.slice(2); history.replaceState(null, '', '#acc'); accMonth = m; show('vAcc'); reportSheet(m); }
-  loadOrders(); loadStore(); loadTpls(); startPoll(); registerSW();
+  loadOrders(); loadStore(); loadInv(); loadTpls(); startPoll(); registerSW();
+  if (location.hash === '#sinv') { sView = 'inv'; history.replaceState(null, '', '#'); }
   if (afterCode && !me.passkeys && hasPK()) offerFaceId();
 }
 let lastTab = 'vHome';
@@ -1129,6 +1139,9 @@ function priceLine(it) {
 }
 function renderStore() {
   if (!store) return;
+  $('sSeg').hidden = !INV.on; $('sSeg').innerHTML = `<button type="button" class="chip" data-sv="menu" aria-pressed="${sView === 'menu'}">القائمة</button><button type="button" class="chip" data-sv="inv" aria-pressed="${sView === 'inv'}">المخزون</button>`;
+  $('sMenu').hidden = sView === 'inv'; $('sInv').hidden = sView !== 'inv';
+  if (sView === 'inv') { $('sOrderBtn').textContent = 'إضافة مادة'; $('sOrderBtn').className = 'btn ghost small'; renderInv(); return; }
   $('sSettings').innerHTML = `<label class="sw"><span class="t">كتابة عبارة بطاقة الهدية<small>عند التشغيل تظهر خانة العبارة في السلة</small></span><input type="checkbox" id="setMsg" ${store.settings.msg_on === '1' ? 'checked' : ''}></label>`;
   $('sOrderBtn').textContent = ordering ? 'تم' : 'ترتيب القائمة';
   $('sOrderBtn').className = ordering ? 'btn olive small' : 'btn ghost small';
@@ -1147,6 +1160,7 @@ $('sSettings').addEventListener('change', async e => {
   catch (er) { e.target.checked = !v; toast(errText(er)); }
 });
 $('sOrderBtn').addEventListener('click', async () => {
+  if (sView === 'inv') return matSheet();
   if (ordering) { try { await api('/api/store/order', { method: 'PUT', body: { order: store.items.map(it => it.id) } }); toast('حُفظ الترتيب'); } catch (e) { toast(errText(e)); loadStore(); } }
   ordering = !ordering; renderStore();
 });
@@ -1156,6 +1170,91 @@ $('sList').addEventListener('click', e => {
   if (mv) { const i = store.items.findIndex(x => x.id === c.dataset.id), j = i + +mv.dataset.mv; [store.items[i], store.items[j]] = [store.items[j], store.items[i]]; renderStore(); return; }
   if (e.target.closest('[data-edit]')) editItem(c.dataset.id);
 });
+
+// ---------- inventory and profit per product «المخزون وربح المنتجات» (approved 14 Dec 2026; on/off in «الإعدادات») ----------
+let INV = { on: false, low: 20, units: [], materials: [], recipes: [] }, sView = 'menu';
+async function loadInv() { try { INV = await api('/api/inv'); } catch (e) {} if (sView === 'inv' && !INV.on) sView = 'menu'; renderStore(); }
+const QN = x => N(String(Math.round(x * 100) / 100));
+const lowM = m => m.full > 0 && m.qty <= m.full * INV.low / 100;
+const matOf = id => INV.materials.find(m => m.id === id);
+const recOf = (item, size) => INV.recipes.filter(r => r.item === item && r.size === size);
+const costOf = (item, size) => Math.round(recOf(item, size).reduce((a, r) => { const m = matOf(r.m); return a + (m ? r.q * m.cost : 0); }, 0)) / 100;
+const priceOf = (it, z) => z.kg ? ([...it.tiers].sort((a, b) => a.kg - b.kg)[0] || {}).price || 0 : z.price; // a kilo at the one-kilo price
+const sizeName = (it, z) => esc(it.name_ar) + (it.sizes.length > 1 || z.kg ? ' · ' + esc(z.label_ar || 'كيلو') : '');
+const rnd = x => Math.round(x * 100) / 100;
+function renderInv() {
+  const low = INV.materials.filter(lowM), M = INV.materials;
+  const rows = store.items.flatMap(it => it.sizes.map(z => [it, z]));
+  $('sInv').innerHTML = (low.length ? `<div class="card invlow"><b>${low.length === 1 ? 'مادة قربت تخلص' : low.length === 2 ? 'مادتين قربت تخلص' : N(low.length) + ' مواد قربت تخلص'}</b><button type="button" class="btn olive small" data-shop>قائمة المشتريات</button></div>` : '')
+    + (M.length ? `<div class="card list">${M.map(m => { const p = m.full > 0 ? Math.max(0, Math.min(100, m.qty / m.full * 100)) : 0; return `<button type="button" class="mrow" data-mat="${m.id}">
+        <span class="mn">${esc(m.name)}${lowM(m) ? ' <span class="tag tg-unc">قليل</span>' : ''}</span><span class="mq">${QN(Math.max(0, m.qty))} ${esc(m.unit)}</span>
+        <span class="mbar${lowM(m) ? ' low' : ''}"><i style="width:${p}%"></i></span></button>`; }).join('')}</div>`
+      : '<div class="card"><p class="hint" style="margin:0">ما فيه مواد بعد. اضغط «إضافة مادة» واكتب الاسم والكمية وسعر الوحدة.</p></div>')
+    + `<h3 class="sec">وصفات المنتجات</h3><div class="card list">${rows.map(([it, z]) => { const has = recOf(it.id, z.id).length, c = costOf(it.id, z.id), pr = priceOf(it, z);
+        return `<button type="button" class="mrow" data-rec="${esc(it.id)}:${esc(z.id)}"><span class="mn">${sizeName(it, z)}</span><span class="mq">${has ? `ربح ${SAR(rnd(pr - c))}` : '<span class="hint" style="margin:0">بدون وصفة</span>'}</span></button>`; }).join('')}</div>
+    <p class="hint" style="margin-top:12px">كل طلب يدخل «قيد التحضير» ينقص المواد حسب وصفة كل صنف. وتقدر تعدّل الكمية بيدك إذا اشتريت أو تلف شي.</p>`;
+}
+$('sInv').addEventListener('click', e => {
+  const m = e.target.closest('[data-mat]'); if (m) return matSheet(matOf(+m.dataset.mat));
+  const r = e.target.closest('[data-rec]'); if (r) { const [i, z] = r.dataset.rec.split(':'); return recSheet(i, z); }
+  if (e.target.closest('[data-shop]')) return shopSheet();
+});
+$('sSeg').addEventListener('click', e => { const b = e.target.closest('[data-sv]'); if (!b) return; sView = b.dataset.sv; ordering = false; renderStore(); if (sView === 'inv') loadInv(); });
+function matSheet(m) {
+  const isNew = !m; m = m || { name: '', unit: INV.units[0], qty: 0, full: 0, cost: 0 };
+  const s = openSheet(isNew ? 'إضافة مادة' : m.name, `<div class="card list">
+      <div class="fld"><label for="mN">الاسم</label><input class="in" id="mN" maxlength="60" value="${esc(m.name)}" placeholder="مثلاً: بيكان"></div>
+      <div class="fld"><label for="mU">الوحدة</label><select class="in" id="mU">${INV.units.map(u => `<option${u === m.unit ? ' selected' : ''}>${u}</option>`).join('')}</select></div>
+      <div class="fld"><label for="mQ">الكمية الموجودة الآن</label><input class="in" id="mQ" inputmode="decimal" dir="ltr" style="text-align:right" value="${isNew ? '' : rnd(m.qty)}"></div>
+      <div class="fld"><label for="mF">الكمية لما يكون المخزون مليان</label><input class="in" id="mF" inputmode="decimal" dir="ltr" style="text-align:right" value="${m.full || ''}"><p class="hint" style="margin:4px 0 0">منها يُحسب تنبيه «قرب يخلص» وقائمة المشتريات.</p></div>
+      <div class="fld"><label for="mC">سعر الوحدة بالريال</label><input class="in" id="mC" inputmode="decimal" dir="ltr" style="text-align:right" value="${m.cost ? m.cost / 100 : ''}"></div>
+    </div>
+    ${isNew ? '' : `<h3 class="sec">اشتريت كمية؟</h3><div class="card list"><div class="fld"><label for="mA">الكمية اللي اشتريتها</label><input class="in" id="mA" inputmode="decimal" dir="ltr" style="text-align:right"></div><button type="button" class="btn line wide" id="mAdd">أضف للمخزون</button></div>`}
+    <button type="button" class="btn olive wide" id="mSave" style="margin-top:16px">حفظ</button>
+    ${isNew ? '' : '<button type="button" class="btn ghost wide" id="mDel" style="margin-top:10px">حذف المادة</button>'}`);
+  const q = sel => s.querySelector(sel);
+  const send = async body => { try { await api('/api/inv/material' + (isNew ? '' : '/' + m.id), { method: isNew ? 'POST' : 'PUT', body }); s.close(); await loadInv(); return true; } catch (er) { toast(errText(er)); return false; } };
+  s.addEventListener('click', async e => {
+    if (e.target.closest('#mSave')) {
+      const name = q('#mN').value.trim(), qty = toNum(q('#mQ').value), full = toNum(q('#mF').value), cost = toNum(q('#mC').value);
+      if (!name) return toast('اكتب اسم المادة.');
+      if (await send({ name, unit: q('#mU').value, qty: qty || 0, full: full || 0, cost: cost || 0 })) toast(isNew ? 'أُضيفت المادة' : 'حُفظ');
+    }
+    if (e.target.closest('#mAdd')) { const a = toNum(q('#mA').value); if (!a) return toast('اكتب الكمية اللي اشتريتها.'); if (await send({ add: a })) toast('أُضيفت للمخزون'); }
+    if (e.target.closest('#mDel') && await ask('حذف ' + m.name + '؟', 'تنحذف من المخزون ومن وصفات المنتجات.', 'حذف المادة', 'العودة', true)) { if (await send({ del: true })) toast('حُذفت'); }
+  });
+}
+function recSheet(itemId, sizeId) {
+  const it = store.items.find(x => x.id === itemId), z = it && it.sizes.find(x => x.id === sizeId); if (!z) return;
+  const cur = Object.fromEntries(recOf(itemId, sizeId).map(r => [r.m, r.q])), price = priceOf(it, z);
+  const s = openSheet('الوصفة', `<p class="hint" style="margin-top:0">المواد لكل ${z.kg ? 'كيلو' : esc(z.label_ar || 'وحدة')} من ${esc(it.name_ar)}.</p>
+    ${INV.materials.length ? `<div class="card list">${INV.materials.map(m => `<div class="rrow"><label for="r${m.id}">${esc(m.name)}<small>${esc(m.unit)} · ${SAR(m.cost / 100)} للوحدة</small></label><input class="in" id="r${m.id}" data-m="${m.id}" inputmode="decimal" dir="ltr" placeholder="0" value="${cur[m.id] || ''}"></div>`).join('')}</div>
+      <div class="three" id="rSum"></div><button type="button" class="btn olive wide" id="rSave" style="margin-top:16px">حفظ</button>`
+      : '<div class="card"><p class="hint" style="margin:0">أضف المواد أولاً من «إضافة مادة» في صفحة المخزون.</p></div>'}`);
+  const sum = () => { if (!s.querySelector('#rSum')) return; const c = rnd([...s.querySelectorAll('[data-m]')].reduce((a, i) => { const m = matOf(+i.dataset.m); return a + (toNum(i.value) || 0) * (m ? m.cost : 0); }, 0) / 100);
+    s.querySelector('#rSum').innerHTML = `<div><small>التكلفة</small><b>${N(c)}</b></div><div><small>السعر</small><b>${N(price)}</b></div><div class="${price - c < 0 ? 'neg' : ''}"><small>الربح</small><b>${N(rnd(price - c))}</b></div>`; };
+  sum(); s.addEventListener('input', sum);
+  s.addEventListener('click', async e => {
+    if (!e.target.closest('#rSave')) return;
+    const lines = [...s.querySelectorAll('[data-m]')].map(i => ({ m: +i.dataset.m, q: toNum(i.value) })).filter(l => l.q > 0);
+    try { await api('/api/inv/recipe', { method: 'PUT', body: { item: itemId, size: sizeId, lines } }); toast('حُفظت الوصفة'); s.close(); loadInv(); } catch (er) { toast(errText(er)); }
+  });
+}
+function shopSheet() {
+  const L = INV.materials.filter(lowM).map(m => [m, Math.ceil(Math.max(0, m.full - m.qty) * 10) / 10]);
+  const text = 'قائمة مشتريات ڤوفا:\n' + L.map(([m, n]) => `- ${m.name}: ${n} ${m.unit}`).join('\n');
+  const s = openSheet('قائمة المشتريات', `<p class="hint" style="margin-top:0">المواد اللي نزلت عن ${PCT(INV.low)}، والكمية اللي ترجّعها لمستواها المليان.</p>
+    <div class="card list">${L.length ? L.map(([m, n]) => `<div class="mrow"><span class="mn">${esc(m.name)}</span><span class="mq">${QN(n)} ${esc(m.unit)}</span></div>`).join('') : '<p class="hint" style="margin:0">ما فيه شي ناقص الحين.</p>'}</div>
+    ${L.length ? '<button type="button" class="btn olive wide" id="shCopy" style="margin-top:16px">نسخ القائمة</button>' : ''}`);
+  s.addEventListener('click', e => { if (e.target.closest('#shCopy')) copyText(text, 'نُسخت القائمة. الصقها وين ما تبي.'); });
+}
+// «ربح كل منتج» in «الحسابات»: the price of one unit minus its recipe's cost
+function profitHtml() {
+  if (!INV.on || !store) return '';
+  const rows = store.items.flatMap(it => it.sizes.filter(z => recOf(it.id, z.id).length).map(z => { const p = priceOf(it, z), c = costOf(it.id, z.id); return [sizeName(it, z), rnd(p - c), p ? Math.round((p - c) / p * 100) : 0]; })).sort((a, b) => b[1] - a[1]);
+  return `<h3 class="sec">ربح كل منتج</h3><div class="card">${rows.length ? rows.map(([n, pr, pc]) => `<div class="row3"><span>${n}</span><span class="a">${SAR(pr)} · ${PCT(pc)}</span></div>`).join('')
+    : '<p class="hint" style="margin:0">أضف وصفة كل صنف من «المتجر» ثم «المخزون»، ويظهر ربح كل منتج هنا.</p>'}</div>`;
+}
 
 function editItem(id) {
   const orig = store.items.find(x => x.id === id); if (!orig) return;
@@ -1320,6 +1419,9 @@ function renderMe() {
     <div class="card list">${tpls.length ? tpls.map(t => `<button type="button" class="btn ${t.edited ? 'line' : 'ghost'} wide tplb" data-tpl="${t.key}">${esc(t.label)}</button>`).join('') + '<p class="hint">اضغط على الرسالة لتعديل نصها.</p>' : '<p class="hint">جارٍ التحميل…</p>'}</div>
     <h3 class="sec">بطاقة ڤوفا</h3>
     <div class="card list"><label class="sw"><span class="t">بطاقة ڤوفا<small>كل ${N(LOY.every)} طلبات بنفس الجوال: خصم ${N(LOY.pct)}% على الطلب اللي بعدها، حتى ${SAR(LOY.cap)}، وينطبق في الموقع تلقائي. تُضاف لرسالة تأكيد الطلب.</small></span><input type="checkbox" id="meLoy"${LOY.on ? ' checked' : ''}></label></div>
+    <h3 class="sec">المخزون وربح المنتجات</h3>
+    <div class="card list"><label class="sw"><span class="t">تشغيل المخزون<small>عند الإطفاء تختفي صفحة المخزون وربح المنتجات وتنبيهات المواد</small></span><input type="checkbox" id="meInv"${INV.on ? ' checked' : ''}></label>
+      ${INV.on ? `<div class="loyr"><span style="font-size:16px">نبّهني إذا نزلت المادة عن</span><span class="stepper"><button type="button" data-il="-5" aria-label="أقل">−</button><b>${PCT(INV.low)}</b><button type="button" data-il="5" aria-label="أكثر">+</button></span></div>` : ''}</div>
     <h3 class="sec">المندوب</h3>
     <div class="card list"><label class="lbl" for="meDrv" style="margin-top:0">رقم جوال المندوب الثابت</label>
       <input class="in" id="meDrv" inputmode="tel" autocomplete="off" placeholder="05xxxxxxxx" dir="ltr" style="text-align:right" value="${esc(DRV())}">
@@ -1342,7 +1444,9 @@ function renderMe() {
 $('meBody').addEventListener('click', async e => {
   if (e.target.closest('#meFid')) { if (await addFaceId()) { me.passkeys++; renderMe(); } }
   if (e.target.closest('#mePush')) enablePush();
+  const il = e.target.closest('[data-il]'); if (il) { const v = Math.max(5, Math.min(80, INV.low + +il.dataset.il)); if (v !== INV.low) api('/api/settings', { method: 'PUT', body: { inv_low: v } }).then(() => { INV.low = v; renderMe(); renderStore(); }).catch(er => toast(errText(er))); }
   if (e.target.closest('#meSheetKey')) linkSheet();
+  if (e.target.id === 'meInv') { const on = e.target.checked; api('/api/settings', { method: 'PUT', body: { inv_on: on } }).then(async () => { toast(on ? 'المخزون شغّال. أضف المواد من «المتجر»' : 'المخزون موقف'); await loadInv(); renderMe(); }).catch(er => { e.target.checked = !on; toast(errText(er)); }); }
   if (e.target.id === 'meLoy') { const on = e.target.checked; api('/api/settings', { method: 'PUT', body: { loyal_on: on } }).then(() => { LOY.on = on; toast(on ? 'بطاقة ڤوفا شغّالة' : 'بطاقة ڤوفا موقفة'); since = 0; loadOrders(); }).catch(er => { e.target.checked = !on; toast(errText(er)); }); }
   if (e.target.id === 'meWab') { try { localStorage.setItem('vofa-wab', e.target.checked ? '1' : '0'); } catch (er) {} toast(e.target.checked ? 'الرسائل تفتح في واتساب للأعمال' : 'الرسائل تفتح في واتساب'); renderHome(); }
   if (e.target.closest('#meDrvSave')) {
@@ -1449,6 +1553,7 @@ function renderAcc() {
     <div class="add"><button type="button" class="btn olive" data-add="out">إضافة مصروف</button><button type="button" class="btn line" data-add="in">إضافة دخل</button></div>
     <h3 class="sec">أين ذهبت المصروفات</h3><div class="card">${bars(a.by_out)}</div>
     <h3 class="sec">من أين جاء الدخل</h3><div class="card">${bars(a.by_in, 'inc')}</div>
+    ${profitHtml()}
     <h3 class="sec">حركات الشهر</h3>
     <div class="card">${a.list.length ? a.list.map((x, i) => `<button type="button" class="row3" data-ai="${i}">
       <span>${esc(x.title)}${x.type === 'order' ? ' ' + N(x.ref) : ''}<small>${x.type === 'order' ? 'طلب' : esc(a.cats[x.kind][x.cat] || '')} · ${shortDay(x.day)}${x.type === 'order' && !x.paid ? ' · لم يُسجَّل مدفوعاً' : ''}${x.ref && x.type !== 'order' ? ' · ' + N(x.ref) : ''}</small></span>

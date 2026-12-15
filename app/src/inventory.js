@@ -1,0 +1,93 @@
+// Inventory and profit per product «المخزون وربح المنتجات» (approved by Khalid, 14 Dec 2026; mockup t10).
+// Off by default (settings inv_on); when on: materials with a full level and a cost per unit, a recipe for each
+// item size (materials per unit sold), stock taken out when an order reaches «قيد التحضير» (orders.stock_out),
+// given back if that order is deleted, and one push when a material falls under the low level (inv_low, % of full).
+export const UNITS = ['كيلو', 'غرام', 'لتر', 'علبة', 'حبة', 'كيس', 'صينية'];
+const r3 = x => Math.round(x * 1000) / 1000;
+const setting = async (env, k) => ((await env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first()) || {}).value;
+export const invOn = async env => (await setting(env, 'inv_on')) === '1';
+const lowPct = async env => { const v = +(await setting(env, 'inv_low')); return v >= 5 && v <= 80 ? v : 20; };
+const isLow = (m, pct) => m.full > 0 && m.qty <= m.full * pct / 100;
+
+export async function invView(env) {
+  const [on, low] = [await invOn(env), await lowPct(env)];
+  const materials = (await env.DB.prepare('SELECT id, name, unit, qty, full, cost FROM materials WHERE deleted = 0 ORDER BY name').all()).results;
+  const recipes = (await env.DB.prepare('SELECT r.item_id item, r.size_id size, r.material_id m, r.qty q FROM recipes r JOIN materials m ON m.id = r.material_id WHERE m.deleted = 0').all()).results;
+  return { on, low, units: UNITS, materials, recipes };
+}
+
+const num = (v, max) => { const x = Number(String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.')); return Number.isFinite(x) && x >= 0 && x <= max ? r3(x) : null; };
+
+// Add or change a material. b: name, unit, qty (set), add (bought, added to qty), full, cost (SAR per unit), del
+export async function saveMaterial(env, user, id, b, log) {
+  const now = Date.now();
+  const cur = id ? await env.DB.prepare('SELECT * FROM materials WHERE id = ? AND deleted = 0').bind(id).first() : null;
+  if (id && !cur) return { error: 'not_found' };
+  if (b.del) {
+    await env.DB.batch([env.DB.prepare('UPDATE materials SET deleted = 1, updated_at = ? WHERE id = ?').bind(now, id), env.DB.prepare('DELETE FROM recipes WHERE material_id = ?').bind(id)]);
+    await log(env, user, 'material', cur.name, { deleted: true }); return { ok: true };
+  }
+  const name = String(b.name == null ? (cur && cur.name) || '' : b.name).trim().slice(0, 60);
+  const unit = UNITS.includes(b.unit) ? b.unit : cur ? cur.unit : UNITS[0];
+  const full = 'full' in b ? num(b.full, 1e5) : cur ? cur.full : 0;
+  const cost = 'cost' in b ? num(b.cost, 1e5) : cur ? cur.cost / 100 : 0;
+  let qty = 'qty' in b ? num(b.qty, 1e5) : cur ? cur.qty : 0;
+  const add = 'add' in b ? num(b.add, 1e5) : 0;
+  if (!name) return { error: 'bad_name' };
+  if (full == null || cost == null || qty == null || add == null) return { error: 'bad_amount' };
+  qty = r3(qty + add);
+  const costH = Math.round(cost * 100), pct = await lowPct(env);
+  const lowSent = isLow({ qty, full }, pct) ? (cur ? cur.low_sent : 0) : 0; // a restock above the low level allows the next warning
+  let mid = id;
+  if (cur) await env.DB.prepare('UPDATE materials SET name = ?, unit = ?, qty = ?, full = ?, cost = ?, low_sent = ?, updated_at = ? WHERE id = ?').bind(name, unit, qty, full, costH, lowSent, now, id).run();
+  else mid = (await env.DB.prepare('INSERT INTO materials (name, unit, qty, full, cost, updated_at) VALUES (?, ?, ?, ?, ?, ?)').bind(name, unit, qty, full, costH, now).run()).meta.last_row_id;
+  const delta = r3(qty - (cur ? cur.qty : 0));
+  if (delta) await env.DB.prepare('INSERT INTO stock_log (ts, material_id, delta, reason, user_id) VALUES (?, ?, ?, ?, ?)').bind(now, mid, delta, add ? 'buy' : cur ? 'fix' : 'start', user ? user.id : null).run();
+  await log(env, user, 'material', name, cur ? { qty: [cur.qty, qty], full: [cur.full, full], cost: [cur.cost / 100, cost] } : { new: true, qty, full, cost });
+  return { ok: true, id: mid };
+}
+
+// The materials for one unit of an item size (a kilo, a half kilo, one box …). lines: [{ m, q }]
+export async function saveRecipe(env, user, b, log) {
+  const item = String(b.item || '').slice(0, 40), size = String(b.size || '').slice(0, 10);
+  if (!item || !size || !(await env.DB.prepare('SELECT 1 FROM sizes WHERE item_id = ? AND id = ?').bind(item, size).first())) return { error: 'not_found' };
+  const ids = new Set((await env.DB.prepare('SELECT id FROM materials WHERE deleted = 0').all()).results.map(r => r.id));
+  const lines = (Array.isArray(b.lines) ? b.lines.slice(0, 30) : []).map(l => ({ m: +l.m, q: num(l.q, 1e4) })).filter(l => ids.has(l.m) && l.q > 0);
+  await env.DB.batch([env.DB.prepare('DELETE FROM recipes WHERE item_id = ? AND size_id = ?').bind(item, size),
+    ...lines.map(l => env.DB.prepare('INSERT INTO recipes (item_id, size_id, material_id, qty) VALUES (?, ?, ?, ?)').bind(item, size, l.m, l.q))]);
+  await log(env, user, 'recipe', item + ':' + size, { lines });
+  return { ok: true };
+}
+
+// An order's materials (its lines × the recipes); sign -1 takes them out, +1 gives them back.
+async function moveStock(env, o, sign, user) {
+  const need = (await env.DB.prepare('SELECT r.material_id m, SUM(r.qty * l.qty) q FROM order_lines l JOIN recipes r ON r.item_id = l.item_id AND r.size_id = l.size_id WHERE l.order_id = ? GROUP BY r.material_id').bind(o.id).all()).results;
+  const now = Date.now(), stmts = need.filter(n => n.q).flatMap(n => [
+    env.DB.prepare('UPDATE materials SET qty = ROUND(qty + ?, 3), updated_at = ? WHERE id = ?').bind(sign * n.q, now, n.m),
+    env.DB.prepare('INSERT INTO stock_log (ts, material_id, delta, reason, order_id, user_id) VALUES (?, ?, ?, ?, ?, ?)').bind(now, n.m, r3(sign * n.q), sign < 0 ? 'order' : 'back', o.id, user ? user.id : null)]);
+  stmts.push(env.DB.prepare('UPDATE orders SET stock_out = ? WHERE id = ?').bind(sign < 0 ? 1 : 0, o.id));
+  await env.DB.batch(stmts);
+  return need.map(n => n.m);
+}
+
+// Called after an order changed: take its materials out once it is being prepared, give them back if it is deleted.
+export async function stockForOrder(env, o, upd, user, notify) {
+  if (!(await invOn(env))) return;
+  // only when the order leaves «جديد» now: orders already past it when inventory was switched on are left alone
+  const deleted = 'deleted' in upd ? upd.deleted : o.deleted;
+  if (!o.stock_out && !deleted && upd.status && upd.status !== 'new' && o.status === 'new') {
+    const ms = await moveStock(env, o, -1, user);
+    if (ms.length) await lowAlerts(env, ms, notify);
+  } else if (o.stock_out && deleted) await moveStock(env, o, 1, user);
+}
+
+// One push per material when it falls under the low level; a restock above it allows the next one.
+async function lowAlerts(env, ids, notify) {
+  const pct = await lowPct(env);
+  const ms = (await env.DB.prepare(`SELECT * FROM materials WHERE deleted = 0 AND low_sent = 0 AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results.filter(m => isLow(m, pct));
+  for (const m of ms) {
+    await env.DB.prepare('UPDATE materials SET low_sent = 1 WHERE id = ?').bind(m.id).run();
+    const q = String(Math.max(0, r3(m.qty)));
+    await notify(env, { title: m.name + ' قرب يخلص', body: `باقي ${q} ${m.unit}. افتح قائمة المشتريات في المتجر.`, url: '/#sinv', tag: 'low-' + m.id });
+  }
+}
