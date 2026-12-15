@@ -282,6 +282,22 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
 .tray li{display:flex;gap:10px;align-items:baseline}
 .tray li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--olive);transform:translateY(-2px)}
 @media(max-width:700px){.tray .wrap{grid-template-columns:minmax(0,1fr)}}
+.bulk{background:var(--cream)}
+.bulk .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(22px,4vw,56px);align-items:start;padding-block:clamp(10px,3vw,40px) clamp(40px,6vw,80px)}
+.bulk h2{margin:0 0 10px;font-size:clamp(30px,3.6vw,42px);line-height:1.2}
+.bulk p.lead{margin:0 0 16px;max-width:32em}
+.bulk ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.bulk li{display:flex;gap:10px;align-items:baseline}
+.bulk li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--olive);transform:translateY(-2px)}
+.bulk form{background:#fff;border:1.5px solid var(--line);border-radius:24px;padding:20px}
+.bulk .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;align-items:end}
+.bulk .seg span{white-space:normal}
+.bulk .seg input:checked+span{background:var(--olive);border-color:var(--olive);color:var(--cream)}
+.bulk .btn{width:100%;margin-top:6px;border:0;font:inherit;font-size:17px;min-height:52px;cursor:pointer}
+.bulk .berr{color:#8a2b12;min-height:1.4em;margin:8px 2px 0;font-size:15px}
+.bulk .bnote{font-size:14px;color:var(--olive);text-align:center;margin:8px 0 0}
+@media(max-width:800px){.bulk .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:380px){.bulk .two{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="tray" id="tray">
   <div class="wrap">
@@ -296,6 +312,42 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
       </ul>
       <a class="btn btn-wa" data-en-href="https://wa.me/966535724622?text=Hello%20Vofa%2C%20I%27d%20like%20to%20ask%20about%20the%20tray%20filling%20service" href="https://wa.me/966535724622?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%DA%A4%D9%88%D9%81%D8%A7%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%AE%D8%AF%D9%85%D8%A9%20%D8%AA%D8%B9%D8%A8%D8%A6%D8%A9%20%D8%A7%D9%84%D8%B5%D9%88%D8%A7%D9%86%D9%8A" data-en="Ask about the service">استفسر عن الخدمة</a>
     </div>
+  </div>
+</section>
+<section class="bulk" id="bulk" aria-labelledby="bulkTitle">
+  <div class="wrap">
+    <div>
+      <h2 class="ar" id="bulkTitle" data-en="Large orders for companies and occasions">طلبات الشركات والمناسبات الكبيرة</h2>
+      <p class="lead" data-en="For company hospitality, events and large family occasions. We prepare the quantity and packaging that suit you.">لضيافة الشركات والفعاليات والمناسبات العائلية الكبيرة. نجهّز لكم الكمية والتغليف المناسب.</p>
+      <ul>
+        <li data-en="A price offer based on quantity and items">عرض سعر حسب الكمية والأصناف</li>
+        <li data-en="Individual boxes or serving trays">تغليف بعلب فردية أو صواني تقديم</li>
+        <li data-en="Packaging with your logo on request">تغليف بشعار جهتكم عند الطلب</li>
+        <li data-en="Order at least three days before the occasion">اطلب قبل المناسبة بثلاثة أيام على الأقل</li>
+      </ul>
+    </div>
+    <form id="bulkForm" novalidate>
+      <div class="two">
+        <div class="fld"><label for="bName" data-en="Name">الاسم</label><input id="bName" autocomplete="name" dir="auto"></div>
+        <div class="fld"><label for="bOrg" data-en="Company or organisation (optional)">الشركة أو الجهة (اختياري)</label><input id="bOrg" autocomplete="organization" dir="auto"></div>
+      </div>
+      <div class="fld"><label for="bPhone" data-en="Mobile number">رقم الجوال</label><input type="tel" id="bPhone" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="05xxxxxxxx" style="text-align:start"></div>
+      <fieldset class="seg" id="bOcc"><legend data-en="Type of occasion">نوع المناسبة</legend>
+        <label><input type="radio" name="bocc" value="0"><span data-en="Company or office">شركة أو مكتب</span></label><label><input type="radio" name="bocc" value="1"><span data-en="Event or conference">فعالية أو مؤتمر</span></label><label><input type="radio" name="bocc" value="2"><span data-en="Family occasion">مناسبة عائلية</span></label><label><input type="radio" name="bocc" value="3"><span data-en="Other">أخرى</span></label>
+      </fieldset>
+      <div class="fld"><label for="bDate" data-en="Date of the occasion">تاريخ المناسبة</label><input type="date" id="bDate"></div>
+      <fieldset class="seg" id="bGuests"><legend data-en="Approximate number of guests">عدد الضيوف التقريبي</legend>
+        <label><input type="radio" name="bguests" value="0"><span data-en="Under 50">أقل من 50</span></label><label><input type="radio" name="bguests" value="1"><span data-en="50 to 100">من 50 إلى 100</span></label><label><input type="radio" name="bguests" value="2"><span data-en="100 to 200">من 100 إلى 200</span></label><label><input type="radio" name="bguests" value="3"><span data-en="Over 200">أكثر من 200</span></label>
+      </fieldset>
+      <fieldset class="seg" id="bItems"><legend data-en="The items you would like">الأصناف اللي تبونها</legend></fieldset>
+      <fieldset class="seg" id="bPack"><legend data-en="Packaging">التغليف</legend>
+        <label><input type="checkbox" name="bpack" value="0"><span data-en="Individual boxes">علب فردية</span></label><label><input type="checkbox" name="bpack" value="1"><span data-en="Serving trays">صواني تقديم</span></label><label><input type="checkbox" name="bpack" value="2"><span data-en="With your logo">مع شعار جهتكم</span></label>
+      </fieldset>
+      <div class="fld"><label for="bNote" data-en="Notes (optional)">ملاحظات (اختياري)</label><textarea id="bNote" rows="3" dir="auto"></textarea></div>
+      <button type="submit" class="btn btn-wa" data-en="Send the request on WhatsApp">أرسل الطلب على واتساب</button>
+      <p class="berr" id="bErr" role="alert"></p>
+      <p class="bnote" data-en="Your request reaches us on WhatsApp, and we reply with a price offer.">يوصلنا طلبك على واتساب، ونرد عليك بعرض السعر.</p>
+    </form>
   </div>
 </section>
 
@@ -1211,6 +1263,48 @@ body.has-bar{padding-bottom:76px}
   addEventListener('scroll', onUp, { passive: true }); onUp();
   up.addEventListener('click', () => { scrollTo({ top: 0, behavior: SB() }); document.querySelector('.toplogo').focus({ preventScroll: true }); });
 
+  // large orders (Khalid approved, 15 Dec 2026): a short form that writes the request to Vofa's WhatsApp; at least 3 days ahead
+  const bOcc = [['شركة أو مكتب', 'Company or office'], ['فعالية أو مؤتمر', 'Event or conference'], ['مناسبة عائلية', 'Family occasion'], ['أخرى', 'Other']];
+  const bGuests = [['أقل من 50', 'Under 50'], ['من 50 إلى 100', '50 to 100'], ['من 100 إلى 200', '100 to 200'], ['أكثر من 200', 'Over 200']];
+  const bPack = [['علب فردية', 'Individual boxes'], ['صواني تقديم', 'Serving trays'], ['مع شعار جهتنا', 'With our logo']];
+  const bMin = () => { const d = new Date(); d.setDate(d.getDate() + 3); return ymd(d); };
+  function drawBulk() {
+    const box = $('bItems'); if (!box) return;
+    const on = new Set([...box.querySelectorAll('input:checked')].map(x => x.value));
+    box.querySelectorAll('label').forEach(l => l.remove());
+    items.forEach(it => { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" name="bitem" value="${esc(it.id)}"${on.has(it.id) ? ' checked' : ''}><span>${esc(nm(it))}</span>`; box.appendChild(l); });
+    $('bDate').min = bMin(); $('bErr').textContent = '';
+  }
+  if ($('bulkForm')) {
+    const pick = n => [...document.querySelectorAll(`input[name="${n}"]:checked`)].map(x => x.value);
+    $('bPhone').addEventListener('blur', () => { const v = $('bPhone').value.trim(); if (v && /^05\d{8}$/.test(normPhone(v))) $('bPhone').value = normPhone(v); });
+    $('bulkForm').addEventListener('change', () => { $('bErr').textContent = ''; });
+    $('bulkForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = $('bName').value.trim(), phone = normPhone($('bPhone').value), dv = $('bDate').value;
+      const bad = !name ? [$('bName'), tr('اكتب اسمك.', 'Please write your name.')]
+        : !/^05\d{8}$/.test(phone) ? [$('bPhone'), tr('اكتب رقم جوالك بهذا الشكل: 05xxxxxxxx', 'Please write your mobile number like this: 05xxxxxxxx')]
+        : !pick('bocc').length ? [document.querySelector('input[name=bocc]'), tr('اختر نوع المناسبة.', 'Please choose the type of occasion.')]
+        : !dv ? [$('bDate'), tr('اختر تاريخ المناسبة.', 'Please choose the date of the occasion.')]
+        : dv < bMin() ? [$('bDate'), tr('اطلب قبل المناسبة بثلاثة أيام على الأقل، اختر تاريخاً أبعد.', 'Please order at least three days before the occasion; choose a later date.')]
+        : !pick('bguests').length ? [document.querySelector('input[name=bguests]'), tr('اختر عدد الضيوف التقريبي.', 'Please choose the approximate number of guests.')]
+        : null;
+      if (bad) { $('bErr').textContent = bad[1]; bad[0].focus(); bad[0].scrollIntoView({ behavior: SB(), block: 'center' }); return; }
+      $('bErr').textContent = '';
+      const L = a => tr(a[0], a[1]), org = $('bOrg').value.trim(), note = $('bNote').value.trim();
+      const its = pick('bitem').map(id => items.find(it => it.id === id)).filter(Boolean).map(nm);
+      const pk = pick('bpack').map(i => L(bPack[+i]));
+      const sep = tr('، ', ', ');
+      const msg = [tr('مرحباً ڤوفا، أرغب بطلب لمناسبة كبيرة.', 'Hello Vofa, I would like to place a large order.'), '',
+        tr('الاسم: ', 'Name: ') + name, org ? tr('الجهة: ', 'Organisation: ') + org : '', tr('الجوال: ', 'Mobile: ') + phone,
+        tr('المناسبة: ', 'Occasion: ') + L(bOcc[+pick('bocc')[0]]), tr('التاريخ: ', 'Date: ') + fmtDate(dv),
+        tr('عدد الضيوف: ', 'Guests: ') + L(bGuests[+pick('bguests')[0]]),
+        its.length ? tr('الأصناف: ', 'Items: ') + its.join(sep) : '', pk.length ? tr('التغليف: ', 'Packaging: ') + pk.join(sep) : '',
+        note ? tr('ملاحظات: ', 'Notes: ') + note : ''].filter((x, k) => x || k === 1).join('\n');
+      location.href = WA + encodeURIComponent(msg);
+    });
+  }
+
   // language
   function applyLang(l, persist) {
     lang = l === 'en' ? 'en' : 'ar'; const en = EN();
@@ -1220,7 +1314,7 @@ body.has-bar{padding-bottom:76px}
     const lb = $('langBtn'); lb.textContent = en ? 'عربي' : 'English'; lb.lang = en ? 'ar' : 'en'; lb.setAttribute('aria-label', en ? 'التبديل إلى العربية' : 'Switch to English');
     renderGrid(); applyFilter(); fulLabels(); drawOcc(); $('err').textContent = ''; drawAll();
     if (!$('lb').hidden) lbUpdate();
-    renderRevs();
+    renderRevs(); drawBulk();
     if (persist) { try { localStorage.setItem('vofa-lang', lang); } catch (e) {} try { const u = new URL(location.href); if (en) u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang'); history.replaceState(null, '', u); } catch (e) {} }
   }
   $('langBtn').addEventListener('click', () => { applyLang(EN() ? 'ar' : 'en', true); $('langBtn').focus(); });
