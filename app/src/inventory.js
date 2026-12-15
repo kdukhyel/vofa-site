@@ -13,9 +13,7 @@ export async function invView(env) {
   const [on, low] = [await invOn(env), await lowPct(env)];
   const materials = (await env.DB.prepare('SELECT id, name, unit, qty, full, cost FROM materials WHERE deleted = 0 ORDER BY name').all()).results;
   const recipes = (await env.DB.prepare('SELECT r.item_id item, r.size_id size, r.material_id m, r.qty q FROM recipes r JOIN materials m ON m.id = r.material_id WHERE m.deleted = 0').all()).results;
-  // the basics (milk, butter, cream …) are not counted: one rough amount per item size (SAR), «تكلفة الأساسيات تقريباً» (Khalid, 15 Dec 2026)
-  let extra = {}; try { extra = JSON.parse(((await env.DB.prepare("SELECT value FROM settings WHERE key = 'rx'").first()) || {}).value || '{}'); } catch (e) {}
-  return { on, low, units: UNITS, materials, recipes, extra };
+  return { on, low, units: UNITS, materials, recipes };
 }
 
 const num = (v, max) => { const x = Number(String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.')); return Number.isFinite(x) && x >= 0 && x <= max ? r3(x) : null; };
@@ -70,12 +68,6 @@ export async function saveRecipe(env, user, b, log) {
   return { ok: true };
 }
 
-// «تكلفة الأساسيات لكل صنف»: one rough amount per item (per kilo for the kilo items), for the profit only (Khalid, 15 Dec 2026)
-export async function saveExtra(env, user, b, log) {
-  const ex = {}; for (const [k, v] of Object.entries((b && b.extra) || {}).slice(0, 50)) { const n = num(v, 1e5); if (/^[a-z0-9-]{1,40}$/.test(k) && n) ex[k] = n; }
-  await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('rx', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(ex)).run();
-  await log(env, user, 'recipe', 'extra', ex); return { ok: true };
-}
 
 // An order's materials (its lines × the recipes); sign -1 takes them out, +1 gives them back.
 async function moveStock(env, o, sign, user) {
