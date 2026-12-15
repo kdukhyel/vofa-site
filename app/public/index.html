@@ -1483,7 +1483,7 @@ function newItemSheet() {
 let INV = { on: false, low: 20, units: [], materials: [], recipes: [] }, sView = 'menu';
 async function loadInv() { try { INV = await api('/api/inv'); } catch (e) {} if (sView === 'inv' && !INV.on) sView = 'menu'; renderStore(); }
 const QN = x => N(String(Math.round(x * 100) / 100));
-const lowM = m => m.full > 0 && m.qty <= m.full * INV.low / 100;
+const lowM = m => !m.basic && m.full > 0 && m.qty <= m.full * INV.low / 100;
 const matOf = id => INV.materials.find(m => m.id === id);
 const recOf = (item, size) => INV.recipes.filter(r => r.item === item && r.size === size);
 const costOf = (item, size) => Math.round(recOf(item, size).reduce((a, r) => { const m = matOf(r.m); return a + (m ? r.q * m.cost : 0); }, 0)) / 100;
@@ -1491,14 +1491,15 @@ const priceOf = (it, z) => z.kg ? ([...it.tiers].sort((a, b) => a.kg - b.kg)[0] 
 const sizeName = (it, z) => esc(it.name_ar) + (it.sizes.length > 1 || z.kg ? ' · ' + esc(z.label_ar || 'كيلو') : '');
 const rnd = x => Math.round(x * 100) / 100;
 function renderInv() {
-  const low = INV.materials.filter(lowM), M = INV.materials;
+  const low = INV.materials.filter(lowM), M = INV.materials.filter(m => !m.basic), B = INV.materials.filter(m => m.basic);
   const rows = store.items.flatMap(it => it.sizes.map(z => [it, z]));
   $('sInv').innerHTML = (low.length ? `<div class="card invlow"><b>${low.length === 1 ? 'مادة قربت تخلص' : low.length === 2 ? 'مادتين قربت تخلص' : N(low.length) + ' مواد قربت تخلص'}</b><button type="button" class="btn olive small" data-shop>قائمة المشتريات</button></div>` : '')
     + '<h3 class="sec" style="margin-top:4px">المواد</h3>'
-    + (M.length ? `<div class="card list">${M.map(m => { const p = m.full > 0 ? Math.max(0, Math.min(100, m.qty / m.full * 100)) : 0; return `<button type="button" class="mrow" data-mat="${m.id}">
+    + (M.length || B.length ? `<div class="card list">${M.map(m => { const p = m.full > 0 ? Math.max(0, Math.min(100, m.qty / m.full * 100)) : 0; return `<button type="button" class="mrow" data-mat="${m.id}">
         <span class="mn">${esc(m.name)}${lowM(m) ? ' <span class="tag tg-unc">قليل</span>' : ''}</span><span class="mq">${QN(Math.max(0, m.qty))} ${esc(m.unit)}</span>
         <span class="mbar${lowM(m) ? ' low' : ''}"><i style="width:${p}%"></i></span></button>`; }).join('')}<button type="button" class="madd" data-madd>${ICON.plus}إضافة مادة</button></div>
       <p class="hint">قيمة المخزون الحالي: ${SAR(rnd(M.reduce((a, m) => a + Math.max(0, m.qty) * m.cost, 0) / 100))}</p>`
+      + (B.length ? `<h3 class="sec">الأساسيات</h3><p class="hint" style="margin-top:0">ما تخلص ولا تنقص ولا يجي منها تنبيه. سعرها يدخل في تكلفة كل منتج حسب وصفته.</p><div class="card list">${B.map(m => `<button type="button" class="mrow" data-mat="${m.id}"><span class="mn">${esc(m.name)}</span><span class="mq">${SAR(m.cost / 100)} لل${esc(m.unit)}</span></button>`).join('')}</div>` : '')
       : '<div class="card list"><p class="hint" style="margin:0">ما فيه مواد بعد. أضف أول مادة: الاسم والكمية وسعر الوحدة.</p><button type="button" class="btn olive wide" data-madd>إضافة مادة</button></div>')
     + `<h3 class="sec">وصفات المنتجات</h3>${(() => { const no = store.items.filter(it => !it.sizes.some(z => recOf(it.id, z.id).length)).length; return no ? `<p class="hint" style="margin-top:0">${N(no)} من ${N(store.items.length)} بدون وصفة. بدون الوصفة ما ينقص المخزون ولا يُحسب الربح.</p>` : ''; })()}<div class="card list">${store.items.map(it => { const zs = it.sizes.filter(z => recOf(it.id, z.id).length);
         const q = zs.length ? zs.map(z => (it.sizes.length > 1 ? (z.kg ? 'الكيلو' : z.label_ar || '') + ' ' : '') + 'ربح ' + SAR(rnd(priceOf(it, z) - costOf(it.id, z.id)))).join(' · ') : '<span class="hint" style="margin:0">بدون وصفة</span>';
@@ -1579,15 +1580,16 @@ function micWire(s, id, o) {
 function matSheet(m) {
   const isNew = !m; m = m || { name: '', unit: INV.units[0], qty: 0, full: 0, cost: 0 };
   const s = openSheet(isNew ? 'إضافة مادة' : m.name, `${micHtml('mMic', 'قل تفاصيل المادة بصوتك', isNew ? 'مثلاً: بيكان بالكيلو، عندي 3 كيلو، المليان 10 كيلو، الكيلو بـ 85 ريال.' : 'مثلاً: اشتريت 5 كيلو، أو: الكيلو صار بـ 90 ريال.')}
-    ${isNew ? '' : `<h3 class="sec" style="margin-top:0">اشتريت</h3><div class="card list"><p class="hint" style="margin:0">عندك الحين ${QN(Math.max(0, m.qty))} ${esc(m.unit)}.</p>
+    ${isNew ? '' : `<div id="mBuy"${m.basic ? ' hidden' : ''}><h3 class="sec" style="margin-top:0">اشتريت</h3><div class="card list"><p class="hint" style="margin:0">عندك الحين ${QN(Math.max(0, m.qty))} ${esc(m.unit)}.</p>
       <div class="fld"><label for="mA">الكمية اللي اشتريتها (${esc(m.unit)})</label><input class="in" id="mA" inputmode="decimal" dir="ltr" style="text-align:right"></div>
       <div class="fld"><label for="mP">كم دفعت عليها؟ (ر.س، اختياري)</label><input class="in" id="mP" inputmode="decimal" dir="ltr" style="text-align:right"><p class="hint" style="margin:4px 0 0">يتحدّث سعر الوحدة، ويُسجَّل مصروف «مواد خام» في الحسابات.</p></div>
       <button type="button" class="btn olive wide" id="mAdd">أضف للمخزون</button></div>
-    <h3 class="sec">تعديل المادة</h3>`}<div class="card list">
+    </div><h3 class="sec">تعديل المادة</h3>`}<div class="card list">
+      <label class="sw"><span class="t">مادة أساسية<small>مثل الحليب والزبدة والبيض: ما تخلص ولا يجي منها تنبيه، بس سعرها يدخل في التكلفة.</small></span><input type="checkbox" id="mB"${m.basic ? ' checked' : ''}></label>
       <div class="fld"><label for="mN">الاسم</label><input class="in" id="mN" maxlength="60" value="${esc(m.name)}" placeholder="مثلاً: بيكان"></div>
       <div class="fld"><label for="mU">الوحدة</label><select class="in" id="mU">${INV.units.map(u => `<option${u === m.unit ? ' selected' : ''}>${u}</option>`).join('')}</select></div>
-      <div class="fld"><label for="mQ">${isNew ? 'الكمية الموجودة الآن' : 'تعديل الكمية الموجودة (إذا تلف شي أو العدّ مختلف)'}</label><input class="in" id="mQ" inputmode="decimal" dir="ltr" style="text-align:right" value="${isNew ? '' : rnd(m.qty)}"></div>
-      <div class="fld"><label for="mF">الكمية لما يكون المخزون مليان</label><input class="in" id="mF" inputmode="decimal" dir="ltr" style="text-align:right" value="${m.full || ''}"><p class="hint" style="margin:4px 0 0">منها يُحسب تنبيه «قرب يخلص» وقائمة المشتريات.</p></div>
+      <div class="fld mqty"${m.basic ? ' hidden' : ''}><label for="mQ">${isNew ? 'الكمية الموجودة الآن' : 'تعديل الكمية الموجودة (إذا تلف شي أو العدّ مختلف)'}</label><input class="in" id="mQ" inputmode="decimal" dir="ltr" style="text-align:right" value="${isNew ? '' : rnd(m.qty)}"></div>
+      <div class="fld mqty"${m.basic ? ' hidden' : ''}><label for="mF">الكمية لما يكون المخزون مليان</label><input class="in" id="mF" inputmode="decimal" dir="ltr" style="text-align:right" value="${m.full || ''}"><p class="hint" style="margin:4px 0 0">منها يُحسب تنبيه «قرب يخلص» وقائمة المشتريات.</p></div>
       <div class="fld"><label for="mC">سعر الوحدة بالريال</label><input class="in" id="mC" inputmode="decimal" dir="ltr" style="text-align:right" value="${m.cost ? m.cost / 100 : ''}"></div>
     </div>
     <button type="button" class="btn olive wide" id="mSave" style="margin-top:16px">حفظ</button>
@@ -1599,12 +1601,14 @@ function matSheet(m) {
     if (isNew) put('#mQ', f.qty != null ? f.qty : f.add); else { put('#mQ', f.qty); put('#mA', f.add); }
     toast('عبّيت الحقول. راجعها قبل الحفظ.');
   } });
+  s.addEventListener('change', e => { if (e.target.id !== 'mB') return; s.querySelectorAll('.mqty').forEach(x => x.hidden = e.target.checked); if (q('#mBuy')) q('#mBuy').hidden = e.target.checked; });
   const send = async body => { try { await api('/api/inv/material' + (isNew ? '' : '/' + m.id), { method: isNew ? 'POST' : 'PUT', body }); s.close(); await loadInv(); return true; } catch (er) { toast(errText(er)); return false; } };
   s.addEventListener('click', async e => {
     if (e.target.closest('#mSave')) {
       const name = q('#mN').value.trim(), qty = toNum(q('#mQ').value), full = toNum(q('#mF').value), cost = toNum(q('#mC').value);
       if (!name) return toast('اكتب اسم المادة.');
-      if (await send({ name, unit: q('#mU').value, qty: qty || 0, full: full || 0, cost: cost || 0 })) toast(isNew ? 'أُضيفت المادة' : 'حُفظ');
+      const basic = q('#mB').checked; if (basic && !cost) return toast('اكتب سعر الوحدة.');
+      if (await send({ name, unit: q('#mU').value, qty: qty || 0, full: full || 0, cost: cost || 0, basic })) toast(isNew ? 'أُضيفت المادة' : 'حُفظ');
     }
     if (e.target.closest('#mAdd')) { const a = toNum(q('#mA').value), pd = toNum(q('#mP').value); if (!a) return toast('اكتب الكمية اللي اشتريتها.'); if (await send(pd ? { add: a, paid: pd } : { add: a })) toast(pd ? 'أُضيفت للمخزون وسُجّل المصروف' : 'أُضيفت للمخزون'); }
     if (e.target.closest('#mDel') && await ask('حذف ' + m.name + '؟', 'تنحذف من المخزون ومن وصفات المنتجات.', 'حذف المادة', 'العودة', true)) { if (await send({ del: true })) toast('حُذفت'); }
@@ -1681,12 +1685,13 @@ function quickMat(name, done) {
       <div class="fld"><label for="qmN">الاسم</label><input class="in" id="qmN" maxlength="60" value="${esc(name)}" placeholder="مثلاً: بيكان"></div>
       <div class="fld"><label for="qmU">الوحدة</label><select class="in" id="qmU">${INV.units.map(u => `<option>${u}</option>`).join('')}</select></div>
       <div class="fld"><label for="qmC">سعر الوحدة بالريال</label><input class="in" id="qmC" inputmode="decimal" dir="ltr" style="text-align:right"></div>
+      <label class="sw"><span class="t">مادة أساسية<small>ما تخلص ولا يجي منها تنبيه.</small></span><input type="checkbox" id="qmB"></label>
       <div class="fld"><label for="qmQ">الموجود الآن (اختياري)</label><input class="in" id="qmQ" inputmode="decimal" dir="ltr" style="text-align:right"></div></div>
     <button type="button" class="btn olive wide" id="qmGo" style="margin-top:14px">إضافة</button>`);
   s.addEventListener('click', async e => {
     if (!e.target.closest('#qmGo')) return;
     const n = s.querySelector('#qmN').value.trim(); if (!n) return toast('اكتب اسم المادة.');
-    const body = { name: n, unit: s.querySelector('#qmU').value, cost: toNum(s.querySelector('#qmC').value) || 0, qty: toNum(s.querySelector('#qmQ').value) || 0, full: toNum(s.querySelector('#qmQ').value) || 0 };
+    const body = { name: n, unit: s.querySelector('#qmU').value, cost: toNum(s.querySelector('#qmC').value) || 0, qty: toNum(s.querySelector('#qmQ').value) || 0, full: toNum(s.querySelector('#qmQ').value) || 0, basic: s.querySelector('#qmB').checked };
     try { const r = await api('/api/inv/material', { method: 'POST', body }); INV = await api('/api/inv'); s.close(); const m = matOf(r.id); if (m) done(m); toast('أُضيفت ' + n); }
     catch (er) { toast(errText(er)); }
   });

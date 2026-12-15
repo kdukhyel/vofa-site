@@ -7,11 +7,11 @@ const r3 = x => Math.round(x * 1000) / 1000;
 const setting = async (env, k) => ((await env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first()) || {}).value;
 export const invOn = async env => (await setting(env, 'inv_on')) === '1';
 const lowPct = async env => { const v = +(await setting(env, 'inv_low')); return v >= 5 && v <= 80 ? v : 20; };
-const isLow = (m, pct) => m.full > 0 && m.qty <= m.full * pct / 100;
+const isLow = (m, pct) => !m.basic && m.full > 0 && m.qty <= m.full * pct / 100;
 
 export async function invView(env) {
   const [on, low] = [await invOn(env), await lowPct(env)];
-  const materials = (await env.DB.prepare('SELECT id, name, unit, qty, full, cost FROM materials WHERE deleted = 0 ORDER BY name').all()).results;
+  const materials = (await env.DB.prepare('SELECT id, name, unit, qty, full, cost, basic FROM materials WHERE deleted = 0 ORDER BY basic, name').all()).results;
   const recipes = (await env.DB.prepare('SELECT r.item_id item, r.size_id size, r.material_id m, r.qty q FROM recipes r JOIN materials m ON m.id = r.material_id WHERE m.deleted = 0').all()).results;
   return { on, low, units: UNITS, materials, recipes };
 }
@@ -29,7 +29,7 @@ export async function saveMaterial(env, user, id, b, log) {
   }
   const name = String(b.name == null ? (cur && cur.name) || '' : b.name).trim().slice(0, 60);
   const unit = UNITS.includes(b.unit) ? b.unit : cur ? cur.unit : UNITS[0];
-  const full = 'full' in b ? num(b.full, 1e5) : cur ? cur.full : 0;
+  let full = 'full' in b ? num(b.full, 1e5) : cur ? cur.full : 0;
   // «اشتريت كمية»: what was paid for it sets the price per unit and goes into «الحسابات» as a raw-materials expense
   const paid = 'paid' in b && b.paid !== '' && b.paid != null ? num(b.paid, 1e6) : 0;
   if (paid == null) return { error: 'bad_amount' };
@@ -38,21 +38,23 @@ export async function saveMaterial(env, user, id, b, log) {
   const add = 'add' in b ? num(b.add, 1e5) : 0;
   if (!name) return { error: 'bad_name' };
   if (full == null || cost == null || qty == null || add == null) return { error: 'bad_amount' };
-  qty = r3(qty + add);
+  const basic = 'basic' in b ? (b.basic ? 1 : 0) : cur ? cur.basic : 0;
+  qty = basic ? 0 : r3(qty + add);
   if (paid && add) cost = Math.round(paid / add * 100) / 100;
+  if (basic) full = 0;
   const costH = Math.round(cost * 100), pct = await lowPct(env);
   const lowSent = isLow({ qty, full }, pct) ? (cur ? cur.low_sent : 0) : 0; // a restock above the low level allows the next warning
   let mid = id;
-  if (cur) await env.DB.prepare('UPDATE materials SET name = ?, unit = ?, qty = ?, full = ?, cost = ?, low_sent = ?, updated_at = ? WHERE id = ?').bind(name, unit, qty, full, costH, lowSent, now, id).run();
-  else mid = (await env.DB.prepare('INSERT INTO materials (name, unit, qty, full, cost, updated_at) VALUES (?, ?, ?, ?, ?, ?)').bind(name, unit, qty, full, costH, now).run()).meta.last_row_id;
-  const delta = r3(qty - (cur ? cur.qty : 0));
+  if (cur) await env.DB.prepare('UPDATE materials SET name = ?, unit = ?, qty = ?, full = ?, cost = ?, low_sent = ?, basic = ?, updated_at = ? WHERE id = ?').bind(name, unit, qty, full, costH, lowSent, basic, now, id).run();
+  else mid = (await env.DB.prepare('INSERT INTO materials (name, unit, qty, full, cost, basic, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(name, unit, qty, full, costH, basic, now).run()).meta.last_row_id;
+  const delta = basic ? 0 : r3(qty - (cur ? cur.qty : 0));
   if (delta) await env.DB.prepare('INSERT INTO stock_log (ts, material_id, delta, reason, user_id) VALUES (?, ?, ?, ?, ?)').bind(now, mid, delta, add ? 'buy' : cur ? 'fix' : 'start', user ? user.id : null).run();
   if (paid && add) {
     const day = new Date(now + 3 * 36e5).toISOString().slice(0, 10), note = `${name}: ${r3(add)} ${unit}`.slice(0, 120);
     await env.DB.prepare('INSERT INTO entries (kind, day, amount, cat, note, pay, order_ref, user_id, user_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?)')
       .bind('out', day, Math.round(paid * 100), 'raw', note, user ? user.id : null, user ? user.name : null, now, now).run();
   }
-  await log(env, user, 'material', name, cur ? { qty: [cur.qty, qty], full: [cur.full, full], cost: [cur.cost / 100, cost] } : { new: true, qty, full, cost });
+  await log(env, user, 'material', name, cur ? { qty: [cur.qty, qty], full: [cur.full, full], cost: [cur.cost / 100, cost] } : { new: true, qty, full, cost, basic });
   return { ok: true, id: mid };
 }
 
@@ -71,7 +73,7 @@ export async function saveRecipe(env, user, b, log) {
 
 // An order's materials (its lines × the recipes); sign -1 takes them out, +1 gives them back.
 async function moveStock(env, o, sign, user) {
-  const need = (await env.DB.prepare('SELECT r.material_id m, SUM(r.qty * l.qty) q FROM order_lines l JOIN recipes r ON r.item_id = l.item_id AND r.size_id = l.size_id WHERE l.order_id = ? GROUP BY r.material_id').bind(o.id).all()).results;
+  const need = (await env.DB.prepare('SELECT r.material_id m, SUM(r.qty * l.qty) q FROM order_lines l JOIN recipes r ON r.item_id = l.item_id AND r.size_id = l.size_id JOIN materials mt ON mt.id = r.material_id AND mt.basic = 0 WHERE l.order_id = ? GROUP BY r.material_id').bind(o.id).all()).results;
   const now = Date.now(), stmts = need.filter(n => n.q).flatMap(n => [
     env.DB.prepare('UPDATE materials SET qty = ROUND(qty + ?, 3), updated_at = ? WHERE id = ?').bind(sign * n.q, now, n.m),
     env.DB.prepare('INSERT INTO stock_log (ts, material_id, delta, reason, order_id, user_id) VALUES (?, ?, ?, ?, ?, ?)').bind(now, n.m, r3(sign * n.q), sign < 0 ? 'order' : 'back', o.id, user ? user.id : null)]);
