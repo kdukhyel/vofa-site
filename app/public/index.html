@@ -197,6 +197,11 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .mrow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;width:100%;background:none;border:0;padding:10px 0;font:inherit;color:inherit;text-align:start;cursor:pointer;border-bottom:1px solid var(--line)}.mrow:last-child{border-bottom:0}.mrow .mn{font-size:17px}.mrow .mq{font-size:16px;white-space:nowrap}
 .mbar{grid-column:1/-1;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.mbar i{display:block;height:100%;background:var(--olive);border-radius:9px}.mbar.low i{background:var(--brown)}
 .invlow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--gold);border-color:var(--gold);margin-bottom:12px}
+.invhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.invhd .sec{margin:0}
+.qrow{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.qrow:last-child{border-bottom:0}.qrow .mn{font-size:17px}
+.qstep{display:flex;align-items:center;gap:6px}.qstep button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--olive);background:none;color:var(--olive);display:grid;place-items:center;cursor:pointer;padding:0}.qstep button svg{width:20px;height:20px}
+.qstep .qv{min-width:74px;text-align:center;font-size:16px;white-space:nowrap}.qrow.chg .qv{color:var(--olive);font-weight:600}
+.cbr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:6px 0;font-size:15.5px}.cbr small{display:block;font-size:13.5px;color:var(--olive)}.cbr.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:10px;font-weight:600}.cbr.all{border-top:1.5px solid var(--brown);margin-top:6px;padding-top:12px;font-size:17px;font-weight:700}
 .rcrow{display:flex;align-items:center;gap:10px;padding:0;cursor:default}.rcrow .rcmain{flex:1;min-width:0;display:block;background:none;border:0;padding:10px 0;font:inherit;color:inherit;text-align:start;cursor:pointer}.rcrow .mn{display:block}.rcrow .rcsub{display:block;font-size:14px;color:var(--olive);margin-top:2px}
 .rshare{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 12px;border:1.5px solid var(--olive);border-radius:999px;background:none;color:var(--olive);font:inherit;font-size:15px;cursor:pointer}.rshare svg{width:18px;height:18px}
 .rrow{display:grid;grid-template-columns:1fr 96px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.rrow:last-child{border-bottom:0}.rrow label{font-size:16.5px}.rrow label small{display:block;font-size:13.5px;color:var(--olive)}.rrow .in{text-align:center}
@@ -443,6 +448,7 @@ const ICON = {
   right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
   left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg>',
+  minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
   fan: '<svg viewBox="0 0 182.26 204.89" aria-hidden="true" fill="currentColor"><use href="#m"/></svg>'
@@ -1243,15 +1249,17 @@ $('sList').addEventListener('click', e => {
 });
 
 // ---------- inventory and profit per product «المخزون وربح المنتجات» (approved 14 Dec 2026; on/off in «الإعدادات») ----------
-let INV = { on: false, low: 20, units: [], materials: [], recipes: [] }, sView = 'menu';
+let INV = { on: false, low: 20, units: [], materials: [], recipes: [] }, sView = 'menu', qEdit = null;
 async function loadInv() { try { INV = await api('/api/inv'); } catch (e) {} if (sView === 'inv' && !INV.on) sView = 'menu'; renderStore(); }
 const QN = x => N(String(Math.round(x * 100) / 100));
 const lowM = m => m.full > 0 && m.qty <= m.full * INV.low / 100;
 const matOf = id => INV.materials.find(m => m.id === id);
 const recOf = (item, size) => INV.recipes.filter(r => r.item === item && r.size === size);
 const kiloOf = it => it && it.sizes.find(z => z.kg);
-const recEff = (item, size) => { const own = recOf(item, size); if (own.length || size !== 'h') return own; const it = store && store.items.find(x => x.id === item), k = kiloOf(it);
-  return k ? recOf(item, k.id).map(r => ({ ...r, q: r.q / 2 })) : own; };
+const isPack = id => !!(matOf(id) || {}).pack;
+// a half kilo of a kilo product: half the kilo's ingredients, plus its own packaging (unless an old recipe of its own has ingredients)
+const recEff = (item, size) => { const own = recOf(item, size); if (size !== 'h' || own.some(r => !isPack(r.m))) return own; const it = store && store.items.find(x => x.id === item), k = kiloOf(it);
+  return k ? [...recOf(item, k.id).filter(r => !isPack(r.m)).map(r => ({ ...r, q: r.q / 2 })), ...own] : own; };
 const costOf = (item, size) => Math.round(recEff(item, size).reduce((a, r) => { const m = matOf(r.m); return a + (m ? r.q * m.cost : 0); }, 0)) / 100;
 const priceOf = (it, z) => z.kg ? ([...it.tiers].sort((a, b) => a.kg - b.kg)[0] || {}).price || 0 : z.price; // a kilo at the one-kilo price
 const sizeName = (it, z) => esc(it.name_ar) + (it.sizes.length > 1 || z.kg ? ' · ' + esc(z.label_ar || 'كيلو') : '');
@@ -1259,16 +1267,35 @@ const rnd = x => Math.round(x * 100) / 100;
 function renderInv() {
   const low = INV.materials.filter(lowM), M = INV.materials;
   $('sInv').innerHTML = (low.length ? `<div class="card invlow"><b>${low.length === 1 ? 'مادة قربت تخلص' : low.length === 2 ? 'مادتين قربت تخلص' : N(low.length) + ' مواد قربت تخلص'}</b><button type="button" class="btn olive small" data-shop>قائمة المشتريات</button></div>` : '')
-    + (M.length ? `<div class="card list">${M.map(m => { const p = m.full > 0 ? Math.max(0, Math.min(100, m.qty / m.full * 100)) : 0; return `<button type="button" class="mrow" data-mat="${m.id}">
-        <span class="mn">${esc(m.name)}${lowM(m) ? ' <span class="tag tg-unc">قليل</span>' : ''}</span><span class="mq">${QN(Math.max(0, m.qty))} ${esc(m.unit)}</span>
-        <span class="mbar${lowM(m) ? ' low' : ''}"><i style="width:${p}%"></i></span></button>`; }).join('')}</div>`
+    + (M.length ? `<div class="invhd"><h3 class="sec">الموجود في المخزون</h3>${qEdit ? `<span style="display:flex;gap:8px"><button type="button" class="btn ghost small" data-qcancel>إلغاء</button><button type="button" class="btn olive small" data-qsave>${ICON.ok}حفظ</button></span>` : `<button type="button" class="btn line small" data-qedit aria-label="تعديل الكميات">${ICON.pen}تعديل الكميات</button>`}</div>`
+      + (qEdit ? `<div class="card list">${M.map(m => { const v = qEdit[m.id], chg = v !== rnd(Math.max(0, m.qty)); return `<div class="qrow${chg ? ' chg' : ''}"><span class="mn">${esc(m.name)}</span>
+        <span class="qstep"><button type="button" data-qm="${m.id}" data-d="-1" aria-label="أنقص ${esc(m.name)}">${ICON.minus}</button><span class="qv">${QN(v)} ${esc(m.unit)}</span><button type="button" data-qm="${m.id}" data-d="1" aria-label="زِد ${esc(m.name)}">${ICON.plus}</button></span></div>`; }).join('')}</div>
+        <p class="hint" style="margin-top:8px">كل ضغطة: نصف كيلو أو نصف لتر، 50 غرام، أو وحدة وحدة للعلب والحبات والأكياس والصواني. لكمية دقيقة افتح المادة نفسها.</p>`
+      : `<div class="card list">${M.map(m => { const p = m.full > 0 ? Math.max(0, Math.min(100, m.qty / m.full * 100)) : 0; return `<button type="button" class="mrow" data-mat="${m.id}">
+        <span class="mn">${esc(m.name)}${m.pack ? ' <span class="tag">تغليف</span>' : ''}${lowM(m) ? ' <span class="tag tg-unc">قليل</span>' : ''}</span><span class="mq">${QN(Math.max(0, m.qty))} ${esc(m.unit)}</span>
+        <span class="mbar${lowM(m) ? ' low' : ''}"><i style="width:${p}%"></i></span></button>`; }).join('')}</div>`)
       : '<div class="card"><p class="hint" style="margin:0">ما فيه مواد بعد. اضغط «إضافة مادة» واكتب الاسم والكمية وسعر الوحدة.</p></div>')
     + `<h3 class="sec">وصفات المنتجات</h3><div class="card list">${store.items.map(it => { const zs = it.sizes.filter(z => recEff(it.id, z.id).length), pf = z => rnd(priceOf(it, z) - costOf(it.id, z.id));
         const sub = !zs.length ? '' : it.sizes.length > 1 ? 'ربح ' + zs.map(z => esc(szLbl(z)) + ' ' + N(pf(z))).join(' · ') + ' ر.س' : 'ربح ' + SAR(pf(zs[0]));
         return `<div class="mrow rcrow"><button type="button" class="rcmain" data-rec="${esc(it.id)}"><span class="mn">${esc(it.name_ar)}</span><span class="rcsub">${sub || 'بدون وصفة'}</span></button><button type="button" class="rshare" data-rshare="${esc(it.id)}" aria-label="مشاركة وصفة ${esc(it.name_ar)}">${ICON.share}مشاركة</button></div>`; }).join('')}</div>
     <p class="hint" style="margin-top:12px">كل طلب يدخل «قيد التحضير» ينقص المواد حسب وصفة كل صنف. وتقدر تعدّل الكمية بيدك إذا اشتريت أو تلف شي.</p>`;
 }
-$('sInv').addEventListener('click', e => {
+// «تعديل الكميات» (Khalid, 15 Dec 2026): the pencil on the stock box gives each material − and ＋, then «حفظ» saves the changed ones
+const qStep = u => u === 'كيلو' || u === 'لتر' ? 0.5 : u === 'غرام' ? 50 : 1;
+$('sInv').addEventListener('click', async e => {
+  if (e.target.closest('[data-qedit]')) { qEdit = Object.fromEntries(INV.materials.map(m => [m.id, rnd(Math.max(0, m.qty))])); return renderInv(); }
+  if (e.target.closest('[data-qcancel]')) { qEdit = null; return renderInv(); }
+  const qb = e.target.closest('[data-qm]');
+  if (qb && qEdit) { const m = matOf(+qb.dataset.qm); if (m) { qEdit[m.id] = Math.max(0, rnd(qEdit[m.id] + +qb.dataset.d * qStep(m.unit))); renderInv(); } return; }
+  const sv = e.target.closest('[data-qsave]');
+  if (sv && qEdit) {
+    const ch = INV.materials.filter(m => qEdit[m.id] !== rnd(Math.max(0, m.qty)));
+    if (!ch.length) { qEdit = null; return renderInv(); }
+    sv.disabled = true;
+    try { for (const m of ch) await api('/api/inv/material/' + m.id, { method: 'PUT', body: { qty: qEdit[m.id] } }); toast(ch.length === 1 ? 'حُفظت الكمية' : 'حُفظت الكميات'); qEdit = null; await loadInv(); }
+    catch (er) { sv.disabled = false; toast(errText(er)); }
+    return;
+  }
   const m = e.target.closest('[data-mat]'); if (m) return matSheet(matOf(+m.dataset.mat));
   const sh = e.target.closest('[data-rshare]'); if (sh) return shareRec(sh.dataset.rshare);
   const r = e.target.closest('[data-rec]'); if (r) return recSheet(r.dataset.rec);
@@ -1327,6 +1354,7 @@ function matSheet(m) {
   const isNew = !m; m = m || { name: '', unit: INV.units[0], qty: 0, full: 0, cost: 0 };
   const s = openSheet(isNew ? 'إضافة مادة' : m.name, `${micHtml('mMic', 'قل تفاصيل المادة بصوتك', isNew ? 'مثلاً: بيكان بالكيلو، عندي 3 كيلو، المليان 10 كيلو، الكيلو بـ 85 ريال.' : 'مثلاً: اشتريت 5 كيلو، أو: الكيلو صار بـ 90 ريال.')}<div class="card list">
       <div class="fld"><label for="mN">الاسم</label><input class="in" id="mN" maxlength="60" value="${esc(m.name)}" placeholder="مثلاً: بيكان"></div>
+      <div><div class="lbl">النوع</div><div class="chips" id="mK" role="group" aria-label="النوع"><button type="button" class="chip" data-pk="0">مكوّن</button><button type="button" class="chip" data-pk="1">تغليف</button></div><p class="hint" style="margin:4px 0 0">التغليف: العلبة والكيس والشريطة والملصق… تنحسب بعد مجموع المكوّنات في تكلفة المنتج.</p></div>
       <div class="fld"><label for="mU">الوحدة</label><select class="in" id="mU">${INV.units.map(u => `<option${u === m.unit ? ' selected' : ''}>${u}</option>`).join('')}</select></div>
       <div class="fld"><label for="mQ">الكمية الموجودة الآن</label><input class="in" id="mQ" inputmode="decimal" dir="ltr" style="text-align:right" value="${isNew ? '' : rnd(m.qty)}"></div>
       <div class="fld"><label for="mF">الكمية لما يكون المخزون مليان</label><input class="in" id="mF" inputmode="decimal" dir="ltr" style="text-align:right" value="${m.full || ''}"><p class="hint" style="margin:4px 0 0">منها يُحسب تنبيه «قرب يخلص» وقائمة المشتريات.</p></div>
@@ -1336,6 +1364,7 @@ function matSheet(m) {
     <button type="button" class="btn olive wide" id="mSave" style="margin-top:16px">حفظ</button>
     ${isNew ? '' : '<button type="button" class="btn ghost wide" id="mDel" style="margin-top:10px">حذف المادة</button>'}`);
   const q = sel => s.querySelector(sel);
+  let pack = m.pack ? 1 : 0; const drawK = () => s.querySelectorAll('[data-pk]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.pk === pack)); drawK();
   micWire(s, 'mMic', { label: 'قل تفاصيل المادة بصوتك', stop: 'إيقاف وتعبئة الحقول', body: () => ({ kind: 'material' }), fill: f => {
     const put = (sel, v) => { if (v != null && v !== '' && q(sel)) q(sel).value = v; };
     put('#mN', f.name); if (f.unit) q('#mU').value = f.unit; put('#mF', f.full); put('#mC', f.cost);
@@ -1344,10 +1373,11 @@ function matSheet(m) {
   } });
   const send = async body => { try { await api('/api/inv/material' + (isNew ? '' : '/' + m.id), { method: isNew ? 'POST' : 'PUT', body }); s.close(); await loadInv(); return true; } catch (er) { toast(errText(er)); return false; } };
   s.addEventListener('click', async e => {
+    const pk = e.target.closest('[data-pk]'); if (pk) { pack = +pk.dataset.pk; return drawK(); }
     if (e.target.closest('#mSave')) {
       const name = q('#mN').value.trim(), qty = toNum(q('#mQ').value), full = toNum(q('#mF').value), cost = toNum(q('#mC').value);
       if (!name) return toast('اكتب اسم المادة.');
-      if (await send({ name, unit: q('#mU').value, qty: qty || 0, full: full || 0, cost: cost || 0 })) toast(isNew ? 'أُضيفت المادة' : 'حُفظ');
+      if (await send({ name, unit: q('#mU').value, qty: qty || 0, full: full || 0, cost: cost || 0, pack })) toast(isNew ? 'أُضيفت المادة' : 'حُفظ');
     }
     if (e.target.closest('#mAdd')) { const a = toNum(q('#mA').value); if (!a) return toast('اكتب الكمية اللي اشتريتها.'); if (await send({ add: a })) toast('أُضيفت للمخزون'); }
     if (e.target.closest('#mDel') && await ask('حذف ' + m.name + '؟', 'تنحذف من المخزون ومن وصفات المنتجات.', 'حذف المادة', 'العودة', true)) { if (await send({ del: true })) toast('حُذفت'); }
@@ -1360,39 +1390,63 @@ const szLbl = z => z.kg ? 'كيلو' : z.label_ar || 'وحدة';
 const r3 = x => Math.round(x * 1000) / 1000;
 const kgLbl = f => f === 0.5 ? 'نصف كيلو' : f === 1 ? 'كيلو' : f + ' كيلو'; // plain text (also used in the shared text)
 const rateOfKg = (it, kilos) => { const T = [...it.tiers].sort((a, b) => a.kg - b.kg); let p = T.length ? T[0].price : 0; T.forEach(t => { if (kilos >= t.kg) p = t.price; }); return p; };
+// Cost (Khalid, 15 Dec 2026): each ingredient's cost, «مجموع المكوّنات», then the packaging (box, bag …), «مجموع التغليف»,
+// and «التكلفة الكاملة». A kilo product: the half kilo takes half the kilo's ingredients and has its own packaging;
+// 2, 3 … kilos are the kilo's ingredients and packaging multiplied.
 function recSheet(itemId) {
   const it = store.items.find(x => x.id === itemId); if (!it || !it.sizes.length) return;
   const K = kiloOf(it), half = it.sizes.find(z => z.id === 'h');
-  // the choices on top: for a kilo product amounts of the kilo recipe (f), else the sizes
   let opts = K ? [...(half ? [0.5] : []), 1, 2, 3] : it.sizes.map(z => z.id);
   let cur = K ? 1 : opts[0];
-  const base = K ? K.id : null; // the size whose recipe is typed in
   const saved = Object.fromEntries(it.sizes.map(x => [x.id, Object.fromEntries(recOf(itemId, x.id).map(r => [r.m, r.q]))]));
-  if (K && half && !Object.keys(saved[K.id]).length && Object.keys(saved.h || {}).length) saved[K.id] = Object.fromEntries(Object.entries(saved.h).map(([m, q]) => [m, r3(q * 2)])); // an old half-kilo recipe becomes the kilo's
+  const food = o => Object.fromEntries(Object.entries(o || {}).filter(([m]) => !isPack(+m))), packs = o => Object.fromEntries(Object.entries(o || {}).filter(([m]) => isPack(+m)));
+  if (K && half && Object.keys(food(saved.h)).length && !Object.keys(food(saved[K.id])).length) // an old half-kilo recipe: its ingredients become the kilo's
+    saved[K.id] = { ...packs(saved[K.id]), ...Object.fromEntries(Object.entries(food(saved.h)).map(([m, q]) => [m, r3(q * 2)])) };
+  const legacyH = K && half && Object.keys(food(saved.h)).length > 0;
+  if (K && half) saved.h = packs(saved.h);
   const draft = JSON.parse(JSON.stringify(saved));
   const sizeOf = () => K ? K : it.sizes.find(z => z.id === cur);
-  const editing = () => !K || cur === 1;
-  const linesNow = () => K ? Object.fromEntries(Object.entries(draft[base]).map(([m, q]) => [m, r3(q * cur)])) : draft[cur];
+  const canEdit = m => !K || cur === 1 || (cur === 0.5 && isPack(m));
+  const linesNow = () => !K ? draft[cur] : cur === 0.5 ? { ...Object.fromEntries(Object.entries(food(draft[K.id])).map(([m, q]) => [m, r3(q / 2)])), ...draft.h }
+    : Object.fromEntries(Object.entries(draft[K.id]).map(([m, q]) => [m, r3(q * cur)]));
   const priceNow = () => K ? (cur === 0.5 ? half.price : cur * rateOfKg(it, cur)) : priceOf(it, sizeOf());
   const curLbl = () => K ? kgLbl(cur) : szLbl(sizeOf());
   const chips = () => opts.map(o => `<button type="button" class="chip" data-sz="${o}">${esc(K ? kgLbl(o) : szLbl(it.sizes.find(z => z.id === o)))}</button>`).join('') + (K && opts.length < 12 ? `<button type="button" class="chip" data-more aria-label="كمية أكبر" style="display:inline-flex;align-items:center;padding:0 14px">${ICON.plus.replace('<svg', '<svg width="20" height="20"')}</button>` : '');
+  const F = INV.materials.filter(m => !m.pack), P = INV.materials.filter(m => m.pack);
+  const row = m => `<div class="rrow"><label for="r${m.id}">${esc(m.name)}<small>${esc(m.unit)} · ${SAR(m.cost / 100)} للوحدة</small></label><input class="in" id="r${m.id}" data-m="${m.id}" inputmode="decimal" dir="ltr" placeholder="0"></div>`;
   const s = openSheet('الوصفة', `<p class="hint" style="margin:0 0 12px">${esc(it.name_ar)}</p>
     ${opts.length > 1 ? `<div class="chips" id="rSz" role="group" aria-label="الكمية" style="margin-bottom:14px;flex-wrap:wrap"></div>` : ''}
-    ${INV.materials.length ? `<p class="hint" id="rFor" style="margin:0 0 10px"></p><div id="rMicW">${micHtml('rMic', 'قل مواد الوصفة بصوتك', 'مثلاً: 600 غرام تمر، 300 غرام بيكان، وعلبة وحدة.')}</div><div class="card list">${INV.materials.map(m => `<div class="rrow"><label for="r${m.id}">${esc(m.name)}<small>${esc(m.unit)} · ${SAR(m.cost / 100)} للوحدة</small></label><input class="in" id="r${m.id}" data-m="${m.id}" inputmode="decimal" dir="ltr" placeholder="0"></div>`).join('')}</div>
-      <div class="three" id="rSum"></div><button type="button" class="btn olive wide" id="rSave" style="margin-top:16px">حفظ</button>
+    ${INV.materials.length ? `<p class="hint" id="rFor" style="margin:0 0 10px"></p><div id="rMicW">${micHtml('rMic', 'قل مواد الوصفة بصوتك', 'مثلاً: 600 غرام تمر، 300 غرام بيكان، وعلبة وحدة.')}</div>
+      <h3 class="sec" style="margin-top:4px">المكوّنات</h3>${F.length ? `<div class="card list">${F.map(row).join('')}</div>` : '<div class="card"><p class="hint" style="margin:0">ما فيه مكوّنات بعد. أضفها من «إضافة مادة».</p></div>'}
+      <h3 class="sec">التغليف</h3>${P.length ? `<div class="card list">${P.map(row).join('')}</div>` : '<div class="card"><p class="hint" style="margin:0">ما فيه تغليف بعد. أضف العلبة والكيس وغيرها من «إضافة مادة» واختر «تغليف».</p></div>'}
+      <h3 class="sec">تفصيل التكلفة</h3><div class="card" id="rBrk"></div>
+      <div class="three" id="rSum" style="margin-top:12px"></div><button type="button" class="btn olive wide" id="rSave" style="margin-top:16px">حفظ</button>
       <button type="button" class="btn line wide" id="rShare" style="margin-top:10px">${ICON.share}<span></span></button>`
       : '<div class="card"><p class="hint" style="margin:0">أضف المواد أولاً من «إضافة مادة» في صفحة المخزون.</p></div>'}`);
   const inputs = () => [...s.querySelectorAll('[data-m]')];
-  const keep = () => { if (!editing()) return; const d = {}; inputs().forEach(i => { const q = toNum(i.value); if (q > 0) d[+i.dataset.m] = q; }); draft[K ? base : cur] = d; };
-  const sum = () => { if (!s.querySelector('#rSum')) return; const price = priceNow(), c = rnd(inputs().reduce((a, i) => { const m = matOf(+i.dataset.m); return a + (toNum(i.value) || 0) * (m ? m.cost : 0); }, 0) / 100);
-    s.querySelector('#rSum').innerHTML = `<div><small>التكلفة</small><b>${N(c)}</b></div><div><small>السعر</small><b>${N(price)}</b></div><div class="${price - c < 0 ? 'neg' : ''}"><small>الربح</small><b>${N(rnd(price - c))}</b></div>`; };
+  const keep = () => {
+    const d = {}; inputs().forEach(i => { if (!canEdit(+i.dataset.m)) return; const q = toNum(i.value); if (q > 0) d[+i.dataset.m] = q; });
+    if (!K) draft[cur] = d; else if (cur === 1) draft[K.id] = d; else if (cur === 0.5) draft.h = d;
+  };
+  const sum = () => {
+    if (!s.querySelector('#rSum')) return;
+    const L = inputs().map(i => [matOf(+i.dataset.m), toNum(i.value) || 0]).filter(([m, q]) => m && q > 0).map(([m, q]) => [m, q, rnd(q * m.cost / 100)]);
+    const fl = L.filter(x => !x[0].pack), pl = L.filter(x => x[0].pack), tf = rnd(fl.reduce((a, x) => a + x[2], 0)), tp = rnd(pl.reduce((a, x) => a + x[2], 0)), c = rnd(tf + tp), price = priceNow();
+    const line = ([m, q, v]) => `<div class="cbr"><span>${esc(m.name)}<small>${QN(q)} ${esc(m.unit)}</small></span><span>${SAR(v)}</span></div>`;
+    s.querySelector('#rBrk').innerHTML = (fl.length ? fl.map(line).join('') : '<p class="hint" style="margin:0">ما فيه مكوّنات في الوصفة بعد.</p>')
+      + `<div class="cbr tot"><span>مجموع المكوّنات</span><span>${SAR(tf)}</span></div>`
+      + (pl.length ? pl.map(line).join('') : `<p class="hint" style="margin:8px 0 0">${P.length ? 'ما فيه تغليف لهذي الكمية بعد.' : 'التغليف (العلبة والكيس…) ينضاف هنا لما تضيفه.'}</p>`)
+      + `<div class="cbr tot"><span>مجموع التغليف</span><span>${SAR(tp)}</span></div><div class="cbr all"><span>التكلفة الكاملة لـ ${esc(curLbl())}</span><span>${SAR(c)}</span></div>`;
+    s.querySelector('#rSum').innerHTML = `<div><small>التكلفة</small><b>${N(c)}</b></div><div><small>السعر</small><b>${N(price)}</b></div><div class="${price - c < 0 ? 'neg' : ''}"><small>الربح</small><b>${N(rnd(price - c))}</b></div>`;
+  };
   const show = () => {
     const bar = s.querySelector('#rSz'); if (bar) { bar.innerHTML = chips(); bar.querySelectorAll('[data-sz]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sz) === String(cur))); }
     if (!s.querySelector('#rFor')) return;
-    s.querySelector('#rFor').textContent = editing() ? `المواد لكل ${curLbl()}${opts.length > 1 ? '' : ' من ' + it.name_ar}.` : `المواد لـ ${curLbl()}، محسوبة من وصفة الكيلو. تعدّل الوصفة من «كيلو».`;
-    s.querySelector('#rMicW').hidden = !editing();
+    s.querySelector('#rFor').textContent = !K || cur === 1 ? `المواد لكل ${curLbl()}${opts.length > 1 ? '' : ' من ' + it.name_ar}.`
+      : cur === 0.5 ? 'المكوّنات نصف وصفة الكيلو. التغليف خاص بالنصف كيلو، تعدّله هنا.' : `المواد لـ ${curLbl()}، محسوبة من وصفة الكيلو. تعدّل الوصفة من «كيلو».`;
+    s.querySelector('#rMicW').hidden = !(!K || cur === 1);
     const L = linesNow();
-    inputs().forEach(i => { const q = L[+i.dataset.m]; i.value = q ? q : ''; i.readOnly = !editing(); i.style.opacity = editing() ? '' : '.75'; });
+    inputs().forEach(i => { const m = +i.dataset.m, q = L[m]; i.value = q ? q : ''; i.readOnly = !canEdit(m); i.style.opacity = canEdit(m) ? '' : '.75'; });
     s.querySelector('#rShare span').textContent = 'مشاركة وصفة ' + curLbl();
     sum();
   };
@@ -1401,17 +1455,18 @@ function recSheet(itemId) {
     f.lines.forEach(l => { const i = s.querySelector('#r' + l.m); if (i) i.value = l.q; }); keep(); sum();
     if (f.missing.length) toast('ما لقيت في المخزون: ' + f.missing.join('، ') + '. أضفها من «إضافة مادة».'); else if (f.lines.length) toast('عبّيت الوصفة. راجعها قبل الحفظ.'); else toast('ما فهمت المواد. جرّب مرة ثانية أو اكتبها بيدك.');
   } });
-  const same = (a, b) => JSON.stringify(Object.entries(a).map(([m, q]) => [+m, +q]).sort((x, y) => x[0] - y[0])) === JSON.stringify(Object.entries(b).map(([m, q]) => [+m, +q]).sort((x, y) => x[0] - y[0]));
+  const same = (a, b) => JSON.stringify(Object.entries(a || {}).map(([m, q]) => [+m, +q]).sort((x, y) => x[0] - y[0])) === JSON.stringify(Object.entries(b || {}).map(([m, q]) => [+m, +q]).sort((x, y) => x[0] - y[0]));
   s.addEventListener('click', async e => {
     if (e.target.closest('[data-more]')) { keep(); opts.push(opts[opts.length - 1] + 1); cur = opts[opts.length - 1]; return show(); }
     const sz = e.target.closest('[data-sz]'); if (sz) { keep(); cur = K ? +sz.dataset.sz : sz.dataset.sz; return show(); }
-    if (e.target.closest('#rShare')) { keep(); return shareRec(itemId, { [curLbl()]: linesNow() }, K ? cur : null); }
+    if (e.target.closest('#rShare')) { keep(); return shareRec(itemId, { [curLbl()]: food(linesNow()) }, K ? cur : null); } // the recipe to share: ingredients only
     if (!e.target.closest('#rSave')) return;
     keep();
-    const todo = K ? (same(draft[base], saved[base]) && !Object.keys(saved.h || {}).length ? [] : [K]) : it.sizes.filter(x => !same(draft[x.id], saved[x.id]));
+    const todo = !K ? it.sizes.filter(x => !same(draft[x.id], saved[x.id])).map(x => x.id)
+      : [...(!same(draft[K.id], saved[K.id]) || legacyH ? [K.id] : []), ...(half && !same(draft.h, saved.h) ? ['h'] : [])];
     if (!todo.length) { s.close(); return; }
     try {
-      for (const x of todo) await api('/api/inv/recipe', { method: 'PUT', body: { item: itemId, size: x.id, lines: Object.entries(draft[x.id]).map(([m, q]) => ({ m: +m, q })) } });
+      for (const id of todo) await api('/api/inv/recipe', { method: 'PUT', body: { item: itemId, size: id, lines: Object.entries(draft[id] || {}).map(([m, q]) => ({ m: +m, q })) } });
       toast('حُفظت الوصفة'); s.close(); loadInv();
     } catch (er) { toast(errText(er)); }
   });
@@ -1436,8 +1491,9 @@ function shareRec(itemId, parts, f) {
   const it = store.items.find(x => x.id === itemId); if (!it) return;
   if (!parts) { // from the list: a kilo product's kilo recipe, else every size with a recipe
     const K = kiloOf(it);
-    if (K) { parts = { 'كيلو': Object.fromEntries(recEff(itemId, K.id).map(r => [r.m, r.q])) }; f = 1; if (!Object.keys(parts['كيلو']).length && recOf(itemId, 'h').length) { parts = { 'كيلو': Object.fromEntries(recOf(itemId, 'h').map(r => [r.m, r.q * 2])) }; } }
-    else parts = Object.fromEntries(it.sizes.map(z => [szLbl(z), Object.fromEntries(recOf(itemId, z.id).map(r => [r.m, r.q]))]));
+    const ing = rs => Object.fromEntries(rs.filter(r => !isPack(r.m)).map(r => [r.m, r.q]));
+    if (K) { parts = { 'كيلو': ing(recOf(itemId, K.id)) }; f = 1; if (!Object.keys(parts['كيلو']).length) parts = { 'كيلو': ing(recOf(itemId, 'h').map(r => ({ ...r, q: r.q * 2 }))) }; }
+    else parts = Object.fromEntries(it.sizes.map(z => [szLbl(z), ing(recOf(itemId, z.id))]));
   }
   if (!Object.values(parts).some(r => Object.values(r || {}).some(q => q > 0))) return toast('ما فيه وصفة لهذا المنتج بعد. افتحه واكتب المواد.');
   let lang = 'ar', busy = 0;

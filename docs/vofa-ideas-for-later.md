@@ -22,3 +22,11 @@ A private, login-only page on vofasweets.com, added to the iPhone/iPad home scre
 - Later: mark orders paid automatically once a payment provider (Moyasar etc.) is connected.
 
 **Status:** idea approved as worth doing; not started. Suggested order: stage 1, then stage 2.
+
+---
+
+## Inventory: easier first entry (suggested 15 Dec 2026; Khalid: keep as suggestions, the inventory is still under study)
+
+- **«أضف الوصفة كاملة»**: paste a message like Khalid's Ajwa cost list (or say it by voice); the app adds the missing materials with their price per unit and fills the kilo recipe in one go. Nothing saved until «حفظ».
+- **«جرد سريع»**: one page with every material and one box for the amount there now, to fill the whole stock at once.
+- Khalid's Ajwa kilo cost (15 Dec 2026), for when the materials are entered: dates 50 SAR (kilos of dates per kilo and price per kilo still to give); pecans 300 g at 90/kg; butter one stick 6; date syrup 200 ml = 5; honey 50 g (500 g = 50); brown sugar 100 g (kg = 18); liquid vanilla 1 spoon (30 ml = 8, spoon = 4); ground cinnamon 10 g (70 g = 20). His total 104; worked out exactly 101.66 (pecans 27 not 30, sugar 1.8, cinnamon 2.86). Packaging not yet included.

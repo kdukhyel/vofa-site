@@ -12,14 +12,14 @@ const isLow = (m, pct) => m.full > 0 && m.qty <= m.full * pct / 100;
 
 export async function invView(env) {
   const [on, low] = [await invOn(env), await lowPct(env)];
-  const materials = (await env.DB.prepare('SELECT id, name, unit, qty, full, cost FROM materials WHERE deleted = 0 ORDER BY name').all()).results;
+  const materials = (await env.DB.prepare('SELECT id, name, unit, qty, full, cost, pack FROM materials WHERE deleted = 0 ORDER BY pack, name').all()).results;
   const recipes = (await env.DB.prepare('SELECT r.item_id item, r.size_id size, r.material_id m, r.qty q FROM recipes r JOIN materials m ON m.id = r.material_id WHERE m.deleted = 0').all()).results;
   return { on, low, units: UNITS, materials, recipes };
 }
 
 const num = (v, max) => { const x = Number(String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.')); return Number.isFinite(x) && x >= 0 && x <= max ? r3(x) : null; };
 
-// Add or change a material. b: name, unit, qty (set), add (bought, added to qty), full, cost (SAR per unit), del
+// Add or change a material. b: name, unit, qty (set), add (bought, added to qty), full, cost (SAR per unit), pack (packaging), del
 export async function saveMaterial(env, user, id, b, log) {
   const now = Date.now();
   const cur = id ? await env.DB.prepare('SELECT * FROM materials WHERE id = ? AND deleted = 0').bind(id).first() : null;
@@ -34,14 +34,15 @@ export async function saveMaterial(env, user, id, b, log) {
   const cost = 'cost' in b ? num(b.cost, 1e5) : cur ? cur.cost / 100 : 0;
   let qty = 'qty' in b ? num(b.qty, 1e5) : cur ? cur.qty : 0;
   const add = 'add' in b ? num(b.add, 1e5) : 0;
+  const pack = 'pack' in b ? (b.pack ? 1 : 0) : cur ? cur.pack : 0;
   if (!name) return { error: 'bad_name' };
   if (full == null || cost == null || qty == null || add == null) return { error: 'bad_amount' };
   qty = r3(qty + add);
   const costH = Math.round(cost * 100), pct = await lowPct(env);
   const lowSent = isLow({ qty, full }, pct) ? (cur ? cur.low_sent : 0) : 0; // a restock above the low level allows the next warning
   let mid = id;
-  if (cur) await env.DB.prepare('UPDATE materials SET name = ?, unit = ?, qty = ?, full = ?, cost = ?, low_sent = ?, updated_at = ? WHERE id = ?').bind(name, unit, qty, full, costH, lowSent, now, id).run();
-  else mid = (await env.DB.prepare('INSERT INTO materials (name, unit, qty, full, cost, updated_at) VALUES (?, ?, ?, ?, ?, ?)').bind(name, unit, qty, full, costH, now).run()).meta.last_row_id;
+  if (cur) await env.DB.prepare('UPDATE materials SET name = ?, unit = ?, qty = ?, full = ?, cost = ?, pack = ?, low_sent = ?, updated_at = ? WHERE id = ?').bind(name, unit, qty, full, costH, pack, lowSent, now, id).run();
+  else mid = (await env.DB.prepare('INSERT INTO materials (name, unit, qty, full, cost, pack, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(name, unit, qty, full, costH, pack, now).run()).meta.last_row_id;
   const delta = r3(qty - (cur ? cur.qty : 0));
   if (delta) await env.DB.prepare('INSERT INTO stock_log (ts, material_id, delta, reason, user_id) VALUES (?, ?, ?, ?, ?)').bind(now, mid, delta, add ? 'buy' : cur ? 'fix' : 'start', user ? user.id : null).run();
   await log(env, user, 'material', name, cur ? { qty: [cur.qty, qty], full: [cur.full, full], cost: [cur.cost / 100, cost] } : { new: true, qty, full, cost });
@@ -53,10 +54,15 @@ export async function saveRecipe(env, user, b, log) {
   const item = String(b.item || '').slice(0, 40), size = String(b.size || '').slice(0, 10);
   if (!item || !size || !(await env.DB.prepare('SELECT 1 FROM sizes WHERE item_id = ? AND id = ?').bind(item, size).first())) return { error: 'not_found' };
   const ids = new Set((await env.DB.prepare('SELECT id FROM materials WHERE deleted = 0').all()).results.map(r => r.id));
-  const lines = (Array.isArray(b.lines) ? b.lines.slice(0, 30) : []).map(l => ({ m: +l.m, q: num(l.q, 1e4) })).filter(l => ids.has(l.m) && l.q > 0);
-  // A product sold by the kilo has one recipe, the kilo's (Khalid, 15 Dec 2026); its half kilo is worked out from it.
+  let lines = (Array.isArray(b.lines) ? b.lines.slice(0, 30) : []).map(l => ({ m: +l.m, q: num(l.q, 1e4) })).filter(l => ids.has(l.m) && l.q > 0);
+  // A product sold by the kilo has one recipe of ingredients, the kilo's (Khalid, 15 Dec 2026); its half kilo takes half of
+  // those, and keeps only its own packaging (box, bag …).
+  const PACK = 'SELECT id FROM materials WHERE pack = 1';
   const kg = await env.DB.prepare('SELECT 1 FROM sizes WHERE item_id = ? AND id = ? AND kg IS NOT NULL').bind(item, size).first();
-  await env.DB.batch([env.DB.prepare(kg ? "DELETE FROM recipes WHERE item_id = ? AND (size_id = ? OR size_id = 'h')" : 'DELETE FROM recipes WHERE item_id = ? AND size_id = ?').bind(item, size),
+  const halfOfKilo = size === 'h' && await env.DB.prepare('SELECT 1 FROM sizes WHERE item_id = ? AND kg IS NOT NULL').bind(item).first();
+  if (halfOfKilo) { const packs = new Set((await env.DB.prepare(PACK).all()).results.map(r => r.id)); lines = lines.filter(l => packs.has(l.m)); }
+  await env.DB.batch([env.DB.prepare(kg ? `DELETE FROM recipes WHERE item_id = ? AND (size_id = ? OR (size_id = 'h' AND material_id NOT IN (${PACK})))`
+    : halfOfKilo ? `DELETE FROM recipes WHERE item_id = ? AND size_id = ? AND material_id IN (${PACK})` : 'DELETE FROM recipes WHERE item_id = ? AND size_id = ?').bind(item, size),
     ...lines.map(l => env.DB.prepare('INSERT INTO recipes (item_id, size_id, material_id, qty) VALUES (?, ?, ?, ?)').bind(item, size, l.m, l.q))]);
   await log(env, user, 'recipe', item + ':' + size, { lines });
   return { ok: true };
@@ -64,9 +70,10 @@ export async function saveRecipe(env, user, b, log) {
 
 // An order's materials (its lines × the recipes); sign -1 takes them out, +1 gives them back.
 async function moveStock(env, o, sign, user) {
-  // a half kilo with no recipe of its own takes half of the kilo's recipe
+  // a half kilo with no ingredients of its own takes half of the kilo's ingredients, plus its own packaging
   const need = (await env.DB.prepare(`SELECT r.material_id m, SUM(r.qty * l.qty * CASE WHEN r.size_id = l.size_id THEN 1 ELSE 0.5 END) q FROM order_lines l JOIN recipes r ON r.item_id = l.item_id
-    AND (r.size_id = l.size_id OR (l.size_id = 'h' AND r.size_id = 'k' AND NOT EXISTS (SELECT 1 FROM recipes x WHERE x.item_id = l.item_id AND x.size_id = 'h')))
+    AND (r.size_id = l.size_id OR (l.size_id = 'h' AND r.size_id = 'k' AND r.material_id NOT IN (SELECT id FROM materials WHERE pack = 1)
+      AND NOT EXISTS (SELECT 1 FROM recipes x JOIN materials xm ON xm.id = x.material_id WHERE x.item_id = l.item_id AND x.size_id = 'h' AND xm.pack = 0)))
     WHERE l.order_id = ? GROUP BY r.material_id`).bind(o.id).all()).results;
   const now = Date.now(), stmts = need.filter(n => n.q).flatMap(n => [
     env.DB.prepare('UPDATE materials SET qty = ROUND(qty + ?, 3), updated_at = ? WHERE id = ?').bind(sign * n.q, now, n.m),
