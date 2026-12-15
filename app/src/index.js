@@ -11,7 +11,7 @@ import { TEMPLATES, loadTemplates } from './templates.js';
 import { monthView, checkEntry, sheetFeed, CATS, PAYS } from './accounts.js';
 import * as P from './posting.js';
 import { loyalOf, loyalMap, loyalOn, discFor, setCount, siteLoyal, cardOf as loyalCard } from './loyal.js';
-import { invView, saveMaterial, saveRecipe, stockForOrder, stockBeforeEdit, aiInv } from './inventory.js';
+import { invView, saveMaterial, saveRecipe, saveExtra, stockForOrder, stockBeforeEdit, aiInv } from './inventory.js';
 
 const DAY = 864e5;
 const SESSION_DAYS = 30;
@@ -705,6 +705,7 @@ async function api(req, env, ctx, path) {
     const x = await saveMaterial(env, user, r[1] ? +r[1] : 0, await req.json().catch(() => ({})), log);
     return x.error ? fail(x.error, x.error === 'not_found' ? 404 : 400) : json(x);
   }
+  if (path === '/api/inv/extra' && m === 'PUT') return json(await saveExtra(env, user, await req.json().catch(() => ({})), log));
   if (path === '/api/inv/recipe' && m === 'PUT') { const x = await saveRecipe(env, user, await req.json().catch(() => ({})), log); return x.error ? fail(x.error, 404) : json(x); }
 
   if (path === '/api/accounts' && m === 'GET') return json(await monthView(env, new URL(req.url).searchParams.get('month')));

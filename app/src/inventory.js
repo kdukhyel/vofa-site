@@ -66,14 +66,15 @@ export async function saveRecipe(env, user, b, log) {
   const lines = (Array.isArray(b.lines) ? b.lines.slice(0, 30) : []).map(l => ({ m: +l.m, q: num(l.q, 1e4) })).filter(l => ids.has(l.m) && l.q > 0);
   await env.DB.batch([env.DB.prepare('DELETE FROM recipes WHERE item_id = ? AND size_id = ?').bind(item, size),
     ...lines.map(l => env.DB.prepare('INSERT INTO recipes (item_id, size_id, material_id, qty) VALUES (?, ?, ?, ?)').bind(item, size, l.m, l.q))]);
-  if ('extra' in b) {
-    const v = b.extra == null || b.extra === '' ? null : num(b.extra, 1e5);
-    let ex = {}; try { ex = JSON.parse(((await env.DB.prepare("SELECT value FROM settings WHERE key = 'rx'").first()) || {}).value || '{}'); } catch (e) {}
-    if (v) ex[item + ':' + size] = v; else delete ex[item + ':' + size];
-    await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('rx', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(ex)).run();
-  }
-  await log(env, user, 'recipe', item + ':' + size, { lines, extra: b.extra ?? null });
+  await log(env, user, 'recipe', item + ':' + size, { lines });
   return { ok: true };
+}
+
+// «تكلفة الأساسيات لكل صنف»: one rough amount per item (per kilo for the kilo items), for the profit only (Khalid, 15 Dec 2026)
+export async function saveExtra(env, user, b, log) {
+  const ex = {}; for (const [k, v] of Object.entries((b && b.extra) || {}).slice(0, 50)) { const n = num(v, 1e5); if (/^[a-z0-9-]{1,40}$/.test(k) && n) ex[k] = n; }
+  await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('rx', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(ex)).run();
+  await log(env, user, 'recipe', 'extra', ex); return { ok: true };
 }
 
 // An order's materials (its lines × the recipes); sign -1 takes them out, +1 gives them back.

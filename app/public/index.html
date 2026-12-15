@@ -1457,7 +1457,7 @@ const QN = x => N(String(Math.round(x * 100) / 100));
 const lowM = m => m.full > 0 && m.qty <= m.full * INV.low / 100;
 const matOf = id => INV.materials.find(m => m.id === id);
 const recOf = (item, size) => INV.recipes.filter(r => r.item === item && r.size === size);
-const extraOf = (item, size) => (INV.extra || {})[item + ':' + size] || 0;
+const extraOf = (item, size) => { const v = (INV.extra || {})[item] || 0; if (!v) return 0; const it = store && store.items.find(x => x.id === item), z = it && it.sizes.find(x => x.id === size); return z && z.id === 'h' && it.sizes.some(x => x.kg) ? v / 2 : v; };
 const costOf = (item, size) => Math.round(recOf(item, size).reduce((a, r) => { const m = matOf(r.m); return a + (m ? r.q * m.cost : 0); }, 0)) / 100 + extraOf(item, size);
 const priceOf = (it, z) => z.kg ? ([...it.tiers].sort((a, b) => a.kg - b.kg)[0] || {}).price || 0 : z.price; // a kilo at the one-kilo price
 const sizeName = (it, z) => esc(it.name_ar) + (it.sizes.length > 1 || z.kg ? ' · ' + esc(z.label_ar || 'كيلو') : '');
@@ -1472,15 +1472,18 @@ function renderInv() {
         <span class="mbar${lowM(m) ? ' low' : ''}"><i style="width:${p}%"></i></span></button>`; }).join('')}<button type="button" class="madd" data-madd>${ICON.plus}إضافة مادة</button></div>
       <p class="hint">قيمة المخزون الحالي: ${SAR(rnd(M.reduce((a, m) => a + Math.max(0, m.qty) * m.cost, 0) / 100))}</p>`
       : '<div class="card list"><p class="hint" style="margin:0">ما فيه مواد بعد. أضف المواد المهمة بس (التمر، البيكان، العلب…). الأساسيات مثل الحليب والزبدة ما تحتاج تسجيل.</p><button type="button" class="btn olive wide" data-madd>إضافة مادة</button></div>')
+    + `<h3 class="sec">تكلفة الأساسيات لكل صنف</h3><div class="card list"><p class="hint" style="margin:0">الحليب والزبدة والقشطة وغيرها ما تُعدّ. اكتب تكلفتها التقريبية مرة وحدة لكل صنف (للكيلو في التمر والتين)، وتدخل في حساب الربح فقط.</p>${store.items.map(it => `<div class="rrow"><label for="x-${esc(it.id)}">${esc(it.name_ar)}<small>${it.sizes.some(z => z.kg) ? 'لكل كيلو' : it.sizes.length > 1 ? 'لكل حبة من أي حجم' : 'لكل حبة'}</small></label><input class="in" id="x-${esc(it.id)}" data-xi="${esc(it.id)}" inputmode="decimal" dir="ltr" placeholder="0" value="${(INV.extra || {})[it.id] || ''}"></div>`).join('')}<button type="button" class="btn olive wide" data-xsave>حفظ التكاليف</button></div>`
     + `<h3 class="sec">وصفات المنتجات</h3>${(() => { const no = rows.filter(([it, z]) => !recOf(it.id, z.id).length && !extraOf(it.id, z.id)).length; return no ? `<p class="hint" style="margin-top:0">${N(no)} من ${N(rows.length)} بدون وصفة. بدون الوصفة ما ينقص المخزون ولا يُحسب الربح.</p>` : ''; })()}<div class="card list">${rows.map(([it, z]) => { const has = recOf(it.id, z.id).length || extraOf(it.id, z.id), c = costOf(it.id, z.id), pr = priceOf(it, z);
         return `<button type="button" class="mrow" data-rec="${esc(it.id)}:${esc(z.id)}"><span class="mn">${sizeName(it, z)}</span><span class="mq">${has ? `ربح ${SAR(rnd(pr - c))}` : '<span class="hint" style="margin:0">بدون وصفة</span>'}</span></button>`; }).join('')}</div>
-    <p class="hint" style="margin-top:12px">كل طلب يدخل «قيد التحضير» ينقص المواد المهمة حسب وصفة كل صنف. الأساسيات ما تُعدّ: تكلفتها التقريبية تنكتب مرة وحدة في الوصفة.</p>`;
+    <p class="hint" style="margin-top:12px">كل طلب يدخل «قيد التحضير» ينقص المواد المهمة حسب وصفة كل صنف. الأساسيات ما تُعدّ: تكلفتها التقريبية في «تكلفة الأساسيات لكل صنف».</p>`;
 }
 $('sInv').addEventListener('click', e => {
   const m = e.target.closest('[data-mat]'); if (m) return matSheet(matOf(+m.dataset.mat));
   const r = e.target.closest('[data-rec]'); if (r) { const [i, z] = r.dataset.rec.split(':'); return recSheet(i, z); }
   if (e.target.closest('[data-shop]')) return shopSheet();
   if (e.target.closest('[data-madd]')) return matSheet();
+  if (e.target.closest('[data-xsave]')) { const ex = {}; $('sInv').querySelectorAll('[data-xi]').forEach(i => { const v = toNum(i.value); if (v > 0) ex[i.dataset.xi] = v; });
+    return api('/api/inv/extra', { method: 'PUT', body: { extra: ex } }).then(() => { INV.extra = ex; renderInv(); toast('حُفظت تكاليف الأساسيات'); }).catch(er => toast(errText(er))); }
 });
 // «القائمة | المخزون»: one wide bar; the brown thumb slides to the chosen side, tap or drag it (Khalid, 15 Dec 2026)
 const segMove = x => { const g = $('sSeg'); g.querySelector('.th').style.transform = x == null ? '' : `translateX(${x}px)`; g.querySelector('.lb').style.transform = x == null ? '' : `translateX(${-x}px)`; };
@@ -1589,9 +1592,9 @@ function recSheet(itemId, sizeId) {
   const s = openSheet('الوصفة', `<p class="hint" style="margin:0 0 12px">المواد لكل ${z.kg ? 'كيلو' : esc(z.label_ar || 'وحدة')} من ${esc(it.name_ar)}.</p>
     ${INV.materials.length ? `${micHtml('rMic', 'قل مواد الوصفة بصوتك', 'مثلاً: 600 غرام تمر، 300 غرام بيكان، وعلبة وحدة.')}<p class="hint" style="margin:0 0 10px">المواد اللي بالكيلو تُكتب بالغرام.</p><div class="card list">${INV.materials.map(m => { const f = RF(m); return `<div class="rrow"><label for="r${m.id}">${esc(m.name)}<small>${f > 1 ? (m.unit === 'لتر' ? 'بالمل' : 'بالغرام') + ' · ' : esc(m.unit) + ' · '}${SAR(m.cost / 100)} لل${esc(m.unit)}</small></label><input class="in" id="r${m.id}" data-m="${m.id}" data-f="${f}" inputmode="decimal" dir="ltr" placeholder="0" value="${cur[m.id] ? rnd(cur[m.id] * f) : ''}"></div>`; }).join('')}</div>
 <button type="button" class="madd" id="rNewM">${ICON.plus}مادة جديدة</button>` : '<div class="card list"><p class="hint" style="margin:0">ما فيه مواد بعد. أضف المواد المهمة فقط (التمر، البيكان، العلب…).</p><button type="button" class="btn olive wide" id="rNewM">مادة جديدة</button></div>'}
-      <div class="card list" style="margin-top:12px"><div class="fld"><label for="rX">تكلفة الأساسيات تقريباً (ر.س)</label><input class="in" id="rX" inputmode="decimal" dir="ltr" style="text-align:right" placeholder="0" value="${extraOf(itemId, sizeId) || ''}"><p class="hint" style="margin:4px 0 0">الحليب والزبدة والقشطة وغيرها ما تُعدّ في المخزون. اكتب تكلفتها التقريبية لكل ${z.kg ? 'كيلو' : esc(z.label_ar || 'وحدة')} مرة وحدة، وتدخل في حساب الربح.</p></div></div>
+      ${extraOf(itemId, sizeId) ? `<p class="hint">ومعها تكلفة الأساسيات ${SAR(rnd(extraOf(itemId, sizeId)))} (من «تكلفة الأساسيات لكل صنف» في المخزون).</p>` : ''}
       <div class="three" id="rSum"></div><button type="button" class="btn olive wide" id="rSave" style="margin-top:16px">حفظ</button>`);
-  const sum = () => { if (!s.querySelector('#rSum')) return; const c = rnd([...s.querySelectorAll('[data-m]')].reduce((a, i) => { const m = matOf(+i.dataset.m); return a + (toNum(i.value) || 0) / +i.dataset.f * (m ? m.cost : 0); }, 0) / 100 + (toNum(s.querySelector('#rX').value) || 0));
+  const sum = () => { if (!s.querySelector('#rSum')) return; const c = rnd([...s.querySelectorAll('[data-m]')].reduce((a, i) => { const m = matOf(+i.dataset.m); return a + (toNum(i.value) || 0) / +i.dataset.f * (m ? m.cost : 0); }, 0) / 100 + extraOf(itemId, sizeId));
     s.querySelector('#rSum').innerHTML = `<div><small>التكلفة</small><b>${N(c)}</b></div><div><small>السعر</small><b>${N(price)}</b></div><div class="${price - c < 0 ? 'neg' : ''}"><small>الربح</small><b>${N(rnd(price - c))}</b></div>`; };
   sum(); s.addEventListener('input', sum);
   micWire(s, 'rMic', { label: 'قل مواد الوصفة بصوتك', stop: 'إيقاف وتعبئة الوصفة', body: () => ({ kind: 'recipe', item: it.name_ar, size: z.kg ? 'كيلو' : z.label_ar || 'وحدة' }), fill: f => {
@@ -1607,7 +1610,7 @@ function recSheet(itemId, sizeId) {
       s.querySelector('#r' + m.id).focus(); });
     if (!e.target.closest('#rSave')) return;
     const lines = [...s.querySelectorAll('[data-m]')].map(i => ({ m: +i.dataset.m, q: toNum(i.value) / +i.dataset.f })).filter(l => l.q > 0);
-    try { await api('/api/inv/recipe', { method: 'PUT', body: { item: itemId, size: sizeId, lines, extra: toNum(s.querySelector('#rX').value) } }); toast('حُفظت الوصفة'); s.close(); loadInv(); } catch (er) { toast(errText(er)); }
+    try { await api('/api/inv/recipe', { method: 'PUT', body: { item: itemId, size: sizeId, lines } }); toast('حُفظت الوصفة'); s.close(); loadInv(); } catch (er) { toast(errText(er)); }
   });
 }
 // a material added from inside a recipe, without leaving it (Khalid, 15 Dec 2026)
@@ -1794,7 +1797,7 @@ function logLine(r) {
   if (r.action === 'template') { const t = tplOf(r.target); what = (d.reset ? 'استرجع النص المعتمد لرسالة: ' : 'عدّل رسالة: ') + (t ? t.label : r.target); }
   if (r.action === 'entry') what = d.add ? `أضاف ${d.kind === 'out' ? 'مصروفاً' : 'دخلاً'}: ${d.note || ''} ${(d.amount / 100).toLocaleString('en-US')} ر.س` : d.deleted ? (d.deleted[1] ? 'حذف قيداً: ' : 'استرجع قيداً: ') + (d.note || '') : 'عدّل قيداً: ' + (d.note || '');
   if (r.action === 'material') what = (d.deleted ? 'حذف مادة من المخزون: ' : 'عدّل مادة في المخزون: ') + (r.target || '');
-  if (r.action === 'recipe') { const [ii, zz] = String(r.target || '').split(':'), ri = store && store.items.find(x => x.id === ii), rz = ri && ri.sizes.find(x => x.id === zz); what = 'عدّل وصفة: ' + (ri ? ri.name_ar + (ri.sizes.length > 1 && rz ? ' · ' + rz.label_ar : '') : r.target); }
+  if (r.action === 'recipe') { const [ii, zz] = String(r.target || '').split(':'), ri = store && store.items.find(x => x.id === ii), rz = ri && ri.sizes.find(x => x.id === zz); what = r.target === 'extra' ? 'عدّل تكلفة الأساسيات' : 'عدّل وصفة: ' + (ri ? ri.name_ar + (ri.sizes.length > 1 && rz ? ' · ' + rz.label_ar : '') : r.target); }
   if (r.action === 'settings' && !d.msg_on) { const k = Object.keys(d)[0], v = k && d[k] && d[k][1]; const S = { inv_on: ['شغّل المخزون', 'أطفأ المخزون'], loyal_on: ['شغّل بطاقة ڤوفا', 'أطفأ بطاقة ڤوفا'] }; if (S[k]) what = S[k][v === '1' ? 0 : 1]; else if (k === 'driver_phone' || k === 'drivers') what = 'غيّر المندوبين'; else if (k === 'remind_on') what = v === '1' ? 'شغّل تذكير الاستلام' : 'أطفأ تذكير الاستلام'; else if (k === 'inv_low') what = 'غيّر تنبيه المواد إلى ' + v + '%'; }
   if (r.action === 'sheet_key') what = 'ربط Google Sheet';
   if (r.action === 'login') what = r.target === 'faceid' ? 'دخل بـ Face ID' : 'دخل برمز البريد';
