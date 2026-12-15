@@ -69,6 +69,18 @@ picture{display:contents}
 @keyframes vlfl{0%,40%{opacity:0}55%,80%{opacity:1}96%,100%{opacity:0}}
 @keyframes vlout{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.vload .s{display:none}.vload .f{opacity:1;animation:none}}
+/* pull to refresh with the fan (Khalid, 15 Dec 2026, option أ) */
+.ptr{position:fixed;left:50%;top:0;width:44px;height:50px;margin-left:-22px;z-index:4;pointer-events:none;opacity:0;will-change:transform}
+.ptr svg{display:block;width:100%;height:auto;overflow:visible}
+.ptr .s{fill:none;stroke:var(--brown);stroke-width:6;stroke-linejoin:round;stroke-dasharray:var(--l) var(--l)}
+.ptr .f{fill:var(--brown);opacity:0}
+.ptr.run .s{animation:ptrS 1.6s cubic-bezier(.45,0,.25,1) infinite}.ptr.run .f{animation:ptrF 1.6s ease-in-out infinite}
+@keyframes ptrS{0%,45%{stroke-dashoffset:0}70%{stroke-dashoffset:var(--l)}100%{stroke-dashoffset:0}}
+@keyframes ptrF{0%{opacity:0}20%,45%{opacity:1}58%,100%{opacity:0}}
+.ptr-move{transform:translateY(var(--ptr,0px))}
+html.ptr-anim .ptr,html.ptr-anim .ptr-move{transition:transform .28s ease,opacity .28s ease}
+html{overscroll-behavior-y:none}
+@media (prefers-reduced-motion:reduce){.ptr.run .s{animation:none}.ptr.run .f{animation:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -1340,6 +1352,78 @@ body.has-bar{padding-bottom:76px}
   try { const pid = new URLSearchParams(location.search).get('p'), pi = items.findIndex(it => it.id === pid);
     if (pi >= 0) { const go = () => { const c = grid.querySelector(`[data-i="${pi}"]`); if (c) c.scrollIntoView({ block: 'start' }); }; go(); addEventListener('load', () => setTimeout(go, 60), { once: true }); } } catch (e) {}
 }
+</script>
+<script>
+// Pull to refresh (Khalid, 15 Dec 2026, option أ): pull the page down from the top (finger, or the mouse wheel /
+// trackpad on a computer) and the page slides down while the fan draws itself in the gap; let go past the line and
+// it fills while the page refreshes. o: { head(): the sticky top bar, move(): the elements that slide,
+// refresh(): may return a promise, blocked(): true to ignore }. Not inside fixed panels or scrolled boxes.
+window.vofaPTR = function (o) {
+  var TH = 74, MAX = 116, de = document.documentElement;
+  var P = [[724,'M154.88,87.52l16.74-34.18h-31.23l9.6-34.54h-33l1.99-18.8h-56.61l2.22,18.8H31.81l9.63,34.54H10.17l17.15,34.18c-11.03-.17-27.33,0-27.33,0l90.85,117.37,91.41-117.37h-27.39Z'],[340,'M90.72,158.28L72.32,8.48h36.72l-18.32,149.8Z'],[269,'M79.77,146.62L42.44,27.94h23.82l13.51,118.67Z'],[256,'M103.54,140.4c1.8-39.66,7.66-74.37,11.87-112.45h23.8l-35.67,112.45Z'],[218,'M71.28,151.08L22.96,61.69h21.45l26.87,89.39Z'],[209,'M112.37,147.37l25.09-85.68h20.88l-45.97,85.68Z'],[159,'M59.56,150.89L10.17,93.89h16.65l32.74,57.01Z'],[160,'M121.92,151.11l31.79-57.22h17.6l-49.39,57.22Z']];
+  var box = document.createElement('div'); box.className = 'ptr'; box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = '<svg viewBox="-1 -1 184.3 206.9">' + P.map(function (p) { return '<path class="s" style="--l:' + p[0] + ';stroke-dashoffset:' + p[0] + '" d="' + p[1] + '"/>'; }).join('') + '<path class="f" d="' + P.map(function (p) { return p[1]; }).join('') + '"/></svg>';
+  document.body.appendChild(box);
+  var S = box.querySelectorAll('.s'), pull = 0, busy = false, y0 = null, x0 = 0, act = false, moved = [];
+  function headB() { var h = o.head && o.head(); return h ? Math.max(0, h.getBoundingClientRect().bottom) : 0; }
+  function set(d) {
+    pull = d; var p = Math.min(1, d / TH);
+    if (d && !moved.length) { moved = o.move ? o.move() : []; moved.forEach(function (m) { m.classList.add('ptr-move'); }); }
+    de.style.setProperty('--ptr', d + 'px');
+    box.style.top = headB() + 'px';
+    box.style.transform = 'translateY(' + Math.max(8, d / 2 - 26) + 'px) scale(' + (.7 + .3 * p) + ')';
+    box.style.opacity = d > 6 ? Math.min(1, p * 1.5) : 0;
+    if (!busy) for (var i = 0; i < S.length; i++) { var l = P[i][0], q = Math.max(0, Math.min(1, p * 1.25 - i * .03)); S[i].style.strokeDashoffset = l * (1 - q); }
+  }
+  function to(d) {
+    de.classList.add('ptr-anim'); set(d);
+    setTimeout(function () { de.classList.remove('ptr-anim'); if (!d && !busy) { moved.forEach(function (m) { m.classList.remove('ptr-move'); }); moved = []; } }, 300);
+  }
+  function release() {
+    act = false; y0 = null;
+    if (busy) return;
+    if (pull < TH) return to(0);
+    busy = true; box.classList.add('run'); to(TH);
+    var t0 = Date.now();
+    Promise.resolve().then(o.refresh).catch(function () {}).then(function () {
+      setTimeout(function () { box.classList.remove('run'); busy = false; to(0); }, Math.max(0, 1100 - (Date.now() - t0)));
+    });
+  }
+  // a touch or wheel inside a fixed panel (basket, sheet, map, photo viewer) or a box that is scrolled down doesn't count
+  function inside(t) {
+    for (var el = t && t.nodeType === 1 ? t : t && t.parentElement; el && el !== document.body && el !== de; el = el.parentElement) {
+      var cs = getComputedStyle(el); if (cs.position === 'fixed') return true;
+      if (el.scrollTop > 0 && /auto|scroll/.test(cs.overflowY)) return true;
+    }
+    return false;
+  }
+  var no = function (t) { return busy || window.scrollY > 0 || (o.blocked && o.blocked()) || inside(t); };
+  addEventListener('touchstart', function (e) { if (e.touches.length !== 1 || no(e.target)) { y0 = null; return; } y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; act = false; }, { passive: true });
+  addEventListener('touchmove', function (e) {
+    if (y0 == null) return;
+    var dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+    if (!act) { if (Math.abs(dx) > Math.abs(dy) || dy < 6 || window.scrollY > 0) { if (dy < 0 || Math.abs(dx) > 10) y0 = null; return; } act = true; }
+    if (e.cancelable) e.preventDefault();
+    set(Math.max(0, Math.min(MAX, (dy - 6) * .5)));
+  }, { passive: false });
+  addEventListener('touchend', function () { if (act) release(); y0 = null; }, { passive: true });
+  addEventListener('touchcancel', function () { if (act) to(0); act = false; y0 = null; }, { passive: true });
+  // computer: wheel or trackpad up while already at the top (a scroll that only just reached the top doesn't count)
+  var last = 0, armed = false, wt = 0;
+  addEventListener('wheel', function (e) {
+    var now = Date.now(); if (now - last > 350) armed = !no(e.target); last = now;
+    if (!armed || e.deltaY >= 0 || e.ctrlKey) { if (pull && !busy && e.deltaY > 0) { armed = false; to(0); } return; }
+    set(Math.min(MAX, pull - e.deltaY * (e.deltaMode ? 12 : .35)));
+    clearTimeout(wt); wt = setTimeout(release, 240);
+  }, { passive: true });
+  return { set: set, release: release, box: box };
+};
+vofaPTR({
+  head: function () { return document.querySelector('header.top'); },
+  move: function () { return [].filter.call(document.body.children, function (el) { return !el.matches('header.top,.ptr,script,#vload,svg') && getComputedStyle(el).position !== 'fixed'; }); },
+  blocked: function () { return !!document.getElementById('vload'); },
+  refresh: function () { location.reload(); return new Promise(function () {}); }
+});
 </script>
 </body>
 </html>

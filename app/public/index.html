@@ -256,6 +256,18 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 @keyframes vlfl{0%,40%{opacity:0}55%,80%{opacity:1}96%,100%{opacity:0}}
 @keyframes vlout{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.vload .s{display:none}.vload .f{opacity:1;animation:none}}
+/* pull to refresh with the fan (Khalid, 15 Dec 2026, option أ) */
+.ptr{position:fixed;left:50%;top:0;width:44px;height:50px;margin-left:-22px;z-index:4;pointer-events:none;opacity:0;will-change:transform}
+.ptr svg{display:block;width:100%;height:auto;overflow:visible}
+.ptr .s{fill:none;stroke:var(--brown);stroke-width:6;stroke-linejoin:round;stroke-dasharray:var(--l) var(--l)}
+.ptr .f{fill:var(--brown);opacity:0}
+.ptr.run .s{animation:ptrS 1.6s cubic-bezier(.45,0,.25,1) infinite}.ptr.run .f{animation:ptrF 1.6s ease-in-out infinite}
+@keyframes ptrS{0%,45%{stroke-dashoffset:0}70%{stroke-dashoffset:var(--l)}100%{stroke-dashoffset:0}}
+@keyframes ptrF{0%{opacity:0}20%,45%{opacity:1}58%,100%{opacity:0}}
+.ptr-move{transform:translateY(var(--ptr,0px))}
+html.ptr-anim .ptr,html.ptr-anim .ptr-move{transition:transform .28s ease,opacity .28s ease}
+html{overscroll-behavior-y:none}
+@media (prefers-reduced-motion:reduce){.ptr.run .s{animation:none}.ptr.run .f{animation:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -345,6 +357,72 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
 <div id="sheets"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script>
+// Pull to refresh (Khalid, 15 Dec 2026, option أ): pull the page down from the top (finger, or the mouse wheel /
+// trackpad on a computer) and the page slides down while the fan draws itself in the gap; let go past the line and
+// it fills while the page refreshes. o: { head(): the sticky top bar, move(): the elements that slide,
+// refresh(): may return a promise, blocked(): true to ignore }. Not inside fixed panels or scrolled boxes.
+window.vofaPTR = function (o) {
+  var TH = 74, MAX = 116, de = document.documentElement;
+  var P = [[724,'M154.88,87.52l16.74-34.18h-31.23l9.6-34.54h-33l1.99-18.8h-56.61l2.22,18.8H31.81l9.63,34.54H10.17l17.15,34.18c-11.03-.17-27.33,0-27.33,0l90.85,117.37,91.41-117.37h-27.39Z'],[340,'M90.72,158.28L72.32,8.48h36.72l-18.32,149.8Z'],[269,'M79.77,146.62L42.44,27.94h23.82l13.51,118.67Z'],[256,'M103.54,140.4c1.8-39.66,7.66-74.37,11.87-112.45h23.8l-35.67,112.45Z'],[218,'M71.28,151.08L22.96,61.69h21.45l26.87,89.39Z'],[209,'M112.37,147.37l25.09-85.68h20.88l-45.97,85.68Z'],[159,'M59.56,150.89L10.17,93.89h16.65l32.74,57.01Z'],[160,'M121.92,151.11l31.79-57.22h17.6l-49.39,57.22Z']];
+  var box = document.createElement('div'); box.className = 'ptr'; box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = '<svg viewBox="-1 -1 184.3 206.9">' + P.map(function (p) { return '<path class="s" style="--l:' + p[0] + ';stroke-dashoffset:' + p[0] + '" d="' + p[1] + '"/>'; }).join('') + '<path class="f" d="' + P.map(function (p) { return p[1]; }).join('') + '"/></svg>';
+  document.body.appendChild(box);
+  var S = box.querySelectorAll('.s'), pull = 0, busy = false, y0 = null, x0 = 0, act = false, moved = [];
+  function headB() { var h = o.head && o.head(); return h ? Math.max(0, h.getBoundingClientRect().bottom) : 0; }
+  function set(d) {
+    pull = d; var p = Math.min(1, d / TH);
+    if (d && !moved.length) { moved = o.move ? o.move() : []; moved.forEach(function (m) { m.classList.add('ptr-move'); }); }
+    de.style.setProperty('--ptr', d + 'px');
+    box.style.top = headB() + 'px';
+    box.style.transform = 'translateY(' + Math.max(8, d / 2 - 26) + 'px) scale(' + (.7 + .3 * p) + ')';
+    box.style.opacity = d > 6 ? Math.min(1, p * 1.5) : 0;
+    if (!busy) for (var i = 0; i < S.length; i++) { var l = P[i][0], q = Math.max(0, Math.min(1, p * 1.25 - i * .03)); S[i].style.strokeDashoffset = l * (1 - q); }
+  }
+  function to(d) {
+    de.classList.add('ptr-anim'); set(d);
+    setTimeout(function () { de.classList.remove('ptr-anim'); if (!d && !busy) { moved.forEach(function (m) { m.classList.remove('ptr-move'); }); moved = []; } }, 300);
+  }
+  function release() {
+    act = false; y0 = null;
+    if (busy) return;
+    if (pull < TH) return to(0);
+    busy = true; box.classList.add('run'); to(TH);
+    var t0 = Date.now();
+    Promise.resolve().then(o.refresh).catch(function () {}).then(function () {
+      setTimeout(function () { box.classList.remove('run'); busy = false; to(0); }, Math.max(0, 1100 - (Date.now() - t0)));
+    });
+  }
+  // a touch or wheel inside a fixed panel (basket, sheet, map, photo viewer) or a box that is scrolled down doesn't count
+  function inside(t) {
+    for (var el = t && t.nodeType === 1 ? t : t && t.parentElement; el && el !== document.body && el !== de; el = el.parentElement) {
+      var cs = getComputedStyle(el); if (cs.position === 'fixed') return true;
+      if (el.scrollTop > 0 && /auto|scroll/.test(cs.overflowY)) return true;
+    }
+    return false;
+  }
+  var no = function (t) { return busy || window.scrollY > 0 || (o.blocked && o.blocked()) || inside(t); };
+  addEventListener('touchstart', function (e) { if (e.touches.length !== 1 || no(e.target)) { y0 = null; return; } y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; act = false; }, { passive: true });
+  addEventListener('touchmove', function (e) {
+    if (y0 == null) return;
+    var dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+    if (!act) { if (Math.abs(dx) > Math.abs(dy) || dy < 6 || window.scrollY > 0) { if (dy < 0 || Math.abs(dx) > 10) y0 = null; return; } act = true; }
+    if (e.cancelable) e.preventDefault();
+    set(Math.max(0, Math.min(MAX, (dy - 6) * .5)));
+  }, { passive: false });
+  addEventListener('touchend', function () { if (act) release(); y0 = null; }, { passive: true });
+  addEventListener('touchcancel', function () { if (act) to(0); act = false; y0 = null; }, { passive: true });
+  // computer: wheel or trackpad up while already at the top (a scroll that only just reached the top doesn't count)
+  var last = 0, armed = false, wt = 0;
+  addEventListener('wheel', function (e) {
+    var now = Date.now(); if (now - last > 350) armed = !no(e.target); last = now;
+    if (!armed || e.deltaY >= 0 || e.ctrlKey) { if (pull && !busy && e.deltaY > 0) { armed = false; to(0); } return; }
+    set(Math.min(MAX, pull - e.deltaY * (e.deltaMode ? 12 : .35)));
+    clearTimeout(wt); wt = setTimeout(release, 240);
+  }, { passive: true });
+  return { set: set, release: release, box: box };
+};
+</script>
 <script>
 {
 'use strict';
@@ -946,19 +1024,7 @@ async function waSheet() {
     if (o.note) q('#wNote').value = (q('#wNote').value.trim() ? q('#wNote').value.trim() + '\n' : '') + o.note;
     calc();
   };
-  const toWav = async ab => {
-    const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
-    const buf = await new Promise((ok, no) => { const p = ac.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); });
-    ac.close && ac.close();
-    const rate = 16000, len = Math.max(1, Math.ceil(buf.duration * rate)), off = new OfflineAudioContext(1, len, rate), src = off.createBufferSource();
-    src.buffer = buf; src.connect(off.destination); src.start(); const out = (await off.startRendering()).getChannelData(0);
-    const dv = new DataView(new ArrayBuffer(44 + out.length * 2)), w = (o, t) => [...t].forEach((c, i) => dv.setUint8(o + i, c.charCodeAt(0)));
-    w(0, 'RIFF'); dv.setUint32(4, 36 + out.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
-    dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, out.length * 2, true);
-    for (let i = 0; i < out.length; i++) dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, out[i])) * 0x7fff, true);
-    const bytes = new Uint8Array(dv.buffer); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    return btoa(bin);
-  };
+  const toWav = toWav16;
   const stopRec = () => { if (rec && rec.state === 'recording') rec.stop(); };
   const close0 = s.close; s.close = () => { stopRec(); close0(); };
   if (micBtn) micBtn.addEventListener('click', async () => {
@@ -1202,9 +1268,57 @@ $('sInv').addEventListener('click', e => {
   if (e.target.closest('[data-shop]')) return shopSheet();
 });
 $('sSeg').addEventListener('click', e => { const b = e.target.closest('[data-sv]'); if (!b) return; sView = b.dataset.sv; ordering = false; renderStore(); if (sView === 'inv') loadInv(); });
+// ---------- voice fill (WhatsApp order, «إضافة مادة», «الوصفة»): record, make 16 kHz WAV on the phone, the server writes it down ----------
+const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const canMic = () => !!(navigator.mediaDevices && window.MediaRecorder);
+async function toWav16(ab) {
+  const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+  const buf = await new Promise((ok, no) => { const p = ac.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); });
+  ac.close && ac.close();
+  const rate = 16000, len = Math.max(1, Math.ceil(buf.duration * rate)), off = new OfflineAudioContext(1, len, rate), src = off.createBufferSource();
+  src.buffer = buf; src.connect(off.destination); src.start(); const out = (await off.startRendering()).getChannelData(0);
+  const dv = new DataView(new ArrayBuffer(44 + out.length * 2)), w = (o, t) => [...t].forEach((c, i) => dv.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); dv.setUint32(4, 36 + out.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, out.length * 2, true);
+  for (let i = 0; i < out.length; i++) dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, out[i])) * 0x7fff, true);
+  const bytes = new Uint8Array(dv.buffer); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+const micHtml = (id, label, hint) => canMic() ? `<button type="button" class="btn olive wide mic" id="${id}">${MIC_SVG}<span>${esc(label)}</span></button><p class="hint" id="${id}H" style="margin:8px 0 14px">${esc(hint)}</p>` : '';
+// o: { label, stop (button text while recording), body() (extra fields sent with the audio), fill(answer) }
+function micWire(s, id, o) {
+  const btn = s.querySelector('#' + id); if (!btn) return;
+  const txt = t => { btn.querySelector('span').textContent = t; };
+  let rec = null;
+  const stop = () => { if (rec && rec.state === 'recording') rec.stop(); };
+  const close0 = s.close; s.close = () => { stop(); close0(); };
+  btn.addEventListener('click', async () => {
+    if (rec && rec.state === 'recording') return stop();
+    if (btn.disabled) return;
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return toast('اسمح للتطبيق باستخدام المايكروفون من إعدادات الجهاز.'); }
+    const chunks = [], t0 = Date.now(); rec = new MediaRecorder(stream);
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const tick = setInterval(() => { const sec = Math.floor((Date.now() - t0) / 1000); txt(`${o.stop}  ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`); if (sec >= 120) stop(); }, 250);
+    btn.classList.add('on'); txt(o.stop + '  0:00');
+    rec.onstop = async () => {
+      clearInterval(tick); stream.getTracks().forEach(t => t.stop()); btn.classList.remove('on');
+      if (!s.isConnected) return;
+      if (Date.now() - t0 < 1200) { txt(o.label); return toast('التسجيل قصير. اضغط وتكلّم.'); }
+      btn.disabled = true; txt('لحظة، أعبّي الحقول…');
+      try {
+        const audio = await toWav16(await new Blob(chunks, { type: rec.mimeType || 'audio/mp4' }).arrayBuffer());
+        const r = await api('/api/ai/inv', { method: 'POST', body: { audio, ...o.body() } });
+        s.querySelector('#' + id + 'H').innerHTML = `<b>سمعت:</b> ${esc(r.text)}`;
+        if (r.fill) o.fill(r.fill); else toast('ما قدرت أعبّي الحقول. اكتبها من النص اللي فوق.');
+      } catch (e) { toast(e.message === 'ai_limit' ? 'خلص رصيد الذكاء الاصطناعي المجاني لليوم. عبّها بيدك.' : e.message === 'ai_empty' ? 'ما سمعت شي. قرّب الجوال وجرّب مرة ثانية.' : 'ما ضبطت هالمرة. جرّب مرة ثانية.'); }
+      btn.disabled = false; txt('سجّل مرة ثانية');
+    };
+    rec.start(1000);
+  });
+}
 function matSheet(m) {
   const isNew = !m; m = m || { name: '', unit: INV.units[0], qty: 0, full: 0, cost: 0 };
-  const s = openSheet(isNew ? 'إضافة مادة' : m.name, `<div class="card list">
+  const s = openSheet(isNew ? 'إضافة مادة' : m.name, `${micHtml('mMic', 'قل تفاصيل المادة بصوتك', isNew ? 'مثلاً: بيكان بالكيلو، عندي 3 كيلو، المليان 10 كيلو، الكيلو بـ 85 ريال.' : 'مثلاً: اشتريت 5 كيلو، أو: الكيلو صار بـ 90 ريال.')}<div class="card list">
       <div class="fld"><label for="mN">الاسم</label><input class="in" id="mN" maxlength="60" value="${esc(m.name)}" placeholder="مثلاً: بيكان"></div>
       <div class="fld"><label for="mU">الوحدة</label><select class="in" id="mU">${INV.units.map(u => `<option${u === m.unit ? ' selected' : ''}>${u}</option>`).join('')}</select></div>
       <div class="fld"><label for="mQ">الكمية الموجودة الآن</label><input class="in" id="mQ" inputmode="decimal" dir="ltr" style="text-align:right" value="${isNew ? '' : rnd(m.qty)}"></div>
@@ -1215,6 +1329,12 @@ function matSheet(m) {
     <button type="button" class="btn olive wide" id="mSave" style="margin-top:16px">حفظ</button>
     ${isNew ? '' : '<button type="button" class="btn ghost wide" id="mDel" style="margin-top:10px">حذف المادة</button>'}`);
   const q = sel => s.querySelector(sel);
+  micWire(s, 'mMic', { label: 'قل تفاصيل المادة بصوتك', stop: 'إيقاف وتعبئة الحقول', body: () => ({ kind: 'material' }), fill: f => {
+    const put = (sel, v) => { if (v != null && v !== '' && q(sel)) q(sel).value = v; };
+    put('#mN', f.name); if (f.unit) q('#mU').value = f.unit; put('#mF', f.full); put('#mC', f.cost);
+    if (isNew) put('#mQ', f.qty != null ? f.qty : f.add); else { put('#mQ', f.qty); put('#mA', f.add); }
+    toast('عبّيت الحقول. راجعها قبل الحفظ.');
+  } });
   const send = async body => { try { await api('/api/inv/material' + (isNew ? '' : '/' + m.id), { method: isNew ? 'POST' : 'PUT', body }); s.close(); await loadInv(); return true; } catch (er) { toast(errText(er)); return false; } };
   s.addEventListener('click', async e => {
     if (e.target.closest('#mSave')) {
@@ -1229,13 +1349,17 @@ function matSheet(m) {
 function recSheet(itemId, sizeId) {
   const it = store.items.find(x => x.id === itemId), z = it && it.sizes.find(x => x.id === sizeId); if (!z) return;
   const cur = Object.fromEntries(recOf(itemId, sizeId).map(r => [r.m, r.q])), price = priceOf(it, z);
-  const s = openSheet('الوصفة', `<p class="hint" style="margin-top:0">المواد لكل ${z.kg ? 'كيلو' : esc(z.label_ar || 'وحدة')} من ${esc(it.name_ar)}.</p>
-    ${INV.materials.length ? `<div class="card list">${INV.materials.map(m => `<div class="rrow"><label for="r${m.id}">${esc(m.name)}<small>${esc(m.unit)} · ${SAR(m.cost / 100)} للوحدة</small></label><input class="in" id="r${m.id}" data-m="${m.id}" inputmode="decimal" dir="ltr" placeholder="0" value="${cur[m.id] || ''}"></div>`).join('')}</div>
+  const s = openSheet('الوصفة', `<p class="hint" style="margin:0 0 12px">المواد لكل ${z.kg ? 'كيلو' : esc(z.label_ar || 'وحدة')} من ${esc(it.name_ar)}.</p>
+    ${INV.materials.length ? `${micHtml('rMic', 'قل مواد الوصفة بصوتك', 'مثلاً: 600 غرام تمر، 300 غرام بيكان، وعلبة وحدة.')}<div class="card list">${INV.materials.map(m => `<div class="rrow"><label for="r${m.id}">${esc(m.name)}<small>${esc(m.unit)} · ${SAR(m.cost / 100)} للوحدة</small></label><input class="in" id="r${m.id}" data-m="${m.id}" inputmode="decimal" dir="ltr" placeholder="0" value="${cur[m.id] || ''}"></div>`).join('')}</div>
       <div class="three" id="rSum"></div><button type="button" class="btn olive wide" id="rSave" style="margin-top:16px">حفظ</button>`
       : '<div class="card"><p class="hint" style="margin:0">أضف المواد أولاً من «إضافة مادة» في صفحة المخزون.</p></div>'}`);
   const sum = () => { if (!s.querySelector('#rSum')) return; const c = rnd([...s.querySelectorAll('[data-m]')].reduce((a, i) => { const m = matOf(+i.dataset.m); return a + (toNum(i.value) || 0) * (m ? m.cost : 0); }, 0) / 100);
     s.querySelector('#rSum').innerHTML = `<div><small>التكلفة</small><b>${N(c)}</b></div><div><small>السعر</small><b>${N(price)}</b></div><div class="${price - c < 0 ? 'neg' : ''}"><small>الربح</small><b>${N(rnd(price - c))}</b></div>`; };
   sum(); s.addEventListener('input', sum);
+  micWire(s, 'rMic', { label: 'قل مواد الوصفة بصوتك', stop: 'إيقاف وتعبئة الوصفة', body: () => ({ kind: 'recipe', item: it.name_ar, size: z.kg ? 'كيلو' : z.label_ar || 'وحدة' }), fill: f => {
+    f.lines.forEach(l => { const i = s.querySelector('#r' + l.m); if (i) i.value = l.q; }); sum();
+    if (f.missing.length) toast('ما لقيت في المخزون: ' + f.missing.join('، ') + '. أضفها من «إضافة مادة».'); else if (f.lines.length) toast('عبّيت الوصفة. راجعها قبل الحفظ.'); else toast('ما فهمت المواد. جرّب مرة ثانية أو اكتبها بيدك.');
+  } });
   s.addEventListener('click', async e => {
     if (!e.target.closest('#rSave')) return;
     const lines = [...s.querySelectorAll('[data-m]')].map(i => ({ m: +i.dataset.m, q: toNum(i.value) })).filter(l => l.q > 0);
@@ -1732,6 +1856,20 @@ async function enablePush() {
 }
 
 start().finally(() => window.vloadDone && vloadDone());
+// the app: a soft refresh of the data (orders, store, stock, and the open page); before sign-in, a page reload
+const curSec = () => [...document.querySelectorAll('#app > section')].find(x => !x.hidden);
+vofaPTR({
+  head: () => $('app').hidden ? null : curSec().querySelector('.head'),
+  move: () => $('app').hidden ? [...document.body.children].filter(el => el.matches('main')) : [curSec().querySelector('.wrap')],
+  blocked: () => !!$('vload') || $('sheets').children.length > 0 || !!document.querySelector('.dlg'),
+  refresh: async () => {
+    if ($('app').hidden || !me) { location.reload(); return new Promise(() => {}); }
+    since = 0;
+    await Promise.all([loadOrders(), loadStore(), loadInv()]);
+    const v = curSec().id;
+    if (v === 'vAcc') await loadAcc(accMonth); else if (v === 'vPost') await loadPost(); else if (v === 'vMe') renderMe();
+  }
+});
 }
 </script>
 </body>

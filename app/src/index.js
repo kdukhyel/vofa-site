@@ -11,7 +11,7 @@ import { TEMPLATES, loadTemplates } from './templates.js';
 import { monthView, checkEntry, sheetFeed, CATS, PAYS } from './accounts.js';
 import * as P from './posting.js';
 import { loyalOf, loyalMap, loyalOn, discFor, setCount, siteLoyal, cardOf as loyalCard } from './loyal.js';
-import { invView, saveMaterial, saveRecipe, stockForOrder } from './inventory.js';
+import { invView, saveMaterial, saveRecipe, stockForOrder, aiInv } from './inventory.js';
 
 const DAY = 864e5;
 const SESSION_DAYS = 30;
@@ -644,6 +644,7 @@ async function api(req, env, ctx, path) {
   if (path === '/api/posting/last-tone' && m === 'POST') return P.setLastTone(req, env, user, log);
   if (path === '/api/ai/identify' && m === 'POST') return P.aiIdentify(req, env);
   if (path === '/api/ai/order' && m === 'POST') return aiOrder(req, env);
+  if (path === '/api/ai/inv' && m === 'POST') { const x = await aiInv(env, await req.json().catch(() => null)); return x.error ? fail(x.error, x.error === 'bad_request' ? 400 : x.error === 'ai_empty' ? 422 : 503) : json(x); }
   if (path === '/api/ai/review' && m === 'POST') return P.aiReview(req, env);
 
   if (path === '/api/log' && m === 'GET') return json({ log: (await env.DB.prepare('SELECT * FROM log ORDER BY id DESC LIMIT 200').all()).results });
