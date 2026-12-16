@@ -142,7 +142,7 @@ details.grp>summary{list-style:none;cursor:pointer;font-size:18px;padding:12px 0
 details.grp>summary::-webkit-details-marker{display:none}
 details.grp>summary::after{content:"";width:9px;height:9px;border-inline-start:2px solid var(--olive);border-bottom:2px solid var(--olive);transform:rotate(-45deg);transition:transform .2s;margin-inline-end:6px}
 details.grp[open]>summary::after{transform:rotate(135deg)}
-.ctl{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:15px}.ctl span{width:54px}.ctl input[type=range]{flex:1;accent-color:var(--olive);height:30px}
+.rng{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:15px}.rng span{width:54px}.rng input[type=range]{flex:1;accent-color:var(--olive);height:30px}
 .chk{display:flex;align-items:center;gap:10px;font-size:15px;margin-top:10px;cursor:pointer}.chk input{width:22px;height:22px;accent-color:var(--olive);flex:none}
 .pe input[type=file]{display:none}
 .slides{display:flex;gap:8px;overflow-x:auto;padding:4px 2px}
@@ -150,10 +150,10 @@ details.grp[open]>summary::after{transform:rotate(135deg)}
 .slides button{user-select:none;-webkit-user-select:none}.slides.ord{overflow:visible;flex-wrap:wrap}.slides.ord button{touch-action:none;outline:2px dashed var(--olive);outline-offset:2px}.pcount{display:inline-block;min-width:26px;margin-inline-start:8px;padding:1px 9px;border-radius:99px;background:var(--brown);color:var(--cream);font:400 15px Regina,sans-serif;text-align:center;vertical-align:middle}.slides img{pointer-events:none;-webkit-user-drag:none}.slides button.drag{opacity:.55;transform:scale(1.06)}.qhd{display:flex;align-items:center;justify-content:space-between}.qhd .btn{padding:6px 12px;display:inline-flex}.qhd .btn[hidden]{display:none}.picons .btn{display:inline-flex;align-items:center;justify-content:center}.picons .btn[hidden]{display:none}.slides button.on{box-shadow:0 0 0 3px var(--olive)}.slides img{width:100%;height:100%;object-fit:cover;display:block}
 .tl{position:relative;height:64px;margin-top:10px;border-radius:10px;background:color-mix(in srgb,var(--brown) 10%,transparent);touch-action:none;overflow:hidden;direction:ltr}
 .strip{position:absolute;inset:0;background-size:100% 100%;opacity:.9}.segs{position:absolute;inset:0}
-.seg{position:absolute;top:0;bottom:0;border-inline-end:2px solid var(--cream);display:flex;align-items:center;justify-content:center;font-size:14px}
-.seg.cut{background:repeating-linear-gradient(135deg,rgba(51,33,26,.78) 0 6px,rgba(51,33,26,.6) 6px 12px)}
-.seg.fast{background:rgba(107,107,58,.35)}.seg.slow{background:rgba(255,225,166,.45)}
-.seg span{background:rgba(255,245,225,.92);color:var(--brown);border-radius:6px;padding:0 6px;font-family:Regina,sans-serif}
+.tl .seg{position:absolute;top:0;bottom:0;border-inline-end:2px solid var(--cream);display:flex;align-items:center;justify-content:center;font-size:14px}
+.tl .seg.cut{background:repeating-linear-gradient(135deg,rgba(51,33,26,.78) 0 6px,rgba(51,33,26,.6) 6px 12px)}
+.tl .seg.fast{background:rgba(107,107,58,.35)}.tl .seg.slow{background:rgba(255,225,166,.45)}
+.tl .seg span{background:rgba(255,245,225,.92);color:var(--brown);border-radius:6px;padding:0 6px;font-family:Regina,sans-serif}
 .dim{position:absolute;top:0;bottom:0;background:rgba(51,33,26,.55);pointer-events:none}
 .hd{position:absolute;top:0;bottom:0;width:16px;margin-left:-8px;background:var(--brown);border-radius:5px;pointer-events:none}
 .hd::after{content:"";position:absolute;left:6px;top:20px;bottom:20px;width:4px;border-radius:2px;background:var(--gold)}
@@ -394,9 +394,9 @@ function buildEditor() {
       <label class="lbl" for="revText">نص الرأي (يظهر في الموقع تحت المنتج)</label><textarea class="in" id="revText" rows="3"></textarea>
     </section>
     <details class="grp" id="dAdj" open><summary>الضبط</summary>
-      <div class="ctl"><span>تكبير</span><input type="range" dir="ltr" id="zoom" data-undo min="1" max="3" step="0.01" value="1" aria-label="تكبير"></div>
-      <div class="ctl"><span>إضاءة</span><input type="range" dir="ltr" id="bright" data-undo min="-50" max="50" step="1" value="0" aria-label="إضاءة"></div>
-      <div class="ctl"><span>دفء</span><input type="range" dir="ltr" id="warm" data-undo min="-50" max="50" step="1" value="0" aria-label="دفء"></div>
+      <div class="rng"><span>تكبير</span><input type="range" dir="ltr" id="zoom" data-undo min="1" max="3" step="0.01" value="1" aria-label="تكبير"></div>
+      <div class="rng"><span>إضاءة</span><input type="range" dir="ltr" id="bright" data-undo min="-50" max="50" step="1" value="0" aria-label="إضاءة"></div>
+      <div class="rng"><span>دفء</span><input type="range" dir="ltr" id="warm" data-undo min="-50" max="50" step="1" value="0" aria-label="دفء"></div>
       <label class="chk"><input type="checkbox" id="grid"> <span id="gridLbl">معاينة قصّ الشبكة في الحساب</span></label>
     </details>
     <details class="grp" id="dStory" open hidden><summary>ملصق الرابط</summary>
@@ -416,8 +416,8 @@ function buildEditor() {
         <div class="prow"><button type="button" class="btn ghost" id="edReset" data-undo>إرجاع البداية والنهاية</button></div>
       </details>
       <details class="grp" id="dAud"><summary>الصوت</summary>
-        <div class="ctl"><span>المقطع</span><input type="range" dir="ltr" id="volV" min="0" max="100" step="1" value="100" aria-label="صوت المقطع"></div>
-        <div id="audBox" hidden><p class="hint" id="audName"></p><div class="ctl"><span>المضاف</span><input type="range" dir="ltr" id="volA" min="0" max="100" step="1" value="80" aria-label="الصوت المضاف"></div></div>
+        <div class="rng"><span>المقطع</span><input type="range" dir="ltr" id="volV" min="0" max="100" step="1" value="100" aria-label="صوت المقطع"></div>
+        <div id="audBox" hidden><p class="hint" id="audName"></p><div class="rng"><span>المضاف</span><input type="range" dir="ltr" id="volA" min="0" max="100" step="1" value="80" aria-label="الصوت المضاف"></div></div>
         <div class="prow"><label class="btn ghost" for="afile" id="aLbl">إضافة صوت</label><input type="file" id="afile" accept="audio/*"><button type="button" class="btn ghost" id="audDel" hidden>حذف الصوت</button></div>
         <p class="hint" style="margin-top:6px">أصوات إنستغرام وتيك توك الرائجة تنضاف من داخل التطبيق وقت النشر.</p>
       </details>

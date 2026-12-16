@@ -80,10 +80,37 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .tabs button{position:relative}
 
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:2px 0 14px;padding:4px;border:1.5px solid var(--line);border-radius:999px;background:#fff8ea}
-.seg[hidden]{display:none}
-.seg button{font:inherit;font-size:16px;min-height:46px;border:0;border-radius:999px;background:none;color:var(--brown);cursor:pointer}
-.seg button[aria-selected=true]{background:var(--brown);color:var(--cream)}
+.sbar{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:2px 0 14px;padding:4px;border:1.5px solid var(--line);border-radius:999px;background:#fff8ea}
+.sbar[hidden]{display:none}
+.sbar button{font:inherit;font-size:16px;min-height:46px;border:0;border-radius:999px;background:none;color:var(--brown);cursor:pointer}
+.sbar button[aria-selected=true]{background:var(--brown);color:var(--cream)}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:4px 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-size:15px;color:var(--brown)}
+.chip[aria-pressed=true]{background:var(--brown);border-color:var(--brown);color:var(--cream)}
+.chip .n{font-family:Regina,sans-serif;margin-inline-start:6px;opacity:.8}
+
+.card{border:1.5px solid var(--line);border-radius:18px;padding:14px;background:var(--cream)}
+.list{display:grid;gap:12px}
+.day{margin:14px 2px 2px;font-size:15px;color:var(--olive)}
+.ocard{display:grid;gap:6px;text-align:start;width:100%;cursor:pointer}
+.ocard .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ocard .nm{font-size:19px}
+.ocard .meta{font-size:15px;color:var(--soft)}
+.ocard .bot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ocard.unc{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+.tag{display:inline-flex;align-items:center;gap:.3em;min-height:26px;padding:0 10px;border-radius:999px;font-size:13px;white-space:nowrap;border:1.5px solid transparent}
+.st-new{background:var(--gold);color:var(--brown)}
+.obar{position:sticky;top:-1px;z-index:3;display:flex;align-items:center;gap:10px;margin:-6px -4px 14px;padding:10px 4px;background:var(--cream);border-bottom:1px solid var(--line)}
+.obar .obn{flex:1;display:flex}.obar .obn .btn{flex:1;min-height:46px;font-size:16px}
+.onote{background:var(--gold);color:var(--brown);border-radius:16px;padding:12px 16px;margin:0 0 14px;font-size:17px;line-height:1.6;white-space:pre-wrap}.onote b{display:block;font-size:14px;opacity:.8}
+.qstep{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;gap:10px;margin-bottom:14px}
+.qstep button{width:64px;height:64px;border-radius:50%;border:0;background:var(--olive);color:var(--cream);cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.qstep button svg{width:30px;height:30px}
+.qstep button:active{background:#5a5a30}
+.qstep button:disabled{opacity:.3}
+.qstep b{display:block;text-align:center;min-height:64px;line-height:64px;border-radius:999px;background:var(--brown);color:var(--cream);font-weight:700;font-size:26px}
+.qstep b bdi{font-family:Regina,sans-serif;font-weight:700;font-size:28px;margin-left:9px}
+.qfor{margin:0 0 14px;text-align:center;font-size:20px;color:var(--brown)}.qfor bdi{font-family:Regina,sans-serif}
 .pseg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:999px;padding:4px;background:#fff8ea}
 .pseg button{font:inherit;font-size:17px;min-height:46px;border:0;border-radius:999px;background:none;color:var(--brown);cursor:pointer}
 .pseg button[aria-pressed=true]{background:var(--brown);color:var(--cream)}
@@ -252,7 +279,7 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 .net small{color:var(--gold);font-size:15px}.net .v{font:400 40px/1.2 Regina,sans-serif}.net .cmp{font-size:14px;opacity:.85}
 .pc{display:block;margin-top:2px;opacity:.85}
 .bubble{background:#fff;border:1px solid var(--line);border-radius:18px 18px 4px 18px;padding:12px 14px;white-space:pre-wrap;font-size:16px;line-height:1.7}
-.grp{font-size:22px;font-weight:400;margin:30px 0 4px;padding-top:16px;border-top:1px solid var(--line);color:var(--brown)}.grp:first-child{margin-top:0;padding-top:0;border-top:0}
+.mgrp{font-size:22px;font-weight:400;margin:30px 0 4px;padding-top:16px;border-top:1px solid var(--line);color:var(--brown)}.mgrp:first-child{margin-top:0;padding-top:0;border-top:0}
 .drow{display:flex;justify-content:space-between;align-items:center;gap:10px}.drow small{display:block;color:var(--soft);font-size:14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .two>div{border:1.5px solid var(--line);border-radius:16px;padding:10px 12px}.two small{color:var(--soft);font-size:14px}.two .v{font:400 24px/1.3 Regina,sans-serif}
@@ -349,7 +376,7 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
   <section id="vStore" hidden>
     <header class="head"><div class="row"><h2>المتجر</h2></div></header>
     <div class="wrap">
-      <div class="seg" id="sSeg" data-noptr role="tablist" aria-label="المتجر" hidden><button type="button" role="tab" data-sv="menu">القائمة</button><button type="button" role="tab" data-sv="inv">المخزون</button></div>
+      <div class="sbar" id="sSeg" data-noptr role="tablist" aria-label="المتجر" hidden><button type="button" role="tab" data-sv="menu">القائمة</button><button type="button" role="tab" data-sv="inv">المخزون</button></div>
       <div id="sMenu">
       <div class="secrow"><h3 class="sec">الأصناف</h3><button type="button" class="btn ghost small" id="sOrderBtn">ترتيبها في الموقع</button></div>
       <div id="sList" class="list"></div>
@@ -1977,7 +2004,7 @@ function renderMe() {
   const push = 'PushManager' in window && 'serviceWorker' in navigator && me.pushKey, nf = me.notify || {};
   const D = me.drivers || [];
   $('meBody').innerHTML = `
-    <h2 class="grp">هذا الجهاز</h2>
+    <h2 class="mgrp">هذا الجهاز</h2>
     <div class="card"><div style="font-size:20px">${esc(me.name)}</div><div class="hint ltr" style="text-align:start">${esc(me.email)}</div></div>
     <h3 class="sec">Face ID</h3>
     <div class="card list"><p class="hint">${me.passkeys ? `مفعّل على ${N(me.passkeys)} ${me.passkeys === 1 ? 'جهاز' : 'أجهزة'}.` : 'غير مفعّل. فعّله لتدخل بلمسة بدون رمز.'}</p>${hasPK() ? '<button type="button" class="btn olive" id="meFid">تفعيل Face ID على هذا الجهاز</button>' : ''}</div>
@@ -1992,7 +2019,7 @@ function renderMe() {
       ${Object.entries(WABS).map(([k, s], i) => `<div style="display:flex;gap:8px"><a class="btn ghost" style="flex:1" href="${s}://send?text=${encodeURIComponent('تجربة من تطبيق ڤوفا')}">تجربة ${i + 1}</a><button type="button" class="btn ${wabKey() === k ? 'olive' : 'line'}" style="flex:1" data-wab="${k}">${wabKey() === k ? 'معتمدة' : 'اعتمدها'}</button></div>`).join('')}
       ${WAB() ? '<button type="button" class="btn ghost wide" data-wab="">رجّع الرسائل لواتساب العادي</button>' : ''}</div>
 
-    <h2 class="grp">الرسائل</h2>
+    <h2 class="mgrp">الرسائل</h2>
     <h3 class="sec">رسائل العملاء</h3>
     <div class="card list">${tpls.length ? tpls.map(t => `<button type="button" class="btn ${t.edited ? 'line' : 'ghost'} wide tplb" data-tpl="${t.key}">${esc(t.label)}</button>`).join('') + '<p class="hint">اضغط على الرسالة لتعديل نصها ومعاينتها على طلب حقيقي.</p>' : '<p class="hint">جارٍ التحميل…</p>'}</div>
     <h3 class="sec">تذكير بموعد الاستلام</h3>
@@ -2003,7 +2030,7 @@ function renderMe() {
       <button type="button" class="btn olive wide" id="meDrvSave">إضافة مندوب</button>
       <p class="hint">يظهر «أرسل للمندوب» فوق «نسخ معلومات التوصيل للمندوب». إذا عندك أكثر من مندوب، تختار منهم.</p></div>
 
-    <h2 class="grp">المتجر والموقع</h2>
+    <h2 class="mgrp">المتجر والموقع</h2>
     <h3 class="sec">قائمة التحضير</h3>
     <div class="card list"><label class="sw"><span class="t">قائمة التحضير في الرئيسية<small>تجمع لك كل اللي لازم ينسوى اليوم وبكرة من الطلبات.</small></span><input type="checkbox" id="mePrep"${me.prep_on ? ' checked' : ''}></label></div>
     <h3 class="sec">الموقع</h3>
@@ -2015,7 +2042,7 @@ function renderMe() {
     <div class="card list"><label class="sw"><span class="t">تشغيل المخزون<small>عند الإطفاء تختفي صفحة المخزون وربح المنتجات وتنبيهات المواد</small></span><input type="checkbox" id="meInv"${INV.on ? ' checked' : ''}></label>
       ${INV.on ? `<div class="loyr"><span style="font-size:16px">نبّهني إذا نزلت المادة عن</span><span class="stepper"><button type="button" data-il="-5" aria-label="أقل">−</button><b>${PCT(INV.low)}</b><button type="button" data-il="5" aria-label="أكثر">+</button></span></div>` : ''}</div>
 
-    <h2 class="grp">الربط والسجل</h2>
+    <h2 class="mgrp">الربط والسجل</h2>
     <h3 class="sec">Google Sheet للحسابات</h3>
     <div class="card list" id="meSheet">${sheetCard()}</div>
     <h3 class="sec">سجل التغييرات</h3>
