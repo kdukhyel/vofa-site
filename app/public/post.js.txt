@@ -532,8 +532,21 @@ function loop() { ctrl(); if (!recording) draw(); if (isV() && !vid.paused && !r
 function postM() { return ptpl === 'old' ? MODES.post : POSTN[tone === 'c' ? 'c' : 'b']; }
 function reelM() { return rtpl === 'trays' ? TRAYS : rtpl === 'arch' ? REELN[tone === 'c' ? 'c' : 'b'] : MODES.reel; }
 function storyM() { return stpl === 'basic' ? (sticker ? MODES.storyS : MODES.story) : STORIES[stpl]; }
-const coverAlt = () => mode === 'reel' && rtpl === 'trays';
-function withBasic(fn) { const keepM = M, keepSt = { ...st }; M = MODES.reel; bgL = null; clamp(); draw(true); const r = fn(); M = keepM; st = keepSt; bgL = null; draw(); return r; }
+// the reel's grid cover: trays take the earlier reel template; the tall «الأساسي» takes the ordinary feed-post template (Khalid, 16 Dec 2026),
+// so the profile grid keeps the post pattern. The 1080×1350 post is scaled so its grid crop fills the reel's centre 3:4 band.
+const coverAlt = () => mode === 'reel' && (rtpl === 'trays' || rtpl === 'arch');
+function withBasic(fn) {
+  const keepM = M, keepSt = { ...st }, post = rtpl === 'arch';
+  M = post ? POSTN[tone === 'c' ? 'c' : 'b'] : MODES.reel; bgL = null;
+  if (post) cv.height = M.H;
+  clamp(); draw(true);
+  if (post) { const t = document.createElement('canvas'); t.width = W; t.height = M.H; t.getContext('2d').drawImage(cv, 0, 0);
+    cv.height = 1920; ctx.fillStyle = tone === 'c' ? '#FFF5E1' : '#33211A'; ctx.fillRect(0, 0, W, 1920);
+    const s = 1440 / PCROP.h; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(t, -PCROP.x * s, 240, W * s, 1350 * s); }
+  const r = fn(); const fin = () => { M = keepM; st = keepSt; if (post) cv.height = M.H; bgL = null; draw(); };
+  if (r && typeof r.then === 'function') return r.finally(fin);
+  fin(); return r;
+}
 function setMode(m) {
   mode = m; M = m === 'review' ? REVIEW : m === 'story' ? storyM() : m === 'reel' ? reelM() : m === 'post' ? postM() : MODES[m]; cv.height = M.H;
   $('zoom').min = M.minZ || 1;
