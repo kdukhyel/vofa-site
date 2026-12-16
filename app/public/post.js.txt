@@ -1128,7 +1128,7 @@ function nextSlot(extra = [], gap = GAP) {
   const feed = k => ['post', 'carousel', 'reel'].includes(k), day = t => Math.floor((t + 3 * 3600e3) / 864e5);
   const lp = data.posts.find(p => feed(p.kind));
   const taken = data.schedule.filter(x => feed(x.kind)).map(x => day(x.publish_at)).concat(extra.map(day));
-  const hour = data.auto ? data.auto[0][0] : data.best && data.best[0] ? data.best[0].hour : 20;
+  const hour = data.auto ? (data.auto.some(([h]) => h === 20) ? 20 : data.auto[0][0]) : data.best && data.best[0] ? data.best[0].hour : 20;
   let d = Math.max(day(Date.now()), lp ? day(lp.ts) + gap : 0);
   for (let moved = true, n = 0; moved && n < 400; n++) {
     moved = false;

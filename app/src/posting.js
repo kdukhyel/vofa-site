@@ -359,7 +359,7 @@ const firstLine = c => String(c || '').split('\n')[0].slice(0, 60);
 // scheduled task runs at fixed times (8:01 PM and 9:17 PM Riyadh, and 8:21 PM on 1 Feb 2027 for the Ramadan row),
 // publishes what is due, and writes back: 'windsor' while it works, then 'posted' + ext_media_id, 'failed' + error,
 // or 'held' (a picture row that would not line up). This cron finishes the job and tells the team.
-export const AUTO_SLOTS = [[20, 0], [21, 15]]; // the times posts can be scheduled at (Riyadh)
+export const AUTO_SLOTS = Array.from({ length: 12 }, (_, i) => [12 + i, 0]); // any hour 12 PM to 11 PM Riyadh (Khalid, 16 Dec 2026); the publishing task runs at 17 past each hour
 async function windsorCron(env, notify, now) {
   const rows = (await env.DB.prepare("SELECT * FROM schedule WHERE status IN ('posted', 'failed', 'held', 'windsor', 'scheduled') AND publish_at <= ? ORDER BY publish_at LIMIT 20").bind(now).all()).results;
   for (const s of rows) {
