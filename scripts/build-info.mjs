@@ -8,12 +8,14 @@ import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 
 
 const git = c => { try { return execSync('git ' + c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (e) { return ''; } };
 const E = process.env;
-const info = { commit: '', branch: '', ci: false, checked: false, dirty: false, migrations: [] };
+const info = { commit: '', branch: '', ci: false, checked: false, dirty: false, migrations: [], anc: [] };
 try {
   info.ci = !!(E.WORKERS_CI || E.WORKERS_CI_BUILD_UUID);
   info.commit = (E.WORKERS_CI_COMMIT_SHA || git('rev-parse HEAD')).slice(0, 12);
   info.branch = E.WORKERS_CI_BRANCH || git('rev-parse --abbrev-ref HEAD');
   info.checked = E.VOFA_CHECKED === '1';
+  // the last 300 commits this copy contains (7 letters each): the app tells a second chat's publish from the same work moving on
+  info.anc = git('rev-list --max-count=300 HEAD').split('\n').map(c => c.slice(0, 7)).filter(Boolean);
   info.dirty = !info.ci && !!git('status --porcelain --untracked-files=no -- .');
   if (existsSync('migrations')) info.migrations = readdirSync('migrations').filter(f => /^\d{4}_.*\.sql$/.test(f)).sort();
 } catch (e) {}

@@ -639,7 +639,11 @@ export async function watchDeploy(env, which, info) {
   seenV[which] = info.v;
   if (!prev) return; // the first version recorded: nothing to compare with yet
   const W = which === 'app' ? 'التطبيق' : 'الموقع', from = e.b ? 'من نسخة ' + e.b : 'من نسخة غير معروفة', say = [];
-  if (prev.b && e.b && prev.b !== e.b && e.at - prev.at < 3 * 3600e3)
+  // the same work moving on (the new copy contains the one before, e.g. a branch then main) is not two chats; only a copy
+  // missing the previous one's commit is. Without the commit list (an older build, or a shallow clone) the branches are compared.
+  const anc = Array.isArray(info.anc) ? info.anc : [], known = anc.length > 1 && prev.c;
+  const apart = known ? !anc.includes(prev.c) : prev.b && e.b && prev.b !== e.b;
+  if (apart && e.at - prev.at < 3 * 3600e3)
     say.push(['نشر من محادثتين', `${W} انشر مرتين خلال ${Math.max(1, Math.round((e.at - prev.at) / 60e3))} دقيقة من نسختين مختلفتين (${prev.b} ثم ${e.b}). ممكن وحدة تمسح شغل الثانية. خل الشغل في محادثة وحدة.`]);
   if (which === 'app' && !e.ck)
     say.push(['التطبيق انشر بدون فحص', `نسخة جديدة من التطبيق نزلت ${from} بدون الفحص اللي قبل النشر${e.d ? '، وفيها تعديلات غير محفوظة' : ''}. ممكن ترجع أعطال قديمة.`]);
