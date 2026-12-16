@@ -869,8 +869,11 @@ $('oList').addEventListener('click', e => {
 const waLink = p => 'https://api.whatsapp.com/send?phone=966' + String(p).replace(/^0/, '');
 // Customer messages can open WhatsApp Business only (Khalid, 14 Dec 2026): a per-device choice in «الإعدادات»,
 // through the Business app's own link, so the personal WhatsApp never opens. Off: the usual web link.
-const WAB = () => { try { return localStorage.getItem('vofa-wab') === '1'; } catch (e) { return false; } };
-const waMsg = (p, text) => WAB() ? 'whatsapp-business://send?phone=966' + String(p).replace(/^0/, '') + '&text=' + encodeURIComponent(text) : waLink(p) + '&text=' + encodeURIComponent(text);
+// The Business app's link isn't documented by WhatsApp, so each phone tries the candidates and keeps the one that opens it (Khalid, 16 Dec 2026)
+const WABS = { smb: 'whatsapp-smb', biz: 'whatsapp-business' };
+const wabKey = () => { try { const v = localStorage.getItem('vofa-wab'); return v === '1' ? 'biz' : WABS[v] ? v : ''; } catch (e) { return ''; } };
+const WAB = () => !!wabKey();
+const waMsg = (p, text) => WAB() ? WABS[wabKey()] + '://send?phone=966' + String(p).replace(/^0/, '') + '&text=' + encodeURIComponent(text) : waLink(p) + '&text=' + encodeURIComponent(text);
 const waTarget = () => WAB() ? '' : ' target="_blank" rel="noopener"';
 function openOrder(id) {
   const o = orders.get(id); if (!o) return;
@@ -2023,9 +2026,9 @@ function renderMe() {
       ${NOTI.map(([k, l]) => `<label class="sw"><span class="t">${l}</span><input type="checkbox" data-nt="${k}"${nf[k] === 0 ? '' : ' checked'}></label>`).join('')}
       <p class="hint" style="margin:0">تنبيه «الموقع ما يفتح» يوصل للكل دائماً.</p></div>
     <h3 class="sec">واتساب للأعمال</h3>
-    <div class="card list"><label class="sw"><span class="t">رسائل العملاء في واتساب للأعمال فقط<small>لهذا الجهاز فقط</small></span><input type="checkbox" id="meWab"${WAB() ? ' checked' : ''}></label>
-      <a class="btn ghost wide" href="whatsapp-business://send?text=${encodeURIComponent('تجربة من تطبيق ڤوفا')}">تجربة</a>
-      <p class="hint">اضغط «تجربة» أولاً: إذا فتح واتساب للأعمال والرسالة مكتوبة، شغّل الخيار. إذا ما فتح، خلّه مطفّأ.</p></div>
+    <div class="card list"><p class="hint" style="margin:0">جرّب الطريقتين. اللي تفتح لك واتساب للأعمال والرسالة مكتوبة، اضغط «اعتمدها».</p>
+      ${Object.entries(WABS).map(([k, s], i) => `<div style="display:flex;gap:8px"><a class="btn ghost" style="flex:1" href="${s}://send?text=${encodeURIComponent('تجربة من تطبيق ڤوفا')}">تجربة ${i + 1}</a><button type="button" class="btn ${wabKey() === k ? 'olive' : 'line'}" style="flex:1" data-wab="${k}">${wabKey() === k ? 'معتمدة' : 'اعتمدها'}</button></div>`).join('')}
+      ${WAB() ? '<button type="button" class="btn ghost wide" data-wab="">رجّع الرسائل لواتساب العادي</button>' : ''}</div>
 
     <h2 class="grp">الرسائل</h2>
     <h3 class="sec">رسائل العملاء</h3>
@@ -2072,7 +2075,7 @@ $('meBody').addEventListener('click', async e => {
   if (e.target.dataset.nt) { const k = e.target.dataset.nt, v = e.target.checked; me.notify = { ...(me.notify || {}), [k]: v ? 1 : 0 }; api('/api/me/notify', { method: 'PUT', body: me.notify }).then(() => toast(v ? 'توصلك تنبيهات ' + NOTI.find(x => x[0] === k)[1] : 'ما توصلك تنبيهات ' + NOTI.find(x => x[0] === k)[1])).catch(er => { e.target.checked = !v; toast(errText(er)); }); }
   if (e.target.id === 'mePrep') { const on = e.target.checked; api('/api/settings', { method: 'PUT', body: { prep_on: on } }).then(() => { me.prep_on = on; renderHome(); toast(on ? 'قائمة التحضير شغّالة' : 'قائمة التحضير موقفة'); }).catch(er => { e.target.checked = !on; toast(errText(er)); }); }
   if (e.target.id === 'meRem') { const on = e.target.checked; api('/api/settings', { method: 'PUT', body: { remind_on: on } }).then(() => { me.remind_on = on; renderHome(); toast(on ? 'التذكير شغّال' : 'التذكير موقف'); }).catch(er => { e.target.checked = !on; toast(errText(er)); }); }
-  if (e.target.id === 'meWab') { try { localStorage.setItem('vofa-wab', e.target.checked ? '1' : '0'); } catch (er) {} toast(e.target.checked ? 'الرسائل تفتح في واتساب للأعمال' : 'الرسائل تفتح في واتساب'); renderHome(); }
+  const wb = e.target.closest('[data-wab]'); if (wb) { const k = wb.dataset.wab; try { localStorage.setItem('vofa-wab', k || '0'); } catch (er) {} toast(k ? 'الرسائل تفتح في واتساب للأعمال' : 'الرسائل تفتح في واتساب'); renderHome(); renderMe(); }
   if (e.target.closest('#meDrvSave')) {
     const p = toPhone($('meDrv').value), n = $('meDrvN').value.trim() || 'المندوب';
     if (!/^05\d{8}$/.test(p)) return toast('اكتب الرقم بهذا الشكل: 05xxxxxxxx');
