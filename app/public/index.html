@@ -303,7 +303,7 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 @keyframes vldr{0%{stroke-dashoffset:var(--l);opacity:1}38%,62%{stroke-dashoffset:0;opacity:1}80%,100%{stroke-dashoffset:0;opacity:0}}
 @keyframes vlfl{0%,40%{opacity:0}55%,80%{opacity:1}96%,100%{opacity:0}}
 @keyframes vlout{to{opacity:0;visibility:hidden}}
-.vload.vbusy{animation:none;z-index:90;align-content:center;justify-items:center;gap:12px;text-align:center;padding:24px}.vload.vbusy svg{margin-bottom:10px}.vbusy b{font-size:20px;font-weight:normal}.vbusy small{font-size:16px;opacity:.75;min-height:1.4em}
+.vload.vbusy{animation:none;z-index:90;align-content:center;justify-items:center;gap:12px;text-align:center;padding:24px}.vload.vbusy svg{margin-bottom:10px}.vbusy b{font-size:20px;font-weight:normal}.vbusy small{font-size:16px;opacity:.75;min-height:1.4em}.vbar{display:block;width:min(240px,64vw);height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.vbar[hidden]{display:none}.vbar i{display:block;height:100%;width:0;background:var(--brown);border-radius:99px;transition:width .25s ease}
 @media (prefers-reduced-motion:reduce){.vload .s{display:none}.vload .f{opacity:1;animation:none}}
 /* pull to refresh with the fan (Khalid, 15 Dec 2026, option أ) */
 .ptr{position:fixed;left:50%;top:0;width:44px;height:50px;margin-left:-22px;z-index:4;pointer-events:none;opacity:0;will-change:transform}
@@ -330,8 +330,8 @@ html{overscroll-behavior-y:none}
 var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;d.classList.add('out');setTimeout(function(){d.remove()},400)};
 // the same fan while a page or videos load, so a page opens only when everything on it is ready (Khalid, 16 Dec 2026).
 // vofaBusy.on(key, title, line), .off(key); several at once show the latest. Shown after 120 ms so quick loads don't flash.
-var fan=d.innerHTML,bx=null,L=[],tm=0;function paint(){if(!bx){bx=document.createElement('div');bx.className='vload vbusy out';bx.setAttribute('role','status');bx.setAttribute('aria-live','polite');bx.innerHTML=fan+'<b></b><small></small>';document.body.appendChild(bx);}var t=L[L.length-1];clearTimeout(tm);if(!t){bx.classList.add('out');return;}bx.querySelector('b').textContent=t.a||'لحظة، نجهّز الصفحة';bx.querySelector('small').textContent=t.b||'';if(bx.classList.contains('out'))tm=setTimeout(function(){if(L.length)bx.classList.remove('out')},120);}
-window.vofaBusy={on:function(k,a,b){L=L.filter(function(x){return x.k!==k});L.push({k:k,a:a,b:b});paint();},off:function(k){L=L.filter(function(x){return x.k!==k});paint();}};})();</script>
+var fan=d.innerHTML,bx=null,L=[],tm=0;function paint(){if(!bx){bx=document.createElement('div');bx.className='vload vbusy out';bx.setAttribute('role','status');bx.setAttribute('aria-live','polite');bx.innerHTML=fan+'<b></b><span class="vbar" hidden><i></i></span><small></small>';document.body.appendChild(bx);}var t=L[L.length-1];clearTimeout(tm);if(!t){bx.classList.add('out');return;}bx.querySelector('b').textContent=t.a||'لحظة، نجهّز الصفحة';var br=bx.querySelector('.vbar'),q=typeof t.p==='number';br.hidden=!q;if(q)br.firstChild.style.width=Math.round(t.p*100)+'%';bx.querySelector('small').textContent=q?Math.round(t.p*100)+'%':(t.b||'');if(bx.classList.contains('out'))tm=setTimeout(function(){if(L.length)bx.classList.remove('out')},120);}
+window.vofaBusy={on:function(k,a,b,p){L=L.filter(function(x){return x.k!==k});L.push({k:k,a:a,b:b,p:p});paint();},off:function(k){L=L.filter(function(x){return x.k!==k});paint();}};})();</script>
 
 <!-- sign in -->
 <main class="login" id="login" hidden>

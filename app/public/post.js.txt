@@ -688,14 +688,15 @@ function mkSrc(o) {
   const s = { url: o.url, file: o.file || null, key: o.key || null, el, dur: 0, th: [], mi: null };
   s.ready = new Promise(ok => { const f = () => { s.dur = isFinite(el.duration) ? el.duration : 0; ok(); }; el.addEventListener('loadedmetadata', f, { once: true }); el.addEventListener('error', () => ok(), { once: true }); setTimeout(ok, 20000); });
   el.addEventListener('seeked', () => { if (el === vid && !playing && !recording && !stripping) draw(); });
-  el.src = o.url; hookAudio(el);
+  el.src = o.url; vxHold().appendChild(el); hookAudio(el);
   // iOS decodes frames only for a video that has played: start it muted for a moment
-  el.play().then(() => { if (!(playing && el === vid)) el.pause(); }).catch(() => {});
+  warm(el);
   srcs.push(s); return srcs.length - 1;
 }
+function vxHold() { let h = document.getElementById('vxHold'); if (!h) { h = document.createElement('div'); h.id = 'vxHold'; h.setAttribute('aria-hidden', 'true'); h.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1'; document.body.appendChild(h); } return h; }
 function freeVideo() {
   vTok++; playing = false; wantPlay = false;
-  for (const s of srcs) { try { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); } catch (e) {} }
+  for (const s of srcs) { try { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); s.el.remove(); } catch (e) {} }
   srcs = []; clips = []; texts = []; ci = 0; curT = 0; magicN = 0; vsel = null; vtool = null; muted = true; songVol = 0.8; tdrag = hdrag = null;
   if (vid0) vid = vid0; thumbQ = Promise.resolve();
   if ($('vxRow')) $('vxRow').hidden = true;
@@ -703,11 +704,13 @@ function freeVideo() {
 // the loading screen while videos load and their frames are made: the page shows again only when every clip is ready
 // on the bar (Khalid, 16 Dec 2026). vbSay(n) starts it for n videos; the returned function counts one more ready.
 function vbSay(n) {
-  const B = window.vofaBusy, key = 'video' + Math.random(); let k = 0; if (!B) return { one() {}, off() {} };
-  const say = () => B.on(key, n > 1 ? 'نجهّز الفيديوهات' : 'نجهّز الفيديو', n > 1 ? `جاهز ${k} من ${n}` : '');
-  let dead = false; say(); return { one() { if (dead) return; k++; say(); }, off() { dead = true; B.off(key); } };
+  const B = window.vofaBusy, key = 'video' + Math.random(), P = {}; if (!B) return { at() {}, off() {} };
+  let dead = false, shown = -1;
+  const say = () => { if (dead) return; const v = Math.min(1, Object.values(P).reduce((a, x) => a + x, 0) / Math.max(1, n)); if (Math.round(v * 100) === shown) return; shown = Math.round(v * 100); B.on(key, n > 1 ? 'نجهّز الفيديوهات' : 'نجهّز الفيديو', '', v); };
+  say(); return { at(i, f) { P[i] = Math.max(P[i] || 0, f); say(); }, off() { dead = true; B.off(key); } };
 }
-async function waitThumbs(list, vb) { await Promise.race([Promise.all(list.map(i => queueThumbs(i).then(() => vb.one()))), wait(120000)]); }
+// each video: loaded 15%, its frames on the bar the rest
+async function waitThumbs(list, vb) { list.forEach(i => vb.at(i, 0.15)); await Promise.race([Promise.all(list.map(i => queueThumbs(i, f => vb.at(i, 0.15 + 0.85 * f)).then(() => vb.at(i, 1)))), wait(120000)]); }
 async function loadVideo(list, ve, fr0, fresh) { const vb = vbSay(list.length); try { await loadVideo0(list, ve, fr0, fresh, vb); } finally { vb.off(); } }
 // a new project from picked or saved videos; ve: the saved video_edit (this version or the earlier trim), fr0: the saved framing
 async function loadVideo0(list, ve, fr0, fresh, vb) {
@@ -1015,7 +1018,7 @@ function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; 
 // looks at each source a few times a second: sharpness, colour, light and how much the picture moves
 async function magicLook(i, fps, prog, tok) {
   const s = srcs[i]; if (s.an && s.an.fps >= fps) return s.an;
-  const el = s.el; if (el.readyState < 2) await whenData(el);
+  const el = s.el; if (el.readyState < 2) { await warm(el); await whenData(el); }
   const w = 48, h = Math.max(48, Math.round(w * (el.videoHeight || 16) / (el.videoWidth || 9))), cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h;
   const g = cv2.getContext('2d', { willReadFrequently: true }), n = Math.max(2, Math.floor(s.dur * fps)), an = { fps, t: [], sh: [], sat: [], br: [], mo: [] };
   let prev = null;
@@ -1115,10 +1118,23 @@ async function magic() {
 }
 
 // ---------- frames along the clips ----------
-function queueThumbs(i) { const tok = vTok; thumbQ = thumbQ.then(() => tok === vTok ? thumbs(i, tok) : null).catch(() => {}); return thumbQ; }
-async function thumbs(i, tok) {
+function queueThumbs(i, onp) { const tok = vTok; thumbQ = thumbQ.then(() => tok === vTok ? thumbs(i, tok, onp) : null).catch(() => {}); return thumbQ; }
+// iOS gives no picture for a video that never played, and plays one by itself only while it is muted: a muted moment of play
+// (Khalid, 16 Dec 2026: clips added after a sound was set up stayed blank on the bar)
+async function warm(el) {
+  if (recording || (playing && el === vid)) return;
+  const m = el.muted, t0 = el.currentTime; el.muted = true;
+  try {
+    await Promise.race([el.play(), wait(3000)]);
+    await Promise.race([new Promise(ok => { if (el.requestVideoFrameCallback) el.requestVideoFrameCallback(() => ok()); else el.addEventListener('timeupdate', () => ok(), { once: true }); }), wait(1200)]);
+  } catch (e) {}
+  if (!(playing && el === vid)) { el.pause(); try { el.currentTime = t0; } catch (e) {} } el.muted = m;
+}
+function isBlank(c) { try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let mx = 0; for (let i = 0; i < d.length; i += 64) mx = Math.max(mx, d[i] + d[i + 1] + d[i + 2]); return mx < 15; } catch (e) { return false; } }
+async function thumbs(i, tok, onp) {
   const s = srcs[i]; if (!s) return; const el = s.el;
-  for (let n = 0; n < 150 && el.readyState < 2; n++) { await wait(100); if (tok !== vTok) return; }
+  if (el.readyState < 2) await warm(el);
+  for (let n = 0; n < 150 && el.readyState < 2; n++) { await wait(100); if (tok !== vTok) return; if (n % 30 === 29) await warm(el); }
   if (el.readyState < 2 || !s.dur) return;
   while (recording) { await wait(300); if (tok !== vTok) return; }
   const wasPlay = playing || wantPlay; if (playing) pause(); wantPlay = wasPlay;
@@ -1131,8 +1147,9 @@ async function thumbs(i, tok) {
       const t = Math.min(s.dur - 0.05, (j + 0.5) * s.dur / n);
       await seekEl(el, t);
       if (el.requestVideoFrameCallback) await new Promise(ok => { el.requestVideoFrameCallback(() => ok()); setTimeout(ok, 200); });
-      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(el, 0, 0, w, h);
-      th.push({ t, c }); if (j === 3 || j === n - 1) { s.th = th.slice(); if (!$('vxRow').hidden) layoutTrack(); }
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently: true }).drawImage(el, 0, 0, w, h);
+      if (isBlank(c)) { await warm(el); await seekEl(el, t); await wait(60); c.getContext('2d').drawImage(el, 0, 0, w, h); }
+      th.push({ t, c }); if (onp) onp((j + 1) / n); if (j === 3 || j === n - 1) { s.th = th.slice(); if (!$('vxRow').hidden) layoutTrack(); }
     }
   } catch (e) {}
   finally {
