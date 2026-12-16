@@ -141,7 +141,7 @@ details.grp[open]>summary::after{transform:rotate(135deg)}
 .pe input[type=file]{display:none}
 .slides{display:flex;gap:8px;overflow-x:auto;padding:4px 2px}
 .slides button{flex:none;width:60px;height:76px;padding:0;border-radius:8px;overflow:hidden;background:var(--line);border:0;cursor:pointer}
-.slides button{touch-action:none;user-select:none;-webkit-user-select:none}.slides img{pointer-events:none;-webkit-user-drag:none}.slides button.drag{opacity:.55;transform:scale(1.06)}.picons .btn{display:inline-flex;align-items:center;justify-content:center}.picons .btn[hidden]{display:none}.slides button.on{box-shadow:0 0 0 3px var(--olive)}.slides img{width:100%;height:100%;object-fit:cover;display:block}
+.slides button{user-select:none;-webkit-user-select:none}.slides.ord{overflow:visible;flex-wrap:wrap}.slides.ord button{touch-action:none;outline:2px dashed var(--olive);outline-offset:2px}.pcount{display:inline-block;min-width:26px;margin-inline-start:8px;padding:1px 9px;border-radius:99px;background:var(--brown);color:var(--cream);font:400 15px Regina,sans-serif;text-align:center;vertical-align:middle}.slides img{pointer-events:none;-webkit-user-drag:none}.slides button.drag{opacity:.55;transform:scale(1.06)}.picons .btn{display:inline-flex;align-items:center;justify-content:center}.picons .btn[hidden]{display:none}.slides button.on{box-shadow:0 0 0 3px var(--olive)}.slides img{width:100%;height:100%;object-fit:cover;display:block}
 .tl{position:relative;height:64px;margin-top:10px;border-radius:10px;background:color-mix(in srgb,var(--brown) 10%,transparent);touch-action:none;overflow:hidden;direction:ltr}
 .strip{position:absolute;inset:0;background-size:100% 100%;opacity:.9}.segs{position:absolute;inset:0}
 .seg{position:absolute;top:0;bottom:0;border-inline-end:2px solid var(--cream);display:flex;align-items:center;justify-content:center;font-size:14px}
@@ -185,7 +185,7 @@ let data = { posts: [], schedule: [], lastTone: null, expected: null, ig: false,
 let body = null, built = false;
 let mode = 'post', M = MODES.post, sVid = false, sticker = false, showOrig = false, stpl = 'basic', rtpl = 'basic', ptpl = 'arch';
 let st = { z: 1, r: 0, x: 0, y: 0 }, adj = { b: 0, w: 0 }, showGrid = false, recording = false;
-let curFile = null, origKey = null, userFramed = false, slides = [], cur = 0, pending = null, restoring = false;
+let slideOrd = false, curFile = null, origKey = null, userFramed = false, slides = [], cur = 0, pending = null, restoring = false;
 let special = false, batch = false;
 let editing = null, toneOk = false, expected = null, prod = '', capEdited = false, hasMedia = false;
 let cv, ctx, logo, logoB, photo, vid;
@@ -375,10 +375,11 @@ function buildEditor() {
     <details class="grp" id="dStory" open hidden><summary>ملصق الرابط</summary>
       <label class="chk"><input type="checkbox" id="sticker"> اترك مساحة لملصق الرابط بين النافذة والشعار</label>
     </details>
-    <details class="grp" id="dCar"><summary>أكثر من صورة في نفس المنشور</summary>
-      <p class="hint">منشور واحد فيه كذا صورة، يسحبها المتابع يمين ويسار. الأولى بس تطلع في الشبكة. اضغط على أي صورة عشان تضبطها، واسحبها يمين أو يسار عشان تغيّر ترتيبها.</p>
+    <details class="grp" id="dCar"><summary>أكثر من صورة في نفس المنشور<span class="pcount" id="slideN" hidden></span></summary>
+      <p class="hint">منشور واحد فيه كذا صورة، يسحبها المتابع يمين ويسار. الأولى بس تطلع في الشبكة. اضغط على أي صورة عشان تضبطها. ولترتيبها اضغط زر الخطوط.</p>
+      <p class="hint" id="ordNote" hidden style="color:var(--olive)">امسك الصورة واسحبها لمكانها. إذا خلصت اضغط زر الخطوط مرة ثانية.</p>
       <div class="slides" id="slides"></div>
-      <div class="prow picons"><label class="btn ghost" for="cfile" aria-label="إضافة صور"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></label><input type="file" id="cfile" accept="image/*" multiple><label class="btn ghost" for="sfile" id="slideRep" aria-label="تبديل الصورة الحالية"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg></label><input type="file" id="sfile" accept="image/*"><button type="button" class="btn ghost" id="slideDel" aria-label="حذف الصورة الحالية"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button></div>
+      <div class="prow picons"><label class="btn ghost" for="cfile" aria-label="إضافة صور"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></label><input type="file" id="cfile" accept="image/*" multiple><button type="button" class="btn ghost" id="slideUndo" aria-label="تراجع خطوة"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg></button><button type="button" class="btn ghost" id="slideOrd" aria-label="ترتيب الصور"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button type="button" class="btn ghost" id="slideDel" aria-label="حذف الصورة الحالية"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button></div>
     </details>
     <div id="vidRow" hidden>
       <details class="grp" id="dVid" open><summary>تعديل الفيديو</summary>
@@ -757,8 +758,12 @@ function cvXY(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.
 // ---------- carousel ----------
 function drawSlides() {
   $('slides').innerHTML = slides.map((x, i) => `<button type="button" class="${i === cur ? 'on' : ''}" data-i="${i}" aria-label="صورة ${i + 1}"><img alt="" draggable="false" src="${x.url}"></button>`).join('');
-  // tap a photo to frame it; hold and slide it sideways to change the order (Khalid, 16 Dec 2026)
+  // tap a photo to frame it; the strip scrolls as usual. «ترتيب الصور» (the lines button) switches to ordering: hold a photo and slide it (Khalid, 16 Dec 2026)
+  $('slides').classList.toggle('ord', slideOrd); $('slideOrd').classList.toggle('olive', slideOrd); $('slideOrd').classList.toggle('ghost', !slideOrd);
+  $('slideOrd').hidden = slides.length < 2; $('slideN').textContent = slides.length > 1 ? String(slides.length) : ''; $('slideN').hidden = slides.length < 2;
+  $('ordNote').hidden = !slideOrd;
   $('slides').querySelectorAll('button').forEach(b => {
+    if (!slideOrd) { b.onclick = () => goSlide(+b.dataset.i); return; }
     b.onpointerdown = e => {
       const i0 = +b.dataset.i, x0 = e.clientX; let moved = false, to = i0;
       const bs = [...$('slides').children], rs = bs.map(x => x.getBoundingClientRect());
@@ -767,8 +772,7 @@ function drawSlides() {
         let k = 0, best = 1e9; rs.forEach((r, j) => { const d = Math.abs(ev.clientX - (r.left + r.width / 2)); if (d < best) { best = d; k = j; } }); to = k;
         bs.forEach((x, j) => x.style.boxShadow = j === to && j !== i0 ? '0 0 0 3px var(--gold)' : ''); };
       b.onpointerup = b.onpointercancel = () => { b.onpointermove = b.onpointerup = b.onpointercancel = null; b.classList.remove('drag');
-        if (!moved) return goSlide(i0);
-        if (to !== i0) { keepSlide(); const cs = slides[cur]; const [x] = slides.splice(i0, 1); slides.splice(to, 0, x); cur = slides.indexOf(cs); }
+        if (moved && to !== i0) { keepSlide(); const cs = slides[cur]; const [x] = slides.splice(i0, 1); slides.splice(to, 0, x); cur = slides.indexOf(cs); }
         drawSlides(); };
     };
   });
@@ -1230,7 +1234,7 @@ function gridPreview() {
 // ---------- open / close ----------
 function resetEditor() {
   vid.pause(); vid.removeAttribute('src'); vid.load(); photo.removeAttribute('src');
-  hasMedia = false; curFile = null; origKey = null; userFramed = false; slides = []; cur = 0; pending = null; restoring = false; levels = [];
+  hasMedia = false; curFile = null; origKey = null; userFramed = false; slides = []; cur = 0; slideOrd = false; pending = null; restoring = false; levels = [];
   st = { z: 1, r: 0, x: 0, y: 0 }; adj = { b: 0, w: 0 }; $('zoom').value = 1; $('bright').value = 0; $('warm').value = 0;
   prod = ''; capEdited = false; $('capTxt').value = ''; $('aiNote').textContent = 'أتعرف على المنتج من الصورة وأكتب التعليق هنا، وتقدر تعدّله.';
   special = false; sticker = false; $('sticker').checked = false; stpl = 'basic'; rtpl = 'basic'; ptpl = 'arch'; sVid = false; toneOk = false; editing = null;
@@ -1322,8 +1326,8 @@ function wire() {
     for (const f of fs) { if (slides.length >= 10) break; slides.push({ url: URL.createObjectURL(f), file: f, st: null, adj: { ...adj } }); }
     drawSlides(); $('note').textContent = 'في المنشور ' + slides.length + ' صور. إنستغرام يسمح بعشر بالأكثر.';
   };
-  $('sfile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !slides[cur]) return;
-    const u = URL.createObjectURL(f); slides[cur] = { url: u, file: f, st: null, adj: { ...adj } }; if (cur === 0) { curFile = f; origKey = null; } restoring = false; pending = null; photo.src = u; drawSlides(); };
+  $('slideUndo').onclick = () => $('undo').click(); // «تراجع» one step, like the button under the photo (Khalid, 16 Dec 2026)
+  $('slideOrd').onclick = () => { slideOrd = !slideOrd; drawSlides(); };
   $('slideDel').onclick = () => { if (slides.length < 2) return; slides.splice(cur, 1); cur = Math.max(0, cur - 1); const x = slides[cur]; restoring = true; pending = { st: x.st, adj: x.adj }; photo.src = x.url; drawSlides(); };
   $('capTxt').oninput = () => { capEdited = true; };
 
