@@ -574,11 +574,14 @@ function draw(forExport) {
     }
     ctx.save(); archPath(ctx, 0); ctx.clip();
     if (u && u.el !== vid) ctx.globalAlpha = u.a;
+    const fx = isV() && !showOrig ? trFx(curT) : null;
     ctx.translate(M.ax + M.aw / 2 + st.x, M.ay + M.ah / 2 + st.y);
+    if (fx) ctx.scale(fx.s, fx.s);
     const live = isV() && !vid.paused && !recording;
     ctx.drawImage(live ? vid : pick(g.pw), -g.pw / 2, -g.ph / 2, g.pw, g.ph);
     ctx.restore();
     applyAdj(ctx);
+    if (fx && fx.d) { ctx.save(); archPath(ctx, 0); ctx.clip(); ctx.fillStyle = `rgba(51,33,26,${fx.d.toFixed(3)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   }
   ctx.drawImage(topL, 0, 0);
   drawTexts(ctx, curT, forExport);
@@ -687,6 +690,17 @@ const xfOf = k => k > 0 && clips[k] && clips[k].xf ? Math.min(clips[k].xf, clen(
 function starts() { const o = []; let t = 0; clips.forEach((c, k) => { t -= xfOf(k); o.push(t); t += clen(c); }); return o; }
 const total = () => { if (!clips.length) return 0; const S = starts(); return S[S.length - 1] + clen(clips[clips.length - 1]); };
 // the clip fading out under the one on screen at T, if any
+// «سحر»'s cut (c.tr; Khalid, 16 Dec 2026: no dissolve, never one shot inside the next): the outgoing shot eases in and darkens
+// a little over its last TR seconds, a clean cut, and the incoming one starts from the same push and settles
+const TR = 0.35, trEase = p => p * p * (3 - 2 * p);
+function trFx(T) {
+  if (!isV() || clips.length < 2) return null;
+  const S = starts(), { k } = clipAt(T), c = clips[k]; if (!c) return null;
+  const lt = T - S[k], L = clen(c), n = clips[k + 1]; let s = 1, d = 0;
+  if (n && n.tr && L - lt < TR) { const p = trEase(Math.max(0, Math.min(1, 1 - (L - lt) / TR))); s = 1 + 0.08 * p; d = 0.22 * p; }
+  if (c.tr && k > 0 && lt < TR) { const p = trEase(Math.max(0, Math.min(1, 1 - lt / TR))); s = Math.max(s, 1 + 0.08 * p); d = Math.max(d, 0.22 * p); }
+  return s === 1 && !d ? null : { s, d };
+}
 function underAt(T) { if (!isV() || clips.length < 2) return null; const S = starts(), { k } = clipAt(T), x = xfOf(k); if (!x || T >= S[k] + x) return null; return { k: k - 1, a: Math.max(0, Math.min(1, (T - S[k]) / x)), t: srcTime(k - 1, T, S[k - 1]), el: srcs[clips[k - 1].src].el }; }
 function clipAt(T) { const S = starts(); for (let k = clips.length - 1; k > 0; k--) if (T >= S[k] - 1e-6) return { k, s: S[k] }; return { k: 0, s: 0 }; }
 function srcTime(k, T, s) { const c = clips[k]; return Math.max(c.a, Math.min(c.b - 0.001, c.a + Math.max(0, T - s) * c.sp)); }
@@ -741,7 +755,7 @@ async function loadVideo0(list, ve, fr0, fresh, vb) {
   const idx = list.map(mkSrc);
   await Promise.all(idx.map(i => srcs[i].ready)); if (tok !== vTok) return;
   let cl = [];
-  if (ve && ve.v === 2) cl = (ve.clips || []).map(c => ({ src: idx[c.m] ?? idx[0], a: +c.from || 0, b: +c.to || 0, sp: SPEEDS.includes(+c.speed) ? +c.speed : 1, vol: c.vol == null ? 1 : +c.vol, xf: Math.max(0, Math.min(1, +c.xf || 0)), fr: frOf(c.fr || fr0) }));
+  if (ve && ve.v === 2) cl = (ve.clips || []).map(c => ({ src: idx[c.m] ?? idx[0], a: +c.from || 0, b: +c.to || 0, sp: SPEEDS.includes(+c.speed) ? +c.speed : 1, vol: c.vol == null ? 1 : +c.vol, xf: Math.max(0, Math.min(1, +c.xf || 0)), tr: c.tr ? 1 : 0, fr: frOf(c.fr || fr0) }));
   else if (ve && Array.isArray(ve.segments)) for (const g of ve.segments) { if (g.cut) continue; const a = Math.max(+g.from, +ve.start || 0), b = Math.min(+g.to, ve.end == null ? 1e9 : +ve.end); if (b - a > 0.05) cl.push({ src: idx[0], a, b, sp: SPEEDS.includes(+g.speed) ? +g.speed : 1, vol: 1, fr: frOf(fr0) }); }
   cl = cl.filter(c => srcs[c.src] && srcs[c.src].dur).map(c => ({ ...c, b: Math.min(c.b || srcs[c.src].dur, srcs[c.src].dur) })).filter(c => c.b - c.a > 0.05);
   if (!cl.length) cl = idx.filter(i => srcs[i].dur).map(i => ({ src: i, a: 0, b: srcs[i].dur, sp: 1, vol: 1, fr: frOf(fr0) }));
@@ -1000,7 +1014,7 @@ function doTool(id) {
     const S = starts(), k = vsel.i, o = curT - S[k];
     if (o < MINL || clen(c) - o < MINL) { toast('حرّك الشريط لمكان القص داخل المقطع.'); return; }
     pause(); pushUndo(); const m = c.a + o * c.sp;
-    clips.splice(k, 1, { ...c, b: m, fr: { ...c.fr } }, { ...c, a: m, xf: 0, fr: { ...c.fr } });
+    clips.splice(k, 1, { ...c, b: m, fr: { ...c.fr } }, { ...c, a: m, xf: 0, tr: 0, fr: { ...c.fr } });
     vsel = { k: 'clip', i: k + 1 }; vxAll(); seekT(curT, true); toast('انقسم المقطع'); return;
   }
   if (id === 'repl' && c) return $('vxRepF').click();
@@ -1042,7 +1056,7 @@ async function addFiles0(fs, replaceK, vb) {
 // the strongest wide shot first, then close-ups, hands at work and other angles in turn, and the finished product last.
 // No ending screen and nothing in the corner: the Vofa template already carries the logo. Every press gives another version.
 let magicking = false, magicN = 0, beatCache = null;
-const MAG_LEN = 2.75, MAG_XF = 0.5, MAG_TARGET = 15; // each shot 2.5 to 3 s on screen (Khalid, 16 Dec 2026)
+const MAG_LEN = 2.75, MAG_TARGET = 15; // each shot 2.5 to 3 s on screen (Khalid, 16 Dec 2026)
 // Khalid, 16 Dec 2026, after trying it: the hard cuts landed mid-zoom and looked rough. Now each shot is a steady stretch that
 // starts and ends while the camera is calm, and shots melt into each other (a half-second dissolve) instead of jumping.
 function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -1122,9 +1136,7 @@ async function magic() {
       for (let k = 0; k < lens.length; k++) { let nb = Math.max(1, Math.round(lens[k] / beat.p)); while (nb > 1 && nb * beat.p > 3) nb--; while (nb * beat.p < 2.5 && (nb + 1) * beat.p <= 3) nb++; const end = k === 0 && beat.ph > 0.15 ? beat.ph + nb * beat.p : t + nb * beat.p; out.push(end - t); t = end; }
       if (out.every(L => L >= 0.6)) lens = out;
     }
-    // from cut-to-cut lengths to clip lengths: each clip runs on under the dissolves at its ends
-    lens = lens.map((d, k) => d + (k ? MAG_XF / 2 : 0) + (k < lens.length - 1 ? MAG_XF / 2 : 0));
-    const N = lens.length, WL = MAG_LEN + MAG_XF;
+    const N = lens.length, WL = MAG_LEN;
     // how many shots each clip gives: by its length, at least one each
     const q = {}; let left = N; const cap = i => Math.max(1, Math.floor((srcs[i].dur - 0.6) / (MAG_LEN + 0.4)));
     for (const i of used) { q[i] = Math.min(cap(i), 1); left -= q[i]; }
@@ -1148,8 +1160,8 @@ async function magic() {
     const order = [open, ...mid, ...(close ? [close] : [])].slice(0, N);
     const L2 = order.length === lens.length ? lens : lens.slice(0, order.length);
     const frBy = {}; for (const c of clips) if (!frBy[baseOf(c.src)]) frBy[baseOf(c.src)] = c.fr;
-    const out = order.map((x, k) => { const d = srcs[x.i].dur, L = Math.min(L2[k] || MAG_LEN, d - 0.2); let a = Math.max(0.1, Math.min(d - 0.1 - L, x.c - L / 2)); return { src: x.i, a: r2(a), b: r2(Math.min(d, a + L)), sp: 1, vol: 1, xf: k ? MAG_XF : 0, fr: { ...(frBy[x.i] || frOf(null)) } }; }).filter(c => c.b - c.a >= MINL);
-    pushUndo(); clips = out; if (clips[0]) clips[0].xf = 0; twinsFor(); vsel = null; vtool = null; magicN++;
+    const out = order.map((x, k) => { const d = srcs[x.i].dur, L = Math.min(L2[k] || MAG_LEN, d - 0.2); let a = Math.max(0.1, Math.min(d - 0.1 - L, x.c - L / 2)); return { src: x.i, a: r2(a), b: r2(Math.min(d, a + L)), sp: 1, vol: 1, xf: 0, tr: k ? 1 : 0, fr: { ...(frBy[x.i] || frOf(null)) } }; }).filter(c => c.b - c.a >= MINL);
+    pushUndo(); clips = out; if (clips[0]) clips[0].tr = 0; twinsFor(); vsel = null; vtool = null; magicN++;
     clampTexts(); fitPps(); curT = 0; vxAll(); await seekT(0, true);
     toast(`جاهز: ${out.length} لقطات، ${Math.round(total())} ثانية. اضغط «سحر» مرة ثانية لنسخة ثانية، أو «تراجع» للأصل.`);
     play();
@@ -1380,7 +1392,7 @@ async function mixAudio(outDur, sr) {
   if (!muted) {
     const S0 = starts();
     for (let k = 0; k < clips.length; k++) {
-      const c = clips[k], m = Math.round(clen(c) * sr), pos = Math.round(S0[k] * sr), fi = xfOf(k) * sr, fo = k + 1 < clips.length ? xfOf(k + 1) * sr : 0;
+      const c = clips[k], m = Math.round(clen(c) * sr), pos = Math.round(S0[k] * sr), fi = (xfOf(k) || (c.tr && k ? 0.06 : 0)) * sr, fo = k + 1 < clips.length ? (xfOf(k + 1) || (clips[k + 1].tr ? 0.06 : 0)) * sr : 0;
       const env = j => Math.min(1, fi ? j / fi : 1, fo ? (m - j) / fo : 1);
       if (c.vol > 0) {
         try {
@@ -1701,7 +1713,7 @@ function framingNow() { const f = isV() && clips[0] ? clips[0].fr : st; return {
 // the video edit as saved (version 2, 16 Dec 2026): the clips in order, the texts, the clip sound switch
 function videoEditNow() {
   if (!isV()) return null;
-  return { v: 2, muted, clips: clips.map(c => ({ m: srcs[baseOf(c.src)].mi ?? 0, from: r2(c.a), to: r2(c.b), speed: c.sp, vol: r2(c.vol), ...(c.xf ? { xf: r2(c.xf) } : {}), fr: { z: +c.fr.z.toFixed(4), x: +c.fr.x.toFixed(2), y: +c.fr.y.toFixed(2) } })),
+  return { v: 2, muted, clips: clips.map(c => ({ m: srcs[baseOf(c.src)].mi ?? 0, from: r2(c.a), to: r2(c.b), speed: c.sp, vol: r2(c.vol), ...(c.xf ? { xf: r2(c.xf) } : {}), ...(c.tr ? { tr: 1 } : {}), fr: { z: +c.fr.z.toFixed(4), x: +c.fr.x.toFixed(2), y: +c.fr.y.toFixed(2) } })),
     texts: texts.map(t => ({ s: t.s, t0: r2(t.t0), t1: r2(t.t1), x: +t.x.toFixed(4), y: +t.y.toFixed(4), size: t.size, color: t.color, bg: t.bg ? 1 : 0 })) };
 }
 async function guard(exp) {
