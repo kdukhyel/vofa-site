@@ -70,13 +70,11 @@ picture{display:contents}
 @keyframes vlout{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.vload .s{display:none}.vload .f{opacity:1;animation:none}}
 /* pull to refresh with the fan (Khalid, 15 Dec 2026, option أ) */
-.ptr{position:fixed;left:50%;top:0;width:44px;height:50px;margin-left:-22px;z-index:4;pointer-events:none;opacity:0;will-change:transform}
+.ptr{position:fixed;left:50%;top:0;width:54px;height:61px;margin-left:-27px;z-index:4;pointer-events:none;opacity:0;will-change:transform}
 .ptr svg{display:block;width:100%;height:auto;overflow:visible}
-.ptr .s{fill:none;stroke:var(--brown);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:var(--l) var(--l)}
+.ptr .s{fill:none;stroke:var(--brown);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:var(--l) var(--l)}
 .ptr .f{fill:var(--brown);opacity:0}
-.ptr.run .s{animation:ptrS 1.6s cubic-bezier(.45,0,.25,1) infinite}.ptr.run .f{animation:ptrF 1.6s ease-in-out infinite}
-@keyframes ptrS{0%,45%{stroke-dashoffset:0}70%{stroke-dashoffset:var(--l)}100%{stroke-dashoffset:0}}
-@keyframes ptrF{0%{opacity:0}20%,45%{opacity:1}58%,100%{opacity:0}}
+.ptr.run .s{animation:vldr 3.2s cubic-bezier(.45,0,.25,1) -1.22s infinite}.ptr.run .f{animation:vlfl 3.2s ease-in-out -1.22s infinite}
 .ptr-move{transform:translateY(var(--ptr,0px))}
 html.ptr-anim .ptr,html.ptr-anim .ptr-move{transition:transform .28s ease,opacity .28s ease}
 html{overscroll-behavior-y:none}
@@ -1391,7 +1389,7 @@ window.vofaPTR = function (o) {
     if (d && !moved.length) { moved = o.move ? o.move() : []; moved.forEach(function (m) { m.classList.add('ptr-move'); }); }
     de.style.setProperty('--ptr', d + 'px');
     box.style.top = headB() + 'px';
-    box.style.transform = 'translateY(' + Math.max(8, d / 2 - 26) + 'px) scale(' + (.7 + .3 * p) + ')';
+    box.style.transform = 'translateY(' + Math.max(6, d / 2 - 31) + 'px) scale(' + (.7 + .3 * p) + ')';
     box.style.opacity = d > 6 ? Math.min(1, p * 1.5) : 0;
     if (!busy) for (var i = 0; i < S.length; i++) { var l = P[i][0], q = Math.max(0, Math.min(1, p * 1.25)); S[i].style.strokeDashoffset = l * (1 - q); }
   }
