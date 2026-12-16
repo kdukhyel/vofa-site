@@ -165,10 +165,10 @@ details.grp[open]>summary::after{transform:rotate(135deg)}
 .vxclip canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;display:block}
 .vxclip.on{z-index:2}.vxclip.on::before{content:"";position:absolute;inset:-3px;border:3px solid var(--gold);border-radius:10px;pointer-events:none;z-index:1}
 .vxtag{position:absolute;bottom:3px;right:5px;background:rgba(51,33,26,.85);color:var(--cream);border-radius:6px;padding:0 5px;font-size:12px;font-weight:400;line-height:18px;pointer-events:none;z-index:1;white-space:nowrap}
-.vxtag.l{right:auto;left:5px;top:3px;bottom:auto}
+.vxtag.vxL{right:auto;left:5px;top:3px;bottom:auto}
 .vxh{position:absolute;top:-3px;bottom:-3px;width:24px;background:var(--gold);z-index:3;touch-action:none;display:flex;align-items:center;justify-content:center;cursor:ew-resize}
 .vxh::after{content:"";width:3px;height:40%;border-radius:2px;background:var(--brown)}
-.vxh.l{left:-24px;border-radius:9px 0 0 9px}.vxh.r{right:-24px;border-radius:0 9px 9px 0}
+.vxh.vxL{left:-24px;border-radius:9px 0 0 9px}.vxh.vxR{right:-24px;border-radius:0 9px 9px 0}
 .vxadd{position:absolute;top:7px;width:44px;height:44px;border-radius:10px;border:0;background:var(--cream);color:var(--brown);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .vxadd svg{width:26px;height:26px;stroke-width:3}
 .vxlane{position:relative;margin-top:8px}
@@ -176,7 +176,7 @@ details.grp[open]>summary::after{transform:rotate(135deg)}
 .vxnew span{position:sticky;left:calc(50% - 46px);padding:0 10px;white-space:nowrap}
 .vxtb{position:absolute;height:28px;border-radius:7px;background:var(--cream);color:var(--brown);font-size:14px;display:flex;align-items:center;cursor:pointer}
 .vxtb span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 8px;direction:rtl;width:100%}
-.vxtb.on{box-shadow:0 0 0 3px var(--gold);touch-action:none;z-index:2}.vxtb .vxh{top:-3px;bottom:-3px;width:20px}.vxtb .vxh.l{left:-20px}.vxtb .vxh.r{right:-20px}
+.vxtb.on{box-shadow:0 0 0 3px var(--gold);touch-action:none;z-index:2}.vxtb .vxh{top:-3px;bottom:-3px;width:20px}.vxtb .vxh.vxL{left:-20px}.vxtb .vxh.vxR{right:-20px}
 .vxph{position:absolute;left:50%;top:18px;bottom:-4px;width:2px;margin-left:-1px;background:var(--cream);box-shadow:0 0 0 1px rgba(51,33,26,.6);pointer-events:none;z-index:4;border-radius:1px}
 .vxph::before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--cream)}
 .vxhd{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 0;font-size:16px}
@@ -805,7 +805,7 @@ function renderTrack() {
   const S = starts(), T = total(), pad = Math.round($('vxSc').clientWidth / 2);
   $('vxIn').style.padding = `0 ${pad + 64}px 0 ${pad}px`; $('vxZ').style.width = Math.max(1, T * pps) + 'px';
   $('vxTrk').innerHTML = clips.map((c, k) => { const on = vsel && vsel.k === 'clip' && vsel.i === k;
-    return `<div class="vxclip${on ? ' on' : ''}" data-k="${k}" role="button" aria-label="المقطع ${k + 1}"><canvas></canvas>${c.sp !== 1 ? `<b class="vxtag l"><span class="num">${c.sp}</span>×</b>` : ''}${on ? `<b class="vxtag"><span class="num">${clen(c).toFixed(1)}</span> ث</b><i class="vxh l" data-h="l"></i><i class="vxh r" data-h="r"></i>` : ''}</div>`; }).join('')
+    return `<div class="vxclip${on ? ' on' : ''}" data-k="${k}" role="button" aria-label="المقطع ${k + 1}"><canvas></canvas>${c.sp !== 1 ? `<b class="vxtag vxL"><span class="num">${c.sp}</span>×</b>` : ''}${on ? `<b class="vxtag"><span class="num">${clen(c).toFixed(1)}</span> ث</b><i class="vxh vxL" data-h="l"></i><i class="vxh vxR" data-h="r"></i>` : ''}</div>`; }).join('')
     + (clips.length < MAXC ? `<button type="button" class="vxadd" id="vxAddB" aria-label="إضافة مقطع" style="left:${T * pps + 10}px">${IC.plus}</button>` : '');
   layoutTrack();
   $('vxTrk').querySelectorAll('.vxclip').forEach(b => { b.onclick = () => { if (hdrag) return; const k = +b.dataset.k; pickSel(vsel && vsel.k === 'clip' && vsel.i === k ? null : { k: 'clip', i: k }); }; });
@@ -841,7 +841,7 @@ function renderLane() {
   if (!texts.length) { L.style.height = LANE + 'px'; L.innerHTML = `<button type="button" class="vxnew" id="vxNewT" style="width:${Math.max(40, T * pps)}px"><span>+ إضافة نص</span></button>`; $('vxNewT').onclick = () => addText(); return; }
   L.style.height = texts.length * LANE + 'px';
   L.innerHTML = texts.map((t, i) => { const on = vsel && vsel.k === 'text' && vsel.id === t.id;
-    return `<div class="vxtb${on ? ' on' : ''}" data-id="${t.id}" role="button" aria-label="نص" style="top:${i * LANE}px;left:${t.t0 * pps}px;width:${Math.max(16, (t.t1 - t.t0) * pps)}px"><span>${esc(t.s.split('\n')[0])}</span>${on ? '<i class="vxh l" data-h="l"></i><i class="vxh r" data-h="r"></i>' : ''}</div>`; }).join('');
+    return `<div class="vxtb${on ? ' on' : ''}" data-id="${t.id}" role="button" aria-label="نص" style="top:${i * LANE}px;left:${t.t0 * pps}px;width:${Math.max(16, (t.t1 - t.t0) * pps)}px"><span>${esc(t.s.split('\n')[0])}</span>${on ? '<i class="vxh vxL" data-h="l"></i><i class="vxh vxR" data-h="r"></i>' : ''}</div>`; }).join('');
   L.querySelectorAll('.vxtb').forEach(b => {
     const id = +b.dataset.id;
     b.onclick = () => { if (hdrag || b._moved) { b._moved = false; return; } if (vsel && vsel.k === 'text' && vsel.id === id) editText(texts.find(t => t.id === id)); else pickSel({ k: 'text', id }); };
@@ -870,7 +870,7 @@ function hWire(h, kind, id, side) {
       const c = clips[id], s = srcs[c.src], d = dx / pps * c.sp;
       if (side === 'l') { c.a = Math.max(0, Math.min(c.b - MINL * c.sp, hdrag.a0 + d)); layoutTrack({ k: id, px: (c.a - hdrag.a0) / c.sp * pps }); act(id); vid.currentTime = c.a; curT = starts()[id]; }
       else { c.b = Math.min(s.dur, Math.max(c.a + MINL * c.sp, hdrag.b0 + d)); layoutTrack(); act(id); vid.currentTime = Math.max(c.a, c.b - 0.04); curT = starts()[id] + clen(c); }
-      const tg = h.closest('.vxclip').querySelector('.vxtag:not(.l) .num'); if (tg) tg.textContent = clen(c).toFixed(1);
+      const tg = h.closest('.vxclip').querySelector('.vxtag:not(.vxL) .num'); if (tg) tg.textContent = clen(c).toFixed(1);
       showT();
     } else {
       const t = texts.find(x => x.id === id), T = total(), d = dx / pps;
