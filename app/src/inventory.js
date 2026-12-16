@@ -3,6 +3,7 @@
 // item size (materials per unit sold), stock taken out when an order reaches «قيد التحضير» (orders.stock_out),
 // given back if that order is deleted, and one push when a material falls under the low level (inv_low, % of full).
 export const UNITS = ['كيلو', 'غرام', 'لتر', 'علبة', 'حبة', 'كيس', 'صينية'];
+import { CATS } from './accounts.js';
 const r3 = x => Math.round(x * 1000) / 1000;
 const setting = async (env, k) => ((await env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(k).first()) || {}).value;
 export const invOn = async env => (await setting(env, 'inv_on')) === '1';
@@ -11,14 +12,14 @@ const isLow = (m, pct) => !m.basic && m.full > 0 && m.qty <= m.full * pct / 100;
 
 export async function invView(env) {
   const [on, low] = [await invOn(env), await lowPct(env)];
-  const materials = (await env.DB.prepare('SELECT id, name, unit, qty, full, cost, basic FROM materials WHERE deleted = 0 ORDER BY basic, name').all()).results;
+  const materials = (await env.DB.prepare('SELECT id, name, unit, qty, full, cost, basic, pack FROM materials WHERE deleted = 0 ORDER BY basic, pack, name').all()).results;
   const recipes = (await env.DB.prepare('SELECT r.item_id item, r.size_id size, r.material_id m, r.qty q FROM recipes r JOIN materials m ON m.id = r.material_id WHERE m.deleted = 0').all()).results;
   return { on, low, units: UNITS, materials, recipes };
 }
 
 const num = (v, max) => { const x = Number(String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.')); return Number.isFinite(x) && x >= 0 && x <= max ? r3(x) : null; };
 
-// Add or change a material. b: name, unit, qty (set), add (bought, added to qty), full, cost (SAR per unit), del
+// Add or change a material. b: name, unit, qty (set), add (bought, added to qty), full, cost (SAR per unit), pack (packaging), del
 export async function saveMaterial(env, user, id, b, log) {
   const now = Date.now();
   const cur = id ? await env.DB.prepare('SELECT * FROM materials WHERE id = ? AND deleted = 0').bind(id).first() : null;
@@ -36,6 +37,7 @@ export async function saveMaterial(env, user, id, b, log) {
   let cost = 'cost' in b ? num(b.cost, 1e5) : cur ? cur.cost / 100 : 0;
   let qty = 'qty' in b ? num(b.qty, 1e5) : cur ? cur.qty : 0;
   const add = 'add' in b ? num(b.add, 1e5) : 0;
+  const pack = 'pack' in b ? (b.pack ? 1 : 0) : cur ? cur.pack : 0;
   if (!name) return { error: 'bad_name' };
   if (full == null || cost == null || qty == null || add == null) return { error: 'bad_amount' };
   const basic = 'basic' in b ? (b.basic ? 1 : 0) : cur ? cur.basic : 0;
@@ -45,8 +47,8 @@ export async function saveMaterial(env, user, id, b, log) {
   const costH = Math.round(cost * 100), pct = await lowPct(env);
   const lowSent = isLow({ qty, full }, pct) ? (cur ? cur.low_sent : 0) : 0; // a restock above the low level allows the next warning
   let mid = id;
-  if (cur) await env.DB.prepare('UPDATE materials SET name = ?, unit = ?, qty = ?, full = ?, cost = ?, low_sent = ?, basic = ?, updated_at = ? WHERE id = ?').bind(name, unit, qty, full, costH, lowSent, basic, now, id).run();
-  else mid = (await env.DB.prepare('INSERT INTO materials (name, unit, qty, full, cost, basic, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(name, unit, qty, full, costH, basic, now).run()).meta.last_row_id;
+  if (cur) await env.DB.prepare('UPDATE materials SET name = ?, unit = ?, qty = ?, full = ?, cost = ?, pack = ?, low_sent = ?, basic = ?, updated_at = ? WHERE id = ?').bind(name, unit, qty, full, costH, pack, lowSent, basic, now, id).run();
+  else mid = (await env.DB.prepare('INSERT INTO materials (name, unit, qty, full, cost, pack, basic, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(name, unit, qty, full, costH, pack, basic, now).run()).meta.last_row_id;
   const delta = basic ? 0 : r3(qty - (cur ? cur.qty : 0));
   if (delta) await env.DB.prepare('INSERT INTO stock_log (ts, material_id, delta, reason, user_id) VALUES (?, ?, ?, ?, ?)').bind(now, mid, delta, add ? 'buy' : cur ? 'fix' : 'start', user ? user.id : null).run();
   if (paid && add) {
@@ -63,8 +65,15 @@ export async function saveRecipe(env, user, b, log) {
   const item = String(b.item || '').slice(0, 40), size = String(b.size || '').slice(0, 10);
   if (!item || !size || !(await env.DB.prepare('SELECT 1 FROM sizes WHERE item_id = ? AND id = ?').bind(item, size).first())) return { error: 'not_found' };
   const ids = new Set((await env.DB.prepare('SELECT id FROM materials WHERE deleted = 0').all()).results.map(r => r.id));
-  const lines = (Array.isArray(b.lines) ? b.lines.slice(0, 30) : []).map(l => ({ m: +l.m, q: num(l.q, 1e4) })).filter(l => ids.has(l.m) && l.q > 0);
-  await env.DB.batch([env.DB.prepare('DELETE FROM recipes WHERE item_id = ? AND size_id = ?').bind(item, size),
+  let lines = (Array.isArray(b.lines) ? b.lines.slice(0, 30) : []).map(l => ({ m: +l.m, q: num(l.q, 1e4) })).filter(l => ids.has(l.m) && l.q > 0);
+  // A product sold by the kilo has one recipe of ingredients, the kilo's (Khalid, 15 Dec 2026); its half kilo takes half of
+  // those, and keeps only its own packaging (box, bag …).
+  const PACK = 'SELECT id FROM materials WHERE pack = 1';
+  const kg = await env.DB.prepare('SELECT 1 FROM sizes WHERE item_id = ? AND id = ? AND kg IS NOT NULL').bind(item, size).first();
+  const halfOfKilo = size === 'h' && await env.DB.prepare('SELECT 1 FROM sizes WHERE item_id = ? AND kg IS NOT NULL').bind(item).first();
+  if (halfOfKilo) { const packs = new Set((await env.DB.prepare(PACK).all()).results.map(r => r.id)); lines = lines.filter(l => packs.has(l.m)); }
+  await env.DB.batch([env.DB.prepare(kg ? `DELETE FROM recipes WHERE item_id = ? AND (size_id = ? OR (size_id = 'h' AND material_id NOT IN (${PACK})))`
+    : halfOfKilo ? `DELETE FROM recipes WHERE item_id = ? AND size_id = ? AND material_id IN (${PACK})` : 'DELETE FROM recipes WHERE item_id = ? AND size_id = ?').bind(item, size),
     ...lines.map(l => env.DB.prepare('INSERT INTO recipes (item_id, size_id, material_id, qty) VALUES (?, ?, ?, ?)').bind(item, size, l.m, l.q))]);
   await log(env, user, 'recipe', item + ':' + size, { lines });
   return { ok: true };
@@ -73,7 +82,12 @@ export async function saveRecipe(env, user, b, log) {
 
 // An order's materials (its lines × the recipes); sign -1 takes them out, +1 gives them back.
 async function moveStock(env, o, sign, user) {
-  const need = (await env.DB.prepare('SELECT r.material_id m, SUM(r.qty * l.qty) q FROM order_lines l JOIN recipes r ON r.item_id = l.item_id AND r.size_id = l.size_id JOIN materials mt ON mt.id = r.material_id AND mt.basic = 0 WHERE l.order_id = ? GROUP BY r.material_id').bind(o.id).all()).results;
+  // a half kilo with no ingredients of its own takes half of the kilo's ingredients, plus its own packaging; basics never leave the stock
+  const need = (await env.DB.prepare(`SELECT r.material_id m, SUM(r.qty * l.qty * CASE WHEN r.size_id = l.size_id THEN 1 ELSE 0.5 END) q FROM order_lines l JOIN recipes r ON r.item_id = l.item_id
+    AND (r.size_id = l.size_id OR (l.size_id = 'h' AND r.size_id = 'k' AND r.material_id NOT IN (SELECT id FROM materials WHERE pack = 1)
+      AND NOT EXISTS (SELECT 1 FROM recipes x JOIN materials xm ON xm.id = x.material_id WHERE x.item_id = l.item_id AND x.size_id = 'h' AND xm.pack = 0)))
+    JOIN materials mt ON mt.id = r.material_id AND mt.basic = 0
+    WHERE l.order_id = ? GROUP BY r.material_id`).bind(o.id).all()).results;
   const now = Date.now(), stmts = need.filter(n => n.q).flatMap(n => [
     env.DB.prepare('UPDATE materials SET qty = ROUND(qty + ?, 3), updated_at = ? WHERE id = ?').bind(sign * n.q, now, n.m),
     env.DB.prepare('INSERT INTO stock_log (ts, material_id, delta, reason, order_id, user_id) VALUES (?, ?, ?, ?, ?, ?)').bind(now, n.m, r3(sign * n.q), sign < 0 ? 'order' : 'back', o.id, user ? user.id : null)]);
@@ -111,7 +125,8 @@ async function lowAlerts(env, ids, notify) {
 
 // Voice fill for «إضافة مادة» and «الوصفة» (Khalid, 15 Dec 2026): the phone records, Workers AI Whisper writes it down
 // (Saudi Arabic), and the text model turns it into the sheet's fields. Nothing is saved here: the team checks and presses «حفظ».
-// b: { audio (base64 16 kHz WAV) | text, kind: 'material' | 'recipe', item, size (names, for the recipe's wording) }
+// Also «إضافة مصروف» / «إضافة دخل» (Khalid, 15 Dec 2026): kind 'entry', type 'out' | 'in'.
+// b: { audio (base64 16 kHz WAV) | text, kind: 'material' | 'recipe' | 'entry', item, size (names, for the recipe's wording), type (entry) }
 export async function aiInv(env, b) {
   const typed = b && typeof b.text === 'string' ? String(b.text).slice(0, 1500).trim() : '';
   if (!b || !['material', 'recipe', 'entry'].includes(b.kind) || (!typed && (typeof b.audio !== 'string' || b.audio.length < 1000 || b.audio.length > 8e6))) return { error: 'bad_request' };
@@ -121,7 +136,7 @@ export async function aiInv(env, b) {
   let text = typed;
   if (!text) try {
     const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: b.audio, language: 'ar', task: 'transcribe',
-      initial_prompt: 'مواد مخزون مخبز حلويات باللهجة السعودية: ' + (names ? names + '، ' : '') + 'بيكان، تمر عجوة، تين مجفف، سمن، سكر، طحين، فستق، جوز، علب، كيلو، غرام، نص كيلو، ربع كيلو، لتر، حبة، كيس، صينية، الكيلو بخمسين ريال، المخزون المليان عشرة كيلو.' });
+      initial_prompt: b.kind === 'entry' ? 'مصروفات ودخل مخبز حلويات باللهجة السعودية: اشتريت بيكان بمية وخمسين ريال، علب وتغليف، توصيل، إعلان انستقرام، أدوات، اشتراك، تعبئة صواني، طلب خارج الموقع، اليوم، أمس، أول أمس، يوم الخميس، طلب رقم مية وخمسة.' : 'مواد مخزون مخبز حلويات باللهجة السعودية: ' + (names ? names + '، ' : '') + 'بيكان، تمر عجوة، تين مجفف، سمن، سكر، طحين، فستق، جوز، علب، كيلو، غرام، نص كيلو، ربع كيلو، لتر، حبة، كيس، صينية، الكيلو بخمسين ريال، المخزون المليان عشرة كيلو.' });
     text = String((r && r.text) || '').trim();
   } catch (e) { console.log('whisper inv', e && e.message); return { error: e && /limit|quota|429|neuron/i.test(e.message) ? 'ai_limit' : 'ai_failed' }; }
   if (!text) return { error: 'ai_empty' };
@@ -157,6 +172,11 @@ export async function aiInv(env, b) {
     } catch (e) { console.log('ai inv', model, e && e.message); if (/limit|quota|429|neuron/i.test(e && e.message)) return { error: 'ai_limit' }; }
   }
   if (!j) return { text, fill: null };
+  if (b.kind === 'entry') {
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(j.day || '') && j.day <= ymd(today) && j.day >= '2024-01-01' ? j.day : null;
+    const ref = String(j.ref == null ? '' : j.ref).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d]/g, '').slice(0, 8);
+    return { text, fill: { amount: num(j.amount, 1e7) || null, cat: C[j.cat] ? j.cat : '', note: String(j.note || '').trim().slice(0, 120), day, ref: b.type === 'in' && ref ? ref : '' } };
+  }
   if (b.kind === 'material') {
     const name = String(j.name || '').trim().slice(0, 60);
     const nn = v => v == null || v === '' ? null : num(v, 1e6); // not said stays empty, not 0
@@ -167,4 +187,25 @@ export async function aiInv(env, b) {
     .filter(l => ids.has(l.m) && l.q > 0 && !seen.has(l.m) && seen.add(l.m)).slice(0, 60);
   const missing = (Array.isArray(j.missing) ? j.missing : []).map(x => String(x || '').trim().slice(0, 40)).filter(Boolean).slice(0, 10);
   return { text, fill: { lines, missing } };
+}
+
+// «مشاركة الوصفة» in English or French (Khalid, 15 Dec 2026): the material names are typed in Arabic, so the text model
+// gives each a name in that language. Nothing is saved; the share sheet shows the text so the team can fix it before sending.
+// b: { names: [Arabic names], lang: 'en' | 'fr' }
+const LANGS = { en: { name: 'English', eg: 'تمر عجوة = Ajwa dates, بيكان = pecans, سمن = ghee, علب كرتون = cardboard boxes' }, fr: { name: 'French', eg: 'تمر عجوة = dattes Ajwa, بيكان = noix de pécan, سمن = beurre clarifié, علب كرتون = boîtes en carton' } };
+export async function aiTr(env, b) {
+  const L = b && LANGS[b.lang];
+  const names = (b && Array.isArray(b.names) ? b.names : []).map(x => String(x || '').trim().slice(0, 100)).filter(Boolean).slice(0, 80);
+  if (!L || !names.length) return { error: 'bad_request' };
+  if (!env.AI) return { error: 'ai_failed' };
+  const prompt = `Translate these product, ingredient and packaging names from a Saudi home bakery (Arabic) into short, natural ${L.name} names as a baker would write them in a recipe (e.g. ${L.eg}). Keep the same order and give exactly one name for each line.\n${names.map((n, i) => i + ': ' + n).join('\n')}\nAnswer with JSON only: {"t":["..."]}`;
+  for (const model of ['@cf/qwen/qwen3.8-27b', '@cf/meta/llama-4-scout-17b-16e-instruct']) {
+    try {
+      const r = await env.AI.run(model, { messages: [{ role: 'user', content: prompt }], max_tokens: 900, temperature: 0.1, ...(/qwen3/.test(model) ? { chat_template_kwargs: { enable_thinking: false } } : {}) });
+      const out = r && (r.response !== undefined ? r.response : r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content);
+      const j = typeof out === 'object' && out ? out : (() => { const t = String(out || ''), a = t.indexOf('{'), z = t.lastIndexOf('}'); try { return a >= 0 && z > a ? JSON.parse(t.slice(a, z + 1)) : null; } catch (e) { return null; } })();
+      if (j && Array.isArray(j.t)) return { map: Object.fromEntries(names.map((n, i) => [n, String(j.t[i] || '').trim().slice(0, 100) || n])) };
+    } catch (e) { console.log('ai tr', model, e && e.message); if (/limit|quota|429|neuron/i.test(e && e.message)) return { error: 'ai_limit' }; }
+  }
+  return { error: 'ai_failed' };
 }

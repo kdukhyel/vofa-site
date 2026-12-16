@@ -12,6 +12,8 @@ import icon64 from '../public/icon-64.png';
 import icon192 from '../public/icon-192.png';
 import icon512 from '../public/icon-512.png';
 import touch from '../public/apple-touch-icon.png';
+import tplB from '../public/tpl-post-b.png';
+import tplC from '../public/tpl-post-c.png';
 
 const FILES = {
   '/sw.js': [sw, 'text/javascript; charset=utf-8', 'no-cache'],
@@ -25,7 +27,9 @@ const FILES = {
   '/icon-64.png': [icon64, 'image/png'],
   '/icon-192.png': [icon192, 'image/png'],
   '/icon-512.png': [icon512, 'image/png'],
-  '/apple-touch-icon.png': [touch, 'image/png']
+  '/apple-touch-icon.png': [touch, 'image/png'],
+  '/tpl-post-b.png': [tplB, 'image/png'],
+  '/tpl-post-c.png': [tplC, 'image/png']
 };
 
 export function serveStatic(req) {
