@@ -184,7 +184,7 @@ details.grp[open]>summary::after{transform:rotate(135deg)}
 .vxok.vxln{background:none;color:var(--cream);border:1.5px solid rgba(255,245,225,.6)}
 .vxrow{display:flex;gap:2px;padding:6px 6px 0;overflow-x:auto;scrollbar-width:none}.vxrow::-webkit-scrollbar{display:none}
 .vxt{flex:1 0 54px;min-height:60px;border:0;background:none;color:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:inherit;font-size:13px;border-radius:12px;cursor:pointer;padding:4px 2px}
-.vxt svg{width:24px;height:24px}.vxt.on{background:rgba(255,245,225,.14)}.vxt span{white-space:nowrap}
+.vxt svg{width:24px;height:24px}.vxt[data-tool=magic]{color:var(--gold)}.vxt[data-tool=magic].on{animation:vxmg 1s ease-in-out infinite alternate}@keyframes vxmg{to{opacity:.45}}@media (prefers-reduced-motion:reduce){.vxt[data-tool=magic].on{animation:none;opacity:.6}}.vxt.on{background:rgba(255,245,225,.14)}.vxt span{white-space:nowrap}
 .vxpan{margin:8px 10px 0;padding:10px;border-radius:12px;background:rgba(255,245,225,.08)}
 .vxchips{display:flex;gap:6px}
 .vxchip{flex:1;min-height:42px;border-radius:10px;border:1.5px solid rgba(255,245,225,.5);background:none;color:var(--cream);font:inherit;font-size:15px;cursor:pointer;font-family:Regina,Arsenica,sans-serif}
@@ -614,7 +614,7 @@ function setMode(m) {
   $('mTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   const R = m === 'review';
   $('mTabs').hidden = R || !!editing;
-  $('file').accept = m === 'reel' ? 'video/*' : m === 'story' ? 'image/*,video/*' : 'image/*';
+  $('file').accept = m === 'reel' ? 'video/*' : m === 'story' ? 'image/*,video/*' : 'image/*'; $('file').multiple = m === 'reel';
   $('pickLbl').textContent = R ? 'اختر الصورة' : editing && !R ? (m === 'reel' || (m === 'story' && sVid) ? 'تغيير الفيديو' : 'تغيير الصورة') : m === 'reel' ? 'اختر فيديو' : m === 'story' ? 'اختر صورة أو فيديو' : 'اختر صورة';
   $('hint').textContent = hasMedia ? (isV() ? 'اسحب لتحريك الفيديو' : 'اسحب لتحريك الصورة') : $('pickLbl').textContent;
   $('vidRow').hidden = !isV(); $('dCov').hidden = m !== 'reel'; $('vxRow').hidden = !(isV() && clips.length); $('dCar').hidden = m !== 'post'; $('dCap').hidden = m === 'story' || R;
@@ -696,7 +696,7 @@ function mkSrc(o) {
 function freeVideo() {
   vTok++; playing = false; wantPlay = false;
   for (const s of srcs) { try { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); } catch (e) {} }
-  srcs = []; clips = []; texts = []; ci = 0; curT = 0; vsel = null; vtool = null; muted = true; songVol = 0.8; tdrag = hdrag = null;
+  srcs = []; clips = []; texts = []; ci = 0; curT = 0; magicN = 0; vsel = null; vtool = null; muted = true; songVol = 0.8; tdrag = hdrag = null;
   if (vid0) vid = vid0; thumbQ = Promise.resolve();
   if ($('vxRow')) $('vxRow').hidden = true;
 }
@@ -911,6 +911,7 @@ const IC = {
   split: svg('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>'),
   repl: svg('<path d="M17 3l4 4-4 4M3 7h18M7 21l-4-4 4-4M21 17H3"/>'), speed: svg('<path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>'),
   order: svg('<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/>'), del: svg('<path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>'),
+  magic: svg('<path d="M4 20L14.5 9.5M12.5 7.5l4 4"/><path d="M18 2.5v4M16 4.5h4M20.5 9v3M19 10.5h3M9 3v3M7.5 4.5h3"/>'),
   edit: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>'), mid: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>')
 };
 function renderTools() {
@@ -926,8 +927,8 @@ function renderTools() {
     hint = 'اسحب النص على الفيديو لتحريكه، وبإصبعين لتكبيره. اسحب طرفي الشريط لوقت ظهوره.';
   } else {
     vsel = null;
-    list = tool('add', IC.clip, 'مقطع') + tool('text', IC.text, 'نص') + tool('music', IC.music, aud.src ? 'الأغنية' : 'إضافة صوت', vtool === 'music');
-    hint = 'اسحب الشريط للتنقل. اضغط على المقطع أو النص لتعديله.';
+    list = tool('magic', IC.magic, 'سحر', magicking) + tool('add', IC.clip, 'مقطع') + tool('text', IC.text, 'نص') + tool('music', IC.music, aud.src ? 'الأغنية' : 'إضافة صوت', vtool === 'music');
+    hint = magicking ? 'سحر يختار أحلى اللقطات…' : 'اسحب الشريط للتنقل. اضغط على المقطع أو النص لتعديله. «سحر» يسوي فيديو 15 ثانية من مقاطعك بضغطة.';
   }
   T.innerHTML = head + `<div class="vxrow">${list}</div>`; H.textContent = hint;
   T.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => doTool(b.dataset.tool));
@@ -947,6 +948,8 @@ function renderTools() {
 }
 function doTool(id) {
   const c = vsel && vsel.k === 'clip' ? clips[vsel.i] : null, t = vsel && vsel.k === 'text' ? texts.find(x => x.id === vsel.id) : null;
+  if (magicking) return;
+  if (id === 'magic') return magic();
   if (id === 'done') return pickSel(null);
   if (['speed', 'cvol', 'order'].includes(id)) { vtool = vtool === id ? null : id; return renderTools(); }
   if (id === 'music') { if (!aud.src) return $('afile').click(); vtool = vtool === 'music' ? null : 'music'; return renderTools(); }
@@ -988,6 +991,115 @@ async function addFiles(fs, replaceK) {
     toast(ok.length === 1 ? 'انضاف المقطع' : `انضافت ${ok.length} مقاطع`);
   }
   for (const i of ok) queueThumbs(i);
+}
+
+// ---------- «سحر»: one tap makes a 15-second product video from the clips (Khalid, 16 Dec 2026) ----------
+// Learned from Khalid's four sample videos: a new shot about every 1.7 s, plain cuts, normal speed, gentle camera moves;
+// the strongest wide shot first, then close-ups, hands at work and other angles in turn, and the finished product last.
+// No ending screen and nothing in the corner: the Vofa template already carries the logo. Every press gives another version.
+let magicking = false, magicN = 0, beatCache = null;
+const MAG_LEN = 1.7, MAG_TARGET = 15;
+function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// looks at each source a few times a second: sharpness, colour, light and how much the picture moves
+async function magicLook(i, fps, prog, tok) {
+  const s = srcs[i]; if (s.an && s.an.fps >= fps) return s.an;
+  const el = s.el; if (el.readyState < 2) await whenData(el);
+  const w = 48, h = Math.max(48, Math.round(w * (el.videoHeight || 16) / (el.videoWidth || 9))), cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h;
+  const g = cv2.getContext('2d', { willReadFrequently: true }), n = Math.max(2, Math.floor(s.dur * fps)), an = { fps, t: [], sh: [], sat: [], br: [], mo: [] };
+  let prev = null;
+  for (let j = 0; j < n; j++) {
+    if (tok !== vTok) return an;
+    const t = Math.min(s.dur - 0.04, (j + 0.5) / fps);
+    await seekEl(el, t);
+    if (el.requestVideoFrameCallback) await new Promise(ok => { el.requestVideoFrameCallback(() => ok()); setTimeout(ok, 150); });
+    g.drawImage(el, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, Y = new Float32Array(w * h);
+    let sat = 0, br = 0;
+    for (let p = 0, q = 0; p < d.length; p += 4, q++) { const r = d[p], gg = d[p + 1], b = d[p + 2]; Y[q] = 0.299 * r + 0.587 * gg + 0.114 * b; br += Y[q]; sat += Math.max(r, gg, b) - Math.min(r, gg, b); }
+    let sh = 0, mo = 0;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const q = y * w + x; sh += Math.abs(4 * Y[q] - Y[q - 1] - Y[q + 1] - Y[q - w] - Y[q + w]); }
+    if (prev) { for (let q = 0; q < Y.length; q++) mo += Math.abs(Y[q] - prev[q]); mo /= Y.length * 255; }
+    an.t.push(t); an.sh.push(sh / ((w - 2) * (h - 2))); an.sat.push(sat / (w * h * 255)); an.br.push(br / (w * h * 255)); an.mo.push(prev ? mo * 4 / fps : 0);
+    prev = Y; prog();
+  }
+  if (an.mo.length > 1) an.mo[0] = an.mo[1];
+  s.an = an; return an;
+}
+// the song's beat, so the cuts land on it (only when a song was added)
+async function magicBeat() {
+  if (!(audFile || aud.src)) return null;
+  const key = audFile || aud.src; if (beatCache && beatCache.key === key) return beatCache.b;
+  let b = null;
+  try {
+    const sr = 22050, buf = await decodeAudio(audFile || await (await fetch(aud.src)).blob(), sr), x = buf.getChannelData(0), hop = 512, n = Math.min(Math.floor(x.length / hop), Math.floor(40 * sr / hop));
+    const en = new Float32Array(n); for (let i = 0; i < n; i++) { let e = 0; for (let j = i * hop; j < (i + 1) * hop; j++) e += x[j] * x[j]; en[i] = Math.log(1e-6 + e); }
+    const on = new Float32Array(n); for (let i = 1; i < n; i++) on[i] = Math.max(0, en[i] - en[i - 1]);
+    const dt = hop / sr, lo = Math.round(0.33 / dt), hi = Math.round(1.0 / dt); let best = 0, P = 0;
+    for (let L = lo; L <= hi; L++) { let c = 0; for (let i = 0; i + L < n; i++) c += on[i] * on[i + L]; c *= 1 - 0.3 * Math.abs(L * dt - 0.55); if (c > best) { best = c; P = L; } }
+    if (P) { let bp = 0, ph = 0; for (let f = 0; f < P; f++) { let c = 0; for (let i = f; i < n; i += P) c += on[i]; if (c > bp) { bp = c; ph = f; } } b = { p: P * dt, ph: ph * dt }; }
+  } catch (e) { b = null; }
+  beatCache = { key, b }; return b;
+}
+async function magic() {
+  if (magicking || recording || !clips.length) return;
+  const used = [...new Set(clips.map(c => c.src))].filter(i => srcs[i] && srcs[i].dur > 0.6);
+  const usable = used.reduce((a, i) => a + srcs[i].dur - 0.6, 0);
+  if (usable < 3) { toast('المقاطع قصيرة. أضف مقطع أطول أو أكثر من مقطع.'); return; }
+  pause(); magicking = true; renderTools();
+  const H = $('vxHint'), tok = vTok, fps = Math.max(1.5, Math.min(4, 220 / usable));
+  let done = 0; const all = used.reduce((a, i) => a + Math.max(2, Math.floor(srcs[i].dur * fps)), 0) || 1;
+  const prog = () => { done++; H.textContent = `سحر يختار أحلى اللقطات… \u200E${Math.min(99, Math.round(100 * done / all))}%\u200E`; };
+  try {
+    await thumbQ;
+    const wasPlay = wantPlay; stripping = true; stripTok = tok;
+    const an = {}; for (const i of used) { if (tok !== vTok) return; an[i] = await magicLook(i, fps, prog, tok); const s = srcs[i]; await seekEl(s.el, clips.find(c => c.src === i).a); }
+    stripping = false; wantPlay = wasPlay;
+    if (tok !== vTok) return;
+    // how good each moment looks: sharp, colourful, well lit, steady (a gentle move is welcome, a shake is not)
+    const allSh = used.flatMap(i => an[i].sh).sort((a, b) => a - b), shRef = allSh[Math.floor(allSh.length * 0.9)] || 1;
+    const allSat = used.flatMap(i => an[i].sat).sort((a, b) => a - b), satRef = allSat[Math.floor(allSat.length * 0.9)] || 1;
+    const sc = {}; for (const i of used) { const A = an[i]; sc[i] = A.t.map((t, j) => { const m = A.mo[j], b = A.br[j]; let v = Math.min(1.2, A.sh[j] / shRef) + 0.5 * Math.min(1.2, A.sat[j] / satRef); if (m > 0.05) v -= (m - 0.05) * 10; else if (m > 0.008) v += 0.1; if (b < 0.2) v -= (0.2 - b) * 4; if (b > 0.9) v -= (b - 0.9) * 4; return v; }); }
+    const winScore = (i, c, L) => { const A = an[i], S = sc[i]; let s = 0, k = 0, jump = 0; for (let j = 0; j < A.t.length; j++) if (A.t[j] >= c - L / 2 && A.t[j] <= c + L / 2) { s += S[j]; k++; if (A.mo[j] > 0.18) jump = 1; } return k ? s / k - jump * 0.8 : -9; };
+    // the shot lengths: the first and the last a little longer, the middle near 1.7 s like the samples
+    const target = Math.min(MAG_TARGET, Math.max(4, usable * 0.85)), R = rng(1 + magicN * 7919), shape = [1.3, 1, 0.9, 1.1, 0.85, 1, 1.15, 0.9, 1.05, 0.95, 1.1, 0.9];
+    let lens = []; for (let k = 0, sum = 0; sum < target - 0.6; k++) { const L = MAG_LEN * shape[k % shape.length]; lens.push(L); sum += L; }
+    if (lens.length > 1) lens[lens.length - 1] = Math.max(lens[lens.length - 1], 2.2);
+    const beat = await magicBeat();
+    if (beat && beat.p > 0) { // cuts on the beat: each shot a whole number of beats, near the planned length
+      const out = []; let t = 0;
+      for (let k = 0; k < lens.length; k++) { const nb = Math.max(1, Math.round(lens[k] / beat.p)); const end = k === 0 && beat.ph > 0.15 ? beat.ph + nb * beat.p : t + nb * beat.p; out.push(end - t); t = end; }
+      if (out.every(L => L >= 0.6)) lens = out;
+    }
+    const N = lens.length;
+    // how many shots each clip gives: by its length, at least one each
+    const q = {}; let left = N; const cap = i => Math.max(1, Math.floor((srcs[i].dur - 0.6) / 1.9));
+    for (const i of used) { q[i] = Math.min(cap(i), 1); left -= q[i]; }
+    while (left > 0) { let bi = -1, bv = -1; for (const i of used) if (q[i] < cap(i)) { const v = (srcs[i].dur - 0.6) / (q[i] + 1); if (v > bv) { bv = v; bi = i; } } if (bi < 0) break; q[bi]++; left--; }
+    // the best moments in each clip, apart from each other; a new press shuffles near-equal ones
+    const picks = []; for (const i of used) {
+      const d = srcs[i].dur, cand = []; for (let c = 0.3 + MAG_LEN / 2; c <= d - 0.3 - MAG_LEN / 2 + 1e-6; c += 0.25) cand.push({ i, c, v: winScore(i, c, MAG_LEN) + (magicN ? (R() - 0.5) * 0.3 : 0) });
+      if (!cand.length) cand.push({ i, c: d / 2, v: winScore(i, d / 2, Math.min(MAG_LEN, d)) });
+      cand.sort((a, b) => b.v - a.v); const got = [];
+      for (const gap of [2.4, 1.8, 1.2]) { for (const x of cand) { if (got.length >= q[i]) break; if (got.every(y => Math.abs(y.c - x.c) >= gap)) got.push(x); } if (got.length >= q[i]) break; }
+      got.sort((a, b) => a.c - b.c); picks.push(got);
+    }
+    // the order: the strongest shot opens, the clips take turns (each in its own time order), the finished product closes
+    const flat = picks.flat(); if (!flat.length) { toast('ما لقيت لقطات واضحة. جرّب مقاطع أوضح.'); return; }
+    const open = flat.reduce((a, b) => b.v > a.v ? b : a);
+    const longest = used.reduce((a, b) => srcs[b].dur > srcs[a].dur ? b : a), lastOf = picks.find(g => g.length && g[0].i === longest) || picks.find(g => g.length);
+    let close = lastOf[lastOf.length - 1]; if (close === open) close = flat.length > 1 ? (lastOf.length > 1 ? lastOf[lastOf.length - 2] : flat.filter(x => x !== open).reduce((a, b) => b.c > a.c ? b : a)) : null;
+    const lists = picks.map(g => g.filter(x => x !== open && x !== close)).filter(g => g.length);
+    let turn = Math.max(0, lists.findIndex(g => g[0].i !== open.i)); const mid = [];
+    while (lists.some(g => g.length)) { const g = lists[turn % lists.length]; if (g.length) mid.push(g.shift()); turn++; }
+    const order = [open, ...mid, ...(close ? [close] : [])].slice(0, N);
+    const L2 = order.length === lens.length ? lens : lens.slice(0, order.length);
+    const frBy = {}; for (const c of clips) if (!frBy[c.src]) frBy[c.src] = c.fr;
+    const out = order.map((x, k) => { const d = srcs[x.i].dur, L = Math.min(L2[k] || MAG_LEN, d - 0.2); let a = Math.max(0.1, Math.min(d - 0.1 - L, x.c - L / 2)); return { src: x.i, a: r2(a), b: r2(Math.min(d, a + L)), sp: 1, vol: 1, fr: { ...(frBy[x.i] || frOf(null)) } }; }).filter(c => c.b - c.a >= MINL);
+    pushUndo(); clips = out; vsel = null; vtool = null; magicN++;
+    clampTexts(); fitPps(); curT = 0; vxAll(); await seekT(0, true);
+    toast(`جاهز: ${out.length} لقطات، ${Math.round(total())} ثانية. اضغط «سحر» مرة ثانية لنسخة ثانية، أو «تراجع» للأصل.`);
+    play();
+  } catch (e) { console.log('magic', e); toast('ما زبط سحر. جرّب مرة ثانية.'); }
+  finally { if (stripTok === tok) stripping = false; magicking = false; if (tok === vTok) renderTools(); }
 }
 
 // ---------- frames along the clips ----------
@@ -1845,7 +1957,7 @@ function wire() {
   $('warm').oninput = e => { adj.w = +e.target.value; draw(); };
   $('grid').onchange = e => { showGrid = e.target.checked; draw(); };
   $('file').onchange = e => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const fs = [...e.target.files], f = fs[0]; e.target.value = ''; if (!f) return;
     const url = URL.createObjectURL(f); const v = f.type.startsWith('video');
     curFile = f; origKey = null; userFramed = false; hasMedia = true; undoStack = []; redoStack = []; capEdited = false;
     if (mode === 'reel' && !v) { toast('اختر فيديو.'); hasMedia = isV() && clips.length > 0; return; }
@@ -1853,7 +1965,7 @@ function wire() {
     if (mode === 'story' && v !== sVid) { if (!v) freeVideo(); sVid = v; setMode('story'); }
     $('frameNote').hidden = mode === 'review';
     if (mode === 'review') { revProd = ''; revText = ''; revSaved = null; $('revLog').innerHTML = ''; $('revText').value = ''; blurBoxes = []; revOrig = url; loadImg(url).then(async i => { revOrigImg = trimShot(i); await rebuildBlur(); identifyReview(); }).catch(() => toast('ما قدرت أفتح الصورة.')); return; }
-    if (isV()) loadVideo([{ url, file: f }], null, null, true);
+    if (isV()) { const more = mode === 'reel' ? fs.slice(1).filter(x => x.type.startsWith('video') && typeOk(x.type)).slice(0, MAXC - 1) : []; loadVideo([{ url, file: f }, ...more.map(x => ({ url: URL.createObjectURL(x), file: x }))], null, null, true); }
     else { photo.src = url; if (mode === 'post') { slides = [{ url, file: f, st: null, adj: null }]; cur = 0; drawSlides(); } }
   };
   // a new video starts the edit again: ask first when there is more than one clip or any text
