@@ -55,8 +55,13 @@ const POSTN = {
   b: { H: 1350, ax: 136, ay: 143, aw: 809, ah: 915, img: 'b', crop: PCROP },
   c: { H: 1350, ax: 114, ay: 121, aw: 852, ah: 959, rt: 10, rb: 10, img: 'c', crop: PCROP }
 };
+// Reels (Khalid, 16 Dec 2026): the same two templates made tall for video, the opening stretched so the clip fills the frame
+const REELN = {
+  b: { H: 1920, ax: 136, ay: 218, aw: 809, ah: 1410, img: 'rb', crop: MODES.reel.crop },
+  c: { H: 1920, ax: 114, ay: 196, aw: 852, ah: 1454, rt: 10, rb: 10, img: 'rc', crop: MODES.reel.crop }
+};
 const TIMG = {};
-const TPLS = { post: [['arch', 'الأساسي'], ['old', 'السابق']], reel: [['basic', 'الأساسي'], ['trays', 'الصواني']], story: [['basic', 'الأساسي'], ['menu', 'القائمة'], ['occasions', 'المناسبات'], ['ramadan', 'رمضان']] };
+const TPLS = { post: [['arch', 'الأساسي'], ['old', 'السابق']], reel: [['arch', 'الأساسي'], ['basic', 'السابق'], ['trays', 'الصواني']], story: [['basic', 'الأساسي'], ['menu', 'القائمة'], ['occasions', 'المناسبات'], ['ramadan', 'رمضان']] };
 const MENUN = { dates: 'تمر العجوة المحشي بالبيكان', basbousa: 'البسبوسة', galash: 'ميني جلاش بالجوز والكاسترد', baklava: 'بقلاوة بالفستق والبرتقال', layali: 'ليالي لبنان', cheesecake: 'تشيز كيك التمر' };
 let revProd = '';
 const REVIEW = { H: 1920, crop: SC, ax: 150, ay: 480, aw: 780, ah: 860, rt: 24, rb: 24, hole: '#FFF5E1', minZ: 0.2,
@@ -183,7 +188,7 @@ details.grp[open]>summary::after{transform:rotate(135deg)}
 // ---------- state ----------
 let data = { posts: [], schedule: [], lastTone: null, expected: null, ig: false, best: [], bestFrom: 0 };
 let body = null, built = false;
-let mode = 'post', M = MODES.post, sVid = false, sticker = false, showOrig = false, stpl = 'basic', rtpl = 'basic', ptpl = 'arch';
+let mode = 'post', M = MODES.post, sVid = false, sticker = false, showOrig = false, stpl = 'basic', rtpl = 'arch', ptpl = 'arch';
 let st = { z: 1, r: 0, x: 0, y: 0 }, adj = { b: 0, w: 0 }, showGrid = false, recording = false;
 let slideOrd = false, curFile = null, origKey = null, userFramed = false, slides = [], cur = 0, pending = null, restoring = false;
 let special = false, batch = false;
@@ -481,7 +486,7 @@ function rr(c, x, y, w, h, rt, rb) { c.beginPath(); c.moveTo(x, y + h - rb); c.l
 function layers() {
   const H = M.H, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
   bgL = mk(); let c = bgL.getContext('2d');
-  if (M.img) { c.fillStyle = M.img === 'b' ? '#33211A' : '#FFF5E1'; c.fillRect(0, 0, W, H); } else if (M.bg) M.bg(c); else { c.fillStyle = tone === 'b' ? '#33211A' : '#FFF5E1'; c.fillRect(0, 0, W, H); }
+  if (M.img) { c.fillStyle = /b$/.test(M.img) ? '#33211A' : '#FFF5E1'; c.fillRect(0, 0, W, H); } else if (M.bg) M.bg(c); else { c.fillStyle = tone === 'b' ? '#33211A' : '#FFF5E1'; c.fillRect(0, 0, W, H); }
   c.save(); archPath(c, 0); c.fillStyle = M.hole || '#2a1b15'; c.fill(); c.restore();
   topL = mk(); c = topL.getContext('2d'); c.imageSmoothingQuality = 'high';
   if (M.img) { const T = TIMG[M.img]; if (T && T.naturalWidth) c.drawImage(T, 0, 0, W, H); }
@@ -525,9 +530,9 @@ function loop() { ctrl(); if (!recording) draw(); if (isV() && !vid.paused && !r
 
 // ---------- modes, tones ----------
 function postM() { return ptpl === 'old' ? MODES.post : POSTN[tone === 'c' ? 'c' : 'b']; }
-function reelM() { return rtpl === 'trays' ? TRAYS : MODES.reel; }
+function reelM() { return rtpl === 'trays' ? TRAYS : rtpl === 'arch' ? REELN[tone === 'c' ? 'c' : 'b'] : MODES.reel; }
 function storyM() { return stpl === 'basic' ? (sticker ? MODES.storyS : MODES.story) : STORIES[stpl]; }
-const coverAlt = () => mode === 'reel' && rtpl !== 'basic';
+const coverAlt = () => mode === 'reel' && rtpl === 'trays';
 function withBasic(fn) { const keepM = M, keepSt = { ...st }; M = MODES.reel; bgL = null; clamp(); draw(true); const r = fn(); M = keepM; st = keepSt; bgL = null; draw(); return r; }
 function setMode(m) {
   mode = m; M = m === 'review' ? REVIEW : m === 'story' ? storyM() : m === 'reel' ? reelM() : m === 'post' ? postM() : MODES[m]; cv.height = M.H;
@@ -557,7 +562,7 @@ function setMode(m) {
 }
 function reset() { st = { z: mode === 'review' ? fitZ() : 1, r: 0, x: 0, y: 0 }; $('zoom').value = st.z; draw(); if (isV() && !vid.paused) { cancelAnimationFrame(raf); loop(); } }
 function fitZ() { const [w, h] = srcSize(); if (!w) return 1; const s0 = Math.max(M.aw / w, M.ah / h), s1 = Math.min(M.aw / w, M.ah / h); return Math.max(M.minZ || .2, s1 / s0); }
-function setTone(t) { tone = t; if (mode === 'post') { M = postM(); clamp(); } $('tB').classList.toggle('on', t === 'b'); $('tC').classList.toggle('on', t === 'c'); bgL = null; draw(); }
+function setTone(t) { tone = t; if (mode === 'post' || mode === 'reel') { M = mode === 'post' ? postM() : reelM(); clamp(); } $('tB').classList.toggle('on', t === 'b'); $('tC').classList.toggle('on', t === 'c'); bgL = null; draw(); }
 function markExpected() {
   const e = mode === 'story' || special ? null : expected;
   $('tB').innerHTML = 'بني' + (e === 'b' ? '<small>الدور عليه</small>' : '');
@@ -765,14 +770,15 @@ function drawSlides() {
   $('slides').querySelectorAll('button').forEach(b => {
     if (!slideOrd) { b.onclick = () => goSlide(+b.dataset.i); return; }
     b.onpointerdown = e => {
-      const i0 = +b.dataset.i, x0 = e.clientX; let moved = false, to = i0;
+      const i0 = +b.dataset.i, x0 = e.clientX, y0 = e.clientY; let moved = false, to = i0;
       const bs = [...$('slides').children], rs = bs.map(x => x.getBoundingClientRect());
       b.setPointerCapture(e.pointerId);
-      b.onpointermove = ev => { if (!moved && Math.abs(ev.clientX - x0) < 8) return; moved = true; b.classList.add('drag');
-        let k = 0, best = 1e9; rs.forEach((r, j) => { const d = Math.abs(ev.clientX - (r.left + r.width / 2)); if (d < best) { best = d; k = j; } }); to = k;
+      b.onpointermove = ev => { if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return; moved = true; b.classList.add('drag');
+        let k = 0, best = 1e9; rs.forEach((r, j) => { const d = Math.hypot(ev.clientX - (r.left + r.width / 2), ev.clientY - (r.top + r.height / 2)); if (d < best) { best = d; k = j; } }); to = k;
         bs.forEach((x, j) => x.style.boxShadow = j === to && j !== i0 ? '0 0 0 3px var(--gold)' : ''); };
       b.onpointerup = b.onpointercancel = () => { b.onpointermove = b.onpointerup = b.onpointercancel = null; b.classList.remove('drag');
-        if (moved && to !== i0) { keepSlide(); const cs = slides[cur]; const [x] = slides.splice(i0, 1); slides.splice(to, 0, x); cur = slides.indexOf(cs); }
+ if (!moved) return goSlide(i0);
+        if (to !== i0) { keepSlide(); const cs = slides[cur]; const [x] = slides.splice(i0, 1); slides.splice(to, 0, x); cur = slides.indexOf(cs); }
         drawSlides(); };
     };
   });
@@ -1108,7 +1114,7 @@ function readyItem(it) {
     <button type="button" class="btn cr" data-t>تغيير الموعد</button><button type="button" class="btn ln" data-x>العودة</button>`);
   d.querySelector('[data-x]').onclick = () => d.remove();
   d.querySelector('[data-t]').onclick = async () => {
-    d.style.zIndex = 15; const at = await pickTime(it.publish_at); d.style.zIndex = '';
+    d.style.zIndex = 15; const at = await pickTime(it.publish_at, { id: it.id, kind: it.kind }); d.style.zIndex = '';
     if (!at) return;
     try { await api('/api/schedule/' + it.id, { method: 'PUT', body: { publish_at: at } }); d.remove(); toast('تعدّل الموعد: ' + fmtAt(at)); refresh(); } catch (e) { toast(perr(e)); }
   };
@@ -1157,7 +1163,7 @@ function nextSlot(extra = [], gap = GAP) {
   return d * 864e5 + (hour - 3) * 3600e3;
 }
 const lockBody = () => { if (!$('sheets').children.length) document.body.style.overflow = $('pEd') && !$('pEd').hidden ? 'hidden' : ''; };
-function pickTime(at0) {
+function pickTime(at0, self = null) { // self: { id, kind } of the post being timed, for the same-day check
   return new Promise(res => {
     const d0 = new Date(at0 + 3 * 3600e3), pad = n => String(n).padStart(2, '0');
     const dv = `${d0.getUTCFullYear()}-${pad(d0.getUTCMonth() + 1)}-${pad(d0.getUTCDate())}`, tv = `${pad(d0.getUTCHours())}:${pad(d0.getUTCMinutes())}`;
@@ -1168,12 +1174,33 @@ function pickTime(at0) {
     const s = openSheet('موعد النشر', `<p class="hint">بتوقيت الرياض. ${fixed ? 'النشر التلقائي يكون في هذي الأوقات فقط.' : esc(best)}</p>
       <label class="lbl" for="sdD">اليوم</label><input class="in ltr" type="date" id="sdD" value="${dv}">
       <label class="lbl" for="sdT">الساعة</label>${fixed ? `<select class="in" id="sdT">${sl.map(([v, l]) => `<option value="${v}"${v === tv ? ' selected' : ''}>${l}</option>`).join('')}</select>` : `<input class="in ltr" type="time" id="sdT" value="${tv}" step="300">`}
+      <div id="sdClash" hidden style="margin-top:14px"></div>
       <div style="margin-top:18px"><button type="button" class="btn olive wide" id="sdGo">${editing ? 'حفظ' : 'جدولة'}</button></div>`, { onClose: () => { lockBody(); res(null); } });
     $('sdGo').onclick = () => {
       const [y, m, dd] = $('sdD').value.split('-').map(Number), [h, mi] = $('sdT').value.split(':').map(Number);
       const at = Date.UTC(y, m - 1, dd, h - 3, mi || 0);
       if (!isFinite(at) || at < Date.now() - 60e3) { toast('اختر وقت جاي.'); return; }
-      const r = res; res = () => {}; s.remove(); lockBody(); r(at);
+      const done = () => { const r = res; res = () => {}; s.remove(); lockBody(); r(at); };
+      // a feed post already on that day (Khalid, 16 Dec 2026): say so here, and offer to push it and the ones after it along, keeping their rhythm
+      const feedK = k => ['post', 'carousel', 'reel'].includes(k), dayOf = x => Math.floor((x + 3 * 3600e3) / 864e5);
+      if (!self || !feedK(self.kind)) return done();
+      const L = data.schedule.filter(x => feedK(x.kind) && x.id !== self.id && ['scheduled', 'wait'].includes(x.status) && !['row-start', 'row', 'special'].includes(x.template) && dayOf(x.publish_at) >= dayOf(at)).sort((a, b) => a.publish_at - b.publish_at);
+      const same = L.filter(x => dayOf(x.publish_at) === dayOf(at));
+      if (!same.length || $('sdClash').dataset.ok === String(at)) return done();
+      $('sdClash').dataset.ok = String(at); $('sdClash').hidden = false;
+      $('sdClash').innerHTML = `<div class="card" style="padding:14px"><b>ترى فيه بوست مجدول في هذا اليوم.</b><p class="hint" style="margin:6px 0 12px">تبيني أحط هذا البوست مكانه، وأزحزح البوست اللي كان في هذا اليوم واللي بعده (${L.length === 1 ? 'بوست واحد' : L.length === 2 ? 'بوستين' : L.length + ' بوستات'}) كل واحد لموعد اللي بعده، بنفس الفرق بينهم؟</p>
+        <button type="button" class="btn olive wide" id="sdShift">نعم، أزحزح البوستات اللي بعده</button>
+        <button type="button" class="btn ghost wide" id="sdBoth" style="margin-top:8px">لا، خلهم الاثنين في نفس اليوم</button></div>`;
+      $('sdGo').hidden = true;
+      $('sdBoth').onclick = done;
+      $('sdShift').onclick = async () => {
+        const b = $('sdShift'); b.disabled = true;
+        const gap = L.length > 1 ? L[L.length - 1].publish_at - L[L.length - 2].publish_at : 3 * 864e5;
+        const to = L.map((x, i) => i + 1 < L.length ? L[i + 1].publish_at : x.publish_at + Math.max(864e5, gap));
+        try { for (let i = L.length - 1; i >= 0; i--) await api('/api/schedule/' + L[i].id, { method: 'PUT', body: { publish_at: to[i] } }); toast('تزحزحت البوستات اللي بعده'); done(); }
+        catch (e) { b.disabled = false; toast(perr(e)); }
+      };
+      $('sdD').onchange = $('sdT').onchange = () => { $('sdClash').hidden = true; $('sdGo').hidden = false; delete $('sdClash').dataset.ok; };
     };
   });
 }
@@ -1181,7 +1208,7 @@ async function doSchedule() {
   if (!await needMedia() || !reviewReady()) return;
   const exp = editing ? null : chainTone();
   if (!await guard(exp)) return;
-  const at = await pickTime(editing ? editing.publish_at : nextSlot()); if (!at) return;
+  const at = await pickTime(editing ? editing.publish_at : nextSlot(), { id: editing ? editing.id : null, kind: feedKind() }); if (!at) return;
   await busy($('schedBtn'), async () => {
     keepSlide();
     const r = await renderAll('أجهّز الملف…');
@@ -1237,7 +1264,7 @@ function resetEditor() {
   hasMedia = false; curFile = null; origKey = null; userFramed = false; slides = []; cur = 0; slideOrd = false; pending = null; restoring = false; levels = [];
   st = { z: 1, r: 0, x: 0, y: 0 }; adj = { b: 0, w: 0 }; $('zoom').value = 1; $('bright').value = 0; $('warm').value = 0;
   prod = ''; capEdited = false; $('capTxt').value = ''; $('aiNote').textContent = 'أتعرف على المنتج من الصورة وأكتب التعليق هنا، وتقدر تعدّله.';
-  special = false; sticker = false; $('sticker').checked = false; stpl = 'basic'; rtpl = 'basic'; ptpl = 'arch'; sVid = false; toneOk = false; editing = null;
+  special = false; sticker = false; $('sticker').checked = false; stpl = 'basic'; rtpl = 'arch'; ptpl = 'arch'; sVid = false; toneOk = false; editing = null;
   revOrig = null; revOrigImg = null; blurBoxes = []; revBlob = null; revText = ''; revSaved = null; revProd = ''; $('revLog').innerHTML = ''; $('revText').value = ''; $('revSel').value = '';
   $('revNote').textContent = 'اختر صورة المحادثة، وأنا أغبّش الأسماء والأرقام وأحطها في القالب. واسحب بإصبعك على أي شي ثاني تبي تغبّشه.';
   ed = { s: 0, e: 0, segs: [] }; sel = null; coverT = 0; $('coverT').value = 0; clearAudio(); $('volV').value = 0; // the clip starts silent (Khalid, 14 Dec 2026); «الصوت» has its slider $('volA').value = 80; setVol();
@@ -1251,7 +1278,7 @@ function openEditor(o) {
   if (it) {
     const m = it.kind === 'carousel' ? 'post' : it.kind;
     restoring = true; userFramed = true; capEdited = true; prod = it.product || ''; toneOk = true;
-    rtpl = it.template === 'trays' ? 'trays' : 'basic'; ptpl = it.template === 'post' ? 'old' : 'arch'; stpl = STORIES[it.template] ? it.template : 'basic'; sticker = !!it.story_room; $('sticker').checked = sticker;
+    rtpl = it.template === 'trays' ? 'trays' : it.template === 'arch' ? 'arch' : 'basic'; ptpl = it.template === 'post' ? 'old' : 'arch'; stpl = STORIES[it.template] ? it.template : 'basic'; sticker = !!it.story_room; $('sticker').checked = sticker;
     const media = it.media || [];
     sVid = m === 'story' && media[0] && media[0].type === 'video';
     setTone(it.tone === 'c' ? 'c' : 'b'); special = !it.tone && ['post', 'carousel', 'reel'].includes(it.kind); // Ramadan rows etc. stay outside the checkerboard
@@ -1290,6 +1317,7 @@ function wire() {
   vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.loop = true; vid.muted = true; vid.preload = 'auto';
   logo.onload = logoB.onload = () => { bgL = null; draw(); };
   for (const k of ['b', 'c']) { const i = new Image(); i.onload = () => { bgL = null; draw(); }; i.src = '/tpl-post-' + k + '.png'; TIMG[k] = i; }
+  for (const k of ['b', 'c']) { const i = new Image(); i.onload = () => { bgL = null; draw(); }; i.src = '/tpl-reel-' + k + '.png'; TIMG['r' + k] = i; }
   document.fonts && document.fonts.load('58px Arsenica', 'من رسائل عملائنا').then(() => { bgL = null; if (mode === 'review') draw(); }).catch(() => {});
   photo.onload = () => { if (!photo.src || !hasMedia) return; buildLevels(); if (pending) applyPending(); else reset(); $('hint').textContent = 'اسحب لتحريك الصورة'; showHint(); if (!isV() && !restoring && !batch && mode !== 'review') autoAI(); };
   vid.addEventListener('loadedmetadata', () => { if (pending && pending.ed) { ed = pending.ed; edDraw(); strip(); } else edInit(); });
