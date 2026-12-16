@@ -62,7 +62,7 @@ const REELN = {
 };
 const TIMG = {};
 const TPLS = { post: [['arch', 'الأساسي'], ['old', 'السابق']], reel: [['arch', 'الأساسي'], ['basic', 'السابق'], ['trays', 'الصواني']], story: [['basic', 'الأساسي'], ['menu', 'القائمة'], ['occasions', 'المناسبات'], ['ramadan', 'رمضان']] };
-const MENUN = { dates: 'تمر العجوة المحشي بالبيكان', basbousa: 'البسبوسة', galash: 'ميني جلاش بالجوز والكاسترد', baklava: 'بقلاوة بالفستق والبرتقال', layali: 'ليالي لبنان', cheesecake: 'تشيز كيك التمر' };
+const MENUN = { dates: 'تمر العجوة المحشي بالبيكان', fig: 'التين المجفف المحشي بالبيكان', basbousa: 'البسبوسة', galash: 'ميني جلاش بالجوز والكاسترد', baklava: 'بقلاوة بالفستق والبرتقال', layali: 'ليالي لبنان', cheesecake: 'تشيز كيك التمر' };
 let revProd = '';
 const REVIEW = { H: 1920, crop: SC, ax: 150, ay: 480, aw: 780, ah: 860, rt: 24, rb: 24, hole: '#FFF5E1', minZ: 0.2,
   bg: c => { c.fillStyle = '#33211A'; c.fillRect(0, 0, W, 1920); fanAt(c, 540, 262, 60, '#FFE1A6');
@@ -75,6 +75,7 @@ const REVIEW = { H: 1920, crop: SC, ax: 150, ay: 480, aw: 780, ah: 860, rt: 24, 
 // ---------- caption (blueprint §7) ----------
 const PROD = {
   dates: { name: 'تمر العجوة المحشي بالبيكان المكرمل', tags: ['تمر', 'عجوة', 'حلا', 'مناسبات', 'الرياض'], first: 'عجوتكم زاهبة!', extra: ['عجوتكم زاهبة!', 'نرهي على زوارنا من قريعه'] },
+  fig: { name: 'التين المجفف المحشي بالبيكان المكرمل', tags: ['تين', 'حلا', 'حلويات', 'مناسبات', 'الرياض'] },
   basbousa: { name: 'البسبوسة', tags: ['بسبوسة', 'حلا', 'حلويات', 'مناسبات', 'الرياض'] },
   galash: { name: 'ميني جلاش بالجوز والكاسترد', tags: ['جلاش', 'حلا', 'حلويات', 'مناسبات', 'الرياض'] },
   baklava: { name: 'بقلاوة بالفستق والبرتقال', tags: ['بقلاوة', 'فستق', 'حلا', 'مناسبات', 'الرياض'] },
@@ -82,7 +83,7 @@ const PROD = {
   cheesecake: { name: 'تشيز كيك التمر', tags: ['تشيزكيك', 'تمر', 'حلا', 'مناسبات', 'الرياض'] }
 };
 const PHR = ['🌴🤎', 'مخبوزة عشانكم 🫵🏻🤎', 'في مناسبة ولا هدية، ڤوفا يواجهك', 'هني وعافية!', 'ضيافتكم زاهبة!', 'إطلب تدلل', 'رفيق الجمعات', 'من دفء مخبز أمي', 'من دفء مخبز أمي إلى مجلسك'];
-const KW = [['cheesecake', ['تشيز']], ['dates', ['عجوة', 'العجوة']], ['basbousa', ['بسبوسة']], ['galash', ['جلاش']], ['baklava', ['بقلاوة']], ['layali', ['ليالي']]];
+const KW = [['cheesecake', ['تشيز']], ['dates', ['عجوة', 'العجوة']], ['fig', ['تين', 'التين']], ['basbousa', ['بسبوسة']], ['galash', ['جلاش']], ['baklava', ['بقلاوة']], ['layali', ['ليالي']]];
 const prodOf = t => { t = String(t || ''); for (const [k, ws] of KW) if (ws.some(w => t.includes(w))) return k; return null; };
 
 // ---------- seasons (blueprint §10); Hijri dates are approximate ----------
@@ -195,7 +196,7 @@ let special = false, batch = false;
 let editing = null, toneOk = false, expected = null, prod = '', capEdited = false, hasMedia = false;
 let cv, ctx, logo, logoB, photo, vid;
 // review story: the published layout (Khalid, 14 Dec 2026; matches public/ig/story-review-*.jpg)
-const RLBL = { dates: 'تمر العجوة المحشي', baklava: 'بقلاوة بالفستق والبرتقال', basbousa: 'البسبوسة', layali: 'ليالي لبنان', galash: 'ميني جلاش بالجوز والكاسترد', cheesecake: 'تشيز كيك التمر' };
+const RLBL = { dates: 'تمر العجوة المحشي', fig: 'التين المحشي', baklava: 'بقلاوة بالفستق والبرتقال', basbousa: 'البسبوسة', layali: 'ليالي لبنان', galash: 'ميني جلاش بالجوز والكاسترد', cheesecake: 'تشيز كيك التمر' };
 let RV = null;
 function drawReview() {
   const c = ctx; c.save(); c.direction = 'rtl'; c.textBaseline = 'middle'; c.textAlign = 'center';

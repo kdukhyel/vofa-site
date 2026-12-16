@@ -7,7 +7,7 @@ const fail = (code, status = 400) => json({ error: code }, status);
 const str = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 const KINDS = ['post', 'carousel', 'reel', 'story', 'review'];
 const FEED = ['post', 'carousel', 'reel'];
-export const PRODUCTS = ['dates', 'basbousa', 'galash', 'baklava', 'layali', 'cheesecake'];
+export const PRODUCTS = ['dates', 'fig', 'basbousa', 'galash', 'baklava', 'layali', 'cheesecake'];
 const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/mpeg': 'mp3', 'audio/aac': 'aac', 'audio/wav': 'wav', 'audio/x-wav': 'wav' };
 const MIME = Object.fromEntries(Object.entries(TYPES).map(([m, e]) => [e, m]));
 const KEY = /^p-[\w-]{20,40}\.(jpg|png|mp4|mov|m4a|mp3|aac|wav)$/;
@@ -204,7 +204,8 @@ const MODELS = ['@cf/qwen/qwen3.8-27b', '@cf/meta/llama-4-scout-17b-16e-instruct
 const DESC = {
   dates: 'stuffed dark Ajwa dates, often with gold flakes, on a tray or plate',
   basbousa: 'a round or square tray of golden semolina cake cut in squares with almonds',
-  galash: 'mini galash: small round filo cups filled with custard and walnut pieces',
+  fig: 'stuffed dried figs (Khalid, 16 Dec 2026): light golden-tan dried figs with a soft wrinkled skin and a small stem, stuffed with chopped caramelized pecans; either whole and split open on top with the brown pecan filling showing, or cut in half showing the pale seedy inside around the pecans; often in a row in a long cream box, or on a tray. No pastry and no custard: if the sweets are whole fruits (not filo cups), it is fig',
+  galash: 'mini galash: small round cups of crisp layered filo pastry filled with yellow custard and walnut pieces (pastry, not fruit)',
   baklava: 'filo nests in paper cups topped with green pistachio and orange peel',
   layali: 'a tray of standing pleated filo sheets on a pistachio base, often with fig slices',
   cheesecake: 'brown squares dusted with chocolate shavings, sometimes with red currants'
