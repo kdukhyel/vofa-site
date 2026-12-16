@@ -16,6 +16,9 @@
   },
   "vars": { "CANON": "vofasweets.com" },
   // Team app (app/): menu, saved orders and uploaded photos. Deploy app/ ("vofa-app") before this.
+  // src/build.js (which commit and branch, for the team app's publishing alerts) and the version id
+  "build": { "command": "node scripts/build-info.mjs" },
+  "version_metadata": { "binding": "VER" },
   "services": [{ "binding": "APP", "service": "vofa-app", "entrypoint": "Site" }],
 
   // Test copy: see wrangler.test.jsonc

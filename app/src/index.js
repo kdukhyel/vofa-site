@@ -3,6 +3,7 @@
 // The customer site talks to this Worker only through the `Site` RPC entrypoint (service binding),
 // which the internet cannot reach.
 import { serveStatic } from './static.js';
+import BUILD from './build.js'; // written by scripts/build-info.mjs on every build
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { loadMenu, siteShape, priceLines, GIFT, DEL } from './menu.js';
@@ -613,11 +614,43 @@ async function notifyTeam(env, data) {
   // each person chooses the kinds they get (settings «التنبيهات»); NULL = all. Outage alerts and tests always go.
   const kind = data.kind || (/^\/#o/.test(data.url || '') ? 'order' : /^(post|p-|row)/.test(data.tag || '') || /^\/#p/.test(data.url || '') ? 'post' : /^low-/.test(data.tag || '') ? 'stock' : /^report-/.test(data.tag || '') ? 'report' : '');
   const subs = (await env.DB.prepare('SELECT s.*, u.notify FROM push_subs s LEFT JOIN users u ON u.id = s.user_id').all()).results
-    .filter(s => { if (!kind || !s.notify) return true; try { return JSON.parse(s.notify)[kind] !== 0; } catch (e) { return true; } });
+    .filter(s => !data.only || s.user_id === data.only).filter(s => { if (!kind || !s.notify) return true; try { return JSON.parse(s.notify)[kind] !== 0; } catch (e) { return true; } });
   await Promise.all(subs.map(async s => {
     try { const st = await sendPush(s, data, jwk, 'mailto:hello@vofasweets.com'); if (st === 404 || st === 410) await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(s.endpoint).run(); }
     catch (e) { console.log('push failed', e && e.message); }
   }));
+}
+
+// Publishing watch (Khalid, 16 Dec 2026: «إذا في أي نشر صاير من محادثتين أو أكثر في وقتين متقاربين عطني تنبيه»). Every build records
+// its commit and branch (scripts/build-info.mjs). The app checks its own version every 5 minutes; the site sends its version with
+// each menu call. A new version is compared with the one before, and Khalid alone gets a push when: two chats published within
+// 3 hours (different branches); the app was published without app/scripts/predeploy.mjs; the site was published from anywhere but
+// main through GitHub; or the database is missing an update the new app needs. History: settings `deploys` (last 10 of each).
+const OWNER = 1; // Khalid's user id: technical alerts go to him only
+const seenV = { app: '', site: '' };
+export async function watchDeploy(env, which, info) {
+  if (!info || !info.v || seenV[which] === info.v) return;
+  const st = JSON.parse((await env.DB.prepare("SELECT value FROM settings WHERE key = 'deploys'").first() || {}).value || '{}');
+  const L = st[which] || [], prev = L[L.length - 1];
+  if (prev && prev.v === info.v) { seenV[which] = info.v; return; }
+  const e = { v: info.v, at: Date.now(), c: String(info.commit || '').slice(0, 7), b: String(info.branch || '').replace(/^claude\//, '').slice(0, 60), ci: !!info.ci, ck: !!info.checked, d: !!info.dirty };
+  st[which] = L.concat(e).slice(-10);
+  await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('deploys', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(st)).run();
+  seenV[which] = info.v;
+  if (!prev) return; // the first version recorded: nothing to compare with yet
+  const W = which === 'app' ? 'التطبيق' : 'الموقع', from = e.b ? 'من نسخة ' + e.b : 'من نسخة غير معروفة', say = [];
+  if (prev.b && e.b && prev.b !== e.b && e.at - prev.at < 3 * 3600e3)
+    say.push(['نشر من محادثتين', `${W} انشر مرتين خلال ${Math.max(1, Math.round((e.at - prev.at) / 60e3))} دقيقة من نسختين مختلفتين (${prev.b} ثم ${e.b}). ممكن وحدة تمسح شغل الثانية. خل الشغل في محادثة وحدة.`]);
+  if (which === 'app' && !e.ck)
+    say.push(['التطبيق انشر بدون فحص', `نسخة جديدة من التطبيق نزلت ${from} بدون الفحص اللي قبل النشر${e.d ? '، وفيها تعديلات غير محفوظة' : ''}. ممكن ترجع أعطال قديمة.`]);
+  if (which === 'site' && (!e.ci || e.b !== 'main'))
+    say.push(['الموقع انشر من غير main', `نسخة الموقع الجديدة نزلت ${from}${e.ci ? '' : ' مباشرة'}، مو من main. ممكن تمسح آخر تعديلات الموقع.`]);
+  if (which === 'app' && Array.isArray(info.migrations) && info.migrations.length) {
+    const done = new Set(((await env.DB.prepare('SELECT name FROM d1_migrations').all()).results || []).map(r => r.name)), miss = info.migrations.filter(m => !done.has(m));
+    if (miss.length) say.push(['قاعدة البيانات ناقصها تحديث', `التطبيق الجديد يحتاج تحديث قاعدة البيانات (${miss.join('، ')}) وما انطبق. بعض الصفحات ممكن ما تشتغل.`]);
+  }
+  for (let i = 0; i < say.length; i++) console.log('deploy alert:', say[i][0], '|', say[i][1]);
+  for (let i = 0; i < say.length; i++) await notifyTeam(env, { title: say[i][0], body: say[i][1], url: '/', tag: 'deploy-' + which + i, kind: 'tech', only: OWNER });
 }
 
 // 24 hours after an order finished, its thank-you message shows on the home page; tell the team once (Khalid, 14 Dec 2026).
@@ -779,13 +812,14 @@ export default {
     ctx.waitUntil(P.cron(event, env, notifyTeam).catch(e => console.log('cron', e && e.stack || e)));
     if (event.cron === '34 8 * * *') ctx.waitUntil(monthReport(env).catch(e => console.log('report', e && e.stack || e)));
     if (event.cron !== '34 8 * * *') ctx.waitUntil(thanksDue(env).catch(e => console.log('thanks', e && e.stack || e)));
+    if (event.cron !== '34 8 * * *') ctx.waitUntil(watchDeploy(env, 'app', env.VER && { v: env.VER.id, ...BUILD }).catch(e => console.log('watch', e && e.stack || e)));
     if (event.cron !== '34 8 * * *') ctx.waitUntil(healthCheck(env).catch(e => console.log('health', e && e.stack || e)));
   }
 };
 
 // Called by the customer site Worker over its service binding (not reachable from the internet).
 export class Site extends WorkerEntrypoint {
-  async menu() { const m = siteShape(await loadMenu(this.env.DB)); try { m.reviews = await P.siteReviews(this.env); } catch (e) { m.reviews = []; } return m; }
+  async menu(info) { if (info && info.v) this.ctx.waitUntil(watchDeploy(this.env, 'site', info).catch(e => console.log('watch', e && e.stack || e))); const m = siteShape(await loadMenu(this.env.DB)); try { m.reviews = await P.siteReviews(this.env); } catch (e) { m.reviews = []; } return m; }
   async media(key) { return media(this.env, key); }
   async newRef() { return nextRef(this.env); }
   async loyal(phone) { return siteLoyal(this.env, normPhone(String(phone || ''))); }

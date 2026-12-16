@@ -10,13 +10,15 @@
 // - /m/... serves photos uploaded in the team app
 // CANON is set in wrangler.jsonc; the test copy has none, so it never redirects.
 
+import BUILD from './build.js'; // written by scripts/build-info.mjs on every build; the team app watches it (publishing alerts)
+
 const MENU_WAIT = 1500; // ms; after this the page is sent with its built-in menu
 let menuCache = null, menuAt = 0;
 
 async function menuJson(env) {
   if (!env.APP) return null;
   if (menuCache && Date.now() - menuAt < 3000) return menuCache;
-  const m = await Promise.race([env.APP.menu(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), MENU_WAIT))]);
+  const m = await Promise.race([env.APP.menu(env.VER ? { v: env.VER.id, ...BUILD } : undefined), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), MENU_WAIT))]);
   menuCache = JSON.stringify(m).replace(/</g, '\\u003c'); menuAt = Date.now();
   return menuCache;
 }

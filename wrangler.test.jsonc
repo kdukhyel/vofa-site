@@ -10,5 +10,8 @@
   "preview_urls": false,
   "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.css", "**/*.js.txt"], "fallthrough": true }],
   "vars": { "CANON": "" },
+  // src/build.js (which commit and branch, for the team app's publishing alerts) and the version id
+  "build": { "command": "node scripts/build-info.mjs" },
+  "version_metadata": { "binding": "VER" },
   "services": [{ "binding": "APP", "service": "vofa-app-test", "entrypoint": "Site" }]
 }

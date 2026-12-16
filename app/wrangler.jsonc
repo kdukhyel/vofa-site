@@ -25,6 +25,9 @@
   "vars": { "SITE": "https://vofasweets.com", "RP_ID": "app.vofasweets.com", "MAIL_FROM": "app@vofasweets.com", "PUBLISHER": "windsor" },
   // Secrets (set with `wrangler secret put NAME`, never in this file): VAPID_JWK for notifications;
   // IG_TOKEN for publishing to Instagram (the account id is found from it; until it exists, the team publishes from the share sheet)
+  // src/build.js (which commit and branch, for the publishing alerts) and the version id
+  "build": { "command": "node ../scripts/build-info.mjs" },
+  "version_metadata": { "binding": "VER" },
   "observability": { "enabled": true },
 
   "env": {
@@ -36,6 +39,7 @@
       "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "vofa-media-test" }],
       "send_email": [{ "name": "MAIL" }],
       "ai": { "binding": "AI" },
+      "version_metadata": { "binding": "VER" },
       // no reminders from the test copy
       "triggers": { "crons": [] },
       "vars": { "SITE": "https://vofa-test.vofasweets.workers.dev", "RP_ID": "vofa-app-test.vofasweets.workers.dev", "MAIL_FROM": "app@vofasweets.com" }
