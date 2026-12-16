@@ -621,7 +621,7 @@ function setMode(m) {
   $('dStory').hidden = !(m === 'story' && stpl === 'basic'); $('tones').hidden = R || (m === 'story' && stpl === 'ramadan'); renderTpl();
   $('rmTxt').hidden = !(m === 'story' && stpl === 'ramadan');
   $('vidPickNote').hidden = !(m === 'reel' || m === 'story');
-  $('dRev').hidden = !R; setBlurMode(false); $('blurBtn').hidden = true; $('reset').hidden = R; $('undo').hidden = R || isV();
+  $('dRev').hidden = !R; setBlurMode(false); $('blurBtn').hidden = true; $('reset').hidden = R || isV(); $('undo').hidden = R || isV(); // video: both live in the video box (Khalid, 16 Dec 2026)
   $('dAdj').hidden = R; $('frameNote').hidden = R || !hasMedia; $('gridBtn').hidden = m === 'story' || R;
   $('gridLbl').textContent = m === 'story' ? 'معاينة الأجزاء اللي يغطيها إنستغرام' : 'معاينة قصّ الشبكة في الحساب';
   bgL = null;
