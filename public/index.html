@@ -1406,7 +1406,7 @@ window.vofaPTR = function (o) {
     busy = true; box.classList.add('run'); to(TH);
     var t0 = Date.now();
     Promise.resolve().then(o.refresh).catch(function () {}).then(function () {
-      setTimeout(function () { box.classList.remove('run'); busy = false; to(0); }, Math.max(0, 2800 - (Date.now() - t0)));
+      setTimeout(function () { box.classList.remove('run'); busy = false; to(0); }, Math.max(0, 300 - (Date.now() - t0)));
     });
   }
   // a touch or wheel inside a fixed panel (basket, sheet, map, photo viewer) or a box that is scrolled down doesn't count
@@ -1442,8 +1442,7 @@ vofaPTR({
   head: function () { return document.querySelector('header.top'); },
   move: function () { return [].filter.call(document.body.children, function (el) { return !el.matches('header.top,.ptr,script,#vload,svg') && getComputedStyle(el).position !== 'fixed'; }); },
   blocked: function () { return !!document.getElementById('vload'); },
-  // the fan fills for about 2.6 s before the page reloads (Khalid, 16 Dec 2026: 2.5 to 3 seconds)
-  refresh: function () { return new Promise(function () { setTimeout(function () { location.reload(); }, 2600); }); }
+  refresh: function () { location.reload(); return new Promise(function () {}); }
 });
 </script>
 </body>
