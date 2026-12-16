@@ -147,7 +147,7 @@ details.grp[open]>summary::after{transform:rotate(135deg)}
 .pe input[type=file]{display:none}
 .slides{display:flex;gap:8px;overflow-x:auto;padding:4px 2px}
 .slides button{flex:none;width:60px;height:76px;padding:0;border-radius:8px;overflow:hidden;background:var(--line);border:0;cursor:pointer}
-.slides button{user-select:none;-webkit-user-select:none}.slides.ord{overflow:visible;flex-wrap:wrap}.slides.ord button{touch-action:none;outline:2px dashed var(--olive);outline-offset:2px}.pcount{display:inline-block;min-width:26px;margin-inline-start:8px;padding:1px 9px;border-radius:99px;background:var(--brown);color:var(--cream);font:400 15px Regina,sans-serif;text-align:center;vertical-align:middle}.slides img{pointer-events:none;-webkit-user-drag:none}.slides button.drag{opacity:.55;transform:scale(1.06)}.picons .btn{display:inline-flex;align-items:center;justify-content:center}.picons .btn[hidden]{display:none}.slides button.on{box-shadow:0 0 0 3px var(--olive)}.slides img{width:100%;height:100%;object-fit:cover;display:block}
+.slides button{user-select:none;-webkit-user-select:none}.slides.ord{overflow:visible;flex-wrap:wrap}.slides.ord button{touch-action:none;outline:2px dashed var(--olive);outline-offset:2px}.pcount{display:inline-block;min-width:26px;margin-inline-start:8px;padding:1px 9px;border-radius:99px;background:var(--brown);color:var(--cream);font:400 15px Regina,sans-serif;text-align:center;vertical-align:middle}.slides img{pointer-events:none;-webkit-user-drag:none}.slides button.drag{opacity:.55;transform:scale(1.06)}.qhd{display:flex;align-items:center;justify-content:space-between}.qhd .btn{padding:6px 12px;display:inline-flex}.qhd .btn[hidden]{display:none}.picons .btn{display:inline-flex;align-items:center;justify-content:center}.picons .btn[hidden]{display:none}.slides button.on{box-shadow:0 0 0 3px var(--olive)}.slides img{width:100%;height:100%;object-fit:cover;display:block}
 .tl{position:relative;height:64px;margin-top:10px;border-radius:10px;background:color-mix(in srgb,var(--brown) 10%,transparent);touch-action:none;overflow:hidden;direction:ltr}
 .strip{position:absolute;inset:0;background-size:100% 100%;opacity:.9}.segs{position:absolute;inset:0}
 .seg{position:absolute;top:0;bottom:0;border-inline-end:2px solid var(--cream);display:flex;align-items:center;justify-content:center;font-size:14px}
@@ -191,7 +191,7 @@ let data = { posts: [], schedule: [], lastTone: null, expected: null, ig: false,
 let body = null, built = false;
 let mode = 'post', M = MODES.post, sVid = false, sticker = false, showOrig = false, stpl = 'basic', rtpl = 'arch', ptpl = 'arch';
 let st = { z: 1, r: 0, x: 0, y: 0 }, adj = { b: 0, w: 0 }, showGrid = false, recording = false;
-let slideOrd = false, curFile = null, origKey = null, userFramed = false, slides = [], cur = 0, pending = null, restoring = false;
+let stripping = false, slideOrd = false, curFile = null, origKey = null, userFramed = false, slides = [], cur = 0, pending = null, restoring = false;
 let special = false, batch = false;
 let editing = null, toneOk = false, expected = null, prod = '', capEdited = false, hasMedia = false;
 let cv, ctx, logo, logoB, photo, vid;
@@ -254,11 +254,12 @@ function renderMain() {
     <div class="pacts"><button type="button" class="btn wide" id="pNew">أنشر</button><button type="button" class="btn olive wide" id="pRevBtn">نشر رأي</button><label class="btn ghost wide" for="pMany">جدولة عدة صور</label><input type="file" id="pMany" accept="image/*" multiple hidden></div>
     <details class="card pdd" id="pNext" open><summary>وش أنزّل <small>${exp ? `اللون التالي <span class="ptg t${exp}">${TS[exp]}</span>` : ''}</small></summary><div class="in2" id="nxList"></div></details>
     ${bestMonth()}
-    <h3 class="sec">المجدول</h3>
+    <h3 class="sec qhd">المجدول<button type="button" class="btn ghost small" id="qFlip" aria-label="اقلب ألوان المجدول" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v15M3 8l4-4 4 4M17 20V5M21 16l-4 4-4-4"/></svg></button></h3>
     <div class="card" id="qList"></div>
     <h3 class="sec">المواسم</h3>
     <div class="card" id="ssList"></div>`;
   renderNext(); renderQueue(); renderSeasons();
+  $('qFlip').hidden = !flipList().length; $('qFlip').onclick = flipAll;
   $('pNew').onclick = () => openEditor({ mode: 'post' });
   $('pMany').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; const g = await pickGap(fs.length); if (g) batchSchedule(fs, g); };
   $('pRevBtn').onclick = () => openEditor({ mode: 'review' });
@@ -286,6 +287,26 @@ function renderNext() {
   $('nxList').querySelectorAll('[data-go]').forEach(b => b.onclick = () => openEditor({ mode: 'post', note: 'اختر صورة ' + MENUN[b.dataset.go] + '.' }));
   const dp = $('nxList').querySelector('[data-delpost]');
   if (dp) dp.onclick = async () => { if (!await ask('حذف آخر منشور من السجل؟', 'ينحذف من التطبيق بس، مو من إنستغرام. يفيد لو سجّلته بالغلط.', 'حذف', 'العودة', true)) return; try { await api('/api/posts/' + dp.dataset.delpost, { method: 'DELETE' }); refresh(); } catch (e) { toast(perr(e)); } };
+}
+// «اقلب» (Khalid, 16 Dec 2026): every scheduled feed post on the brown or cream template takes the other tone, re-rendered from its originals;
+// special posts (no tone, Ramadan rows) and posts already on their way to Instagram stay as they are
+const flipList = () => data.schedule.filter(s => ['post', 'carousel', 'reel'].includes(s.kind) && (s.tone === 'b' || s.tone === 'c') && ['scheduled', 'wait', 'due', 'failed'].includes(s.status) && (s.media || []).length && !/^row/.test(s.template || ''));
+async function flipAll() {
+  const L = flipList(); if (!L.length) return;
+  if (!await ask('تقلب ألوان المجدول؟', `البني يصير كريمي والكريمي بني في ${L.length === 1 ? 'منشور واحد' : L.length + ' منشورات'}. المنشورات المميزة ما تتغيّر.`, 'إيه، اقلبها', 'العودة')) return;
+  const ready = () => new Promise((ok, no) => { const t0 = Date.now(); const k = () => { if (!pending && !restoring && !stripping && hasMedia && (isV() ? vid.readyState >= 2 : photo.complete && photo.naturalWidth > 0)) return setTimeout(ok, 150); if (Date.now() - t0 > 40000) return no(new Error('load')); setTimeout(k, 100); }; k(); });
+  let done = 0;
+  try {
+    for (const s of [...L].sort((a, b) => a.publish_at - b.publish_at)) {
+      openEditor({ item: s }); await ready();
+      setTone(s.tone === 'b' ? 'c' : 'b'); keepSlide();
+      const r = await renderAll(`أقلب ${done + 1} من ${L.length}…`);
+      await api('/api/schedule/' + s.id, { method: 'PUT', body: await schedBody(r, s.publish_at) });
+      done++;
+    }
+    toast('انقلبت الألوان');
+  } catch (e) { toast((done ? `انقلب ${done} من ${L.length}. ` : '') + perr(e)); }
+  closeEditor(); refresh();
 }
 // the finished files of posts that are due (or due within a day), fetched ahead so «انشر الآن» opens the share sheet in one tap
 const ready = new Map();
@@ -646,33 +667,30 @@ function tlMove(e) {
 }
 let stripTok = 0;
 async function strip() {
-  // frames of the clip along the trim bar. iOS Safari loads nothing for a video that is off the page and never played,
-  // so the helper video sits in the page (invisible), plays muted for a moment, then seeks frame by frame.
+  // frames of the clip along the trim bar (Khalid, 16 Dec 2026: still empty on iPhone). iOS Safari decodes no frames for a hidden helper
+  // video, so the frames come from the editor's own video, the one already showing in the frame: pause, step through the clip, go back.
   const tok = ++stripTok, el = $('strip'); el.style.backgroundImage = '';
-  const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
-  v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
-  document.body.appendChild(v);
-  const wait = (ev, ms) => new Promise(ok => { const f = () => { v.removeEventListener(ev, f); ok(true); }; v.addEventListener(ev, f); setTimeout(() => { v.removeEventListener(ev, f); ok(false); }, ms); });
+  const wait = ms => new Promise(ok => setTimeout(ok, ms));
+  for (let i = 0; i < 100 && vid.readyState < 2; i++) { await wait(100); if (tok !== stripTok) return; }
+  if (vid.readyState < 2 || !vid.duration || !isFinite(vid.duration)) return;
+  while (recording) { await wait(300); if (tok !== stripTok) return; }
+  const was = !vid.paused, t0 = vid.currentTime;
+  stripping = true; vid.pause();
   try {
-    v.src = vid.currentSrc || vid.src;
-    const meta = wait('loadedmetadata', 8000);
-    try { await v.play(); v.pause(); } catch (e) {}
-    if (!v.duration && !await meta) throw new Error('meta');
-    if (v.readyState < 2) await wait('loadeddata', 4000);
-    const n = 8, h = 64, cw = $('tl').clientWidth || 320;
+    const n = 8, h = 64, cw = $('tl').clientWidth || 320, d = vid.duration;
     const big = document.createElement('canvas'); big.width = Math.round(cw * 2); big.height = h * 2; const bx = big.getContext('2d');
     bx.fillStyle = '#33211A'; bx.fillRect(0, 0, big.width, big.height);
     for (let i = 0; i < n; i++) {
       if (tok !== stripTok) return;
-      const sk = wait('seeked', 2000); v.currentTime = Math.min(v.duration - 0.05, (i + 0.5) * v.duration / n); await sk;
-      if (v.requestVideoFrameCallback) await new Promise(ok => { v.requestVideoFrameCallback(() => ok()); setTimeout(ok, 250); });
-      const sc = Math.max(big.width / n / v.videoWidth, big.height / v.videoHeight), dw = v.videoWidth * sc, dh = v.videoHeight * sc;
+      await seekTo(Math.min(d - 0.05, (i + 0.5) * d / n));
+      if (vid.requestVideoFrameCallback) await new Promise(ok => { vid.requestVideoFrameCallback(() => ok()); setTimeout(ok, 200); });
+      const sc = Math.max(big.width / n / vid.videoWidth, big.height / vid.videoHeight), dw = vid.videoWidth * sc, dh = vid.videoHeight * sc;
       bx.save(); bx.beginPath(); bx.rect(i * big.width / n, 0, big.width / n, big.height); bx.clip();
-      bx.drawImage(v, i * big.width / n + (big.width / n - dw) / 2, (big.height - dh) / 2, dw, dh); bx.restore();
-      if (tok === stripTok) el.style.backgroundImage = `url(${big.toDataURL('image/jpeg', .7)})`; // frames show as they come
+      bx.drawImage(vid, i * big.width / n + (big.width / n - dw) / 2, (big.height - dh) / 2, dw, dh); bx.restore();
     }
+    if (tok === stripTok) el.style.backgroundImage = `url(${big.toDataURL('image/jpeg', .7)})`;
   } catch (e) {}
-  finally { v.removeAttribute('src'); v.load(); v.remove(); }
+  finally { await seekTo(t0); stripping = false; draw(); if (was && tok === stripTok) vid.play().catch(() => {}); }
 }
 
 // ---------- undo ----------
@@ -951,6 +969,7 @@ function recordFallback(progress) {
 
 // renders everything one action needs: the finished files, the cover and the grid thumbnail
 async function renderAll(label) {
+  for (let i = 0; stripping && i < 100; i++) await new Promise(ok => setTimeout(ok, 100)); // the trim-bar frames use the same video
   const bar = $('bar'), bi = $('barI'); bar.hidden = false; bi.style.width = '0';
   const setP = p => { bi.style.width = Math.round(p * 100) + '%'; };
   $('note').textContent = label || 'أجهّز الملف…';
