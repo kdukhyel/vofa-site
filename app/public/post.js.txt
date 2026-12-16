@@ -700,8 +700,17 @@ function freeVideo() {
   if (vid0) vid = vid0; thumbQ = Promise.resolve();
   if ($('vxRow')) $('vxRow').hidden = true;
 }
+// the loading screen while videos load and their frames are made: the page shows again only when every clip is ready
+// on the bar (Khalid, 16 Dec 2026). vbSay(n) starts it for n videos; the returned function counts one more ready.
+function vbSay(n) {
+  const B = window.vofaBusy, key = 'video' + Math.random(); let k = 0; if (!B) return { one() {}, off() {} };
+  const say = () => B.on(key, n > 1 ? 'نجهّز الفيديوهات' : 'نجهّز الفيديو', n > 1 ? `جاهز ${k} من ${n}` : '');
+  let dead = false; say(); return { one() { if (dead) return; k++; say(); }, off() { dead = true; B.off(key); } };
+}
+async function waitThumbs(list, vb) { await Promise.race([Promise.all(list.map(i => queueThumbs(i).then(() => vb.one()))), wait(120000)]); }
+async function loadVideo(list, ve, fr0, fresh) { const vb = vbSay(list.length); try { await loadVideo0(list, ve, fr0, fresh, vb); } finally { vb.off(); } }
 // a new project from picked or saved videos; ve: the saved video_edit (this version or the earlier trim), fr0: the saved framing
-async function loadVideo(list, ve, fr0, fresh) {
+async function loadVideo0(list, ve, fr0, fresh, vb) {
   freeVideo(); const tok = vTok;
   const idx = list.map(mkSrc);
   await Promise.all(idx.map(i => srcs[i].ready)); if (tok !== vTok) return;
@@ -723,7 +732,7 @@ async function loadVideo(list, ve, fr0, fresh) {
   setTimeout(() => { restoring = false; }, 0);
   $('hint').textContent = 'اسحب لتحريك الفيديو'; showHint(); $('pickLbl').textContent = 'تغيير الفيديو';
   if (fresh) { autoAI(); wantPlay = true; }
-  for (const i of new Set(clips.map(c => c.src))) queueThumbs(i);
+  await waitThumbs([...new Set(clips.map(c => c.src))], vb);
 }
 
 // ---------- preview player ----------
@@ -975,6 +984,9 @@ function doTool(id) {
 async function addFiles(fs, replaceK) {
   fs = fs.filter(f => f && f.type.startsWith('video')); if (!fs.length) return;
   if (fs.some(f => !typeOk(f.type))) { toast('نوع الفيديو غير مدعوم. اختر فيديو من الصور.'); return; }
+  const vb = vbSay(replaceK != null ? 1 : Math.min(fs.length, MAXC - clips.length)); try { await addFiles0(fs, replaceK, vb); } finally { vb.off(); }
+}
+async function addFiles0(fs, replaceK, vb) {
   pause(); const tok = vTok;
   const idx = fs.slice(0, replaceK != null ? 1 : MAXC - clips.length).map(f => mkSrc({ url: URL.createObjectURL(f), file: f }));
   await Promise.all(idx.map(i => srcs[i].ready)); if (tok !== vTok) return;
@@ -983,14 +995,14 @@ async function addFiles(fs, replaceK) {
   if (replaceK != null && clips[replaceK]) {
     const c = clips[replaceK], s = srcs[ok[0]];
     clips[replaceK] = { ...c, src: ok[0], a: 0, b: Math.min(s.dur, Math.max(MINL, clen(c) * c.sp)), fr: frOf(null) };
-    vxAll(); await seekT(starts()[replaceK] + 0.02, true); toast('انستبدل المقطع');
+    vxAll(); await seekT(starts()[replaceK] + 0.02, true);
   } else {
     const first = clips.length;
     for (const i of ok) clips.push({ src: i, a: 0, b: srcs[i].dur, sp: 1, vol: 1, fr: frOf(null) });
     fitPps(); vsel = null; vxAll(); await seekT(starts()[first] + 0.02, true);
-    toast(ok.length === 1 ? 'انضاف المقطع' : `انضافت ${ok.length} مقاطع`);
   }
-  for (const i of ok) queueThumbs(i);
+  await waitThumbs(ok, vb); if (tok !== vTok) return;
+  toast(replaceK != null ? 'انستبدل المقطع' : ok.length === 1 ? 'انضاف المقطع' : `انضافت ${ok.length} مقاطع`);
 }
 
 // ---------- «سحر»: one tap makes a 15-second product video from the clips (Khalid, 16 Dec 2026) ----------
@@ -1103,7 +1115,7 @@ async function magic() {
 }
 
 // ---------- frames along the clips ----------
-function queueThumbs(i) { const tok = vTok; thumbQ = thumbQ.then(() => tok === vTok ? thumbs(i, tok) : null).catch(() => {}); }
+function queueThumbs(i) { const tok = vTok; thumbQ = thumbQ.then(() => tok === vTok ? thumbs(i, tok) : null).catch(() => {}); return thumbQ; }
 async function thumbs(i, tok) {
   const s = srcs[i]; if (!s) return; const el = s.el;
   for (let n = 0; n < 150 && el.readyState < 2; n++) { await wait(100); if (tok !== vTok) return; }
