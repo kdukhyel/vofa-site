@@ -128,6 +128,8 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
 .hero h1{margin:0;font-size:inherit;font-weight:400}
 .hero .acts{display:grid;grid-template-columns:minmax(0,210px);justify-content:center;gap:12px;width:100%;margin-top:clamp(32px,5vw,44px)}
 .hero .acts .btn{width:100%}
+/* S9 (17 Dec 2026, waiting for Khalid's yes): on phones the front takes about 78% of the screen so the next section peeks */
+@media(max-width:699px){.hero{min-height:calc(78svh - 66px)}.hero .wrap{padding-block:clamp(44px,8vh,70px)}}
 @media(min-width:700px){
 .hero{min-height:min(calc(100svh - 66px - 52px),96vw)}
 .hero .hlogo{width:min(42vw,46vh,440px)}
@@ -310,7 +312,10 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
 .bulk .seg span{white-space:normal}
 .bulk .seg input:checked+span{background:var(--olive);border-color:var(--olive);color:var(--cream)}
 .bulk .btn{width:100%;margin-top:6px;border:0;font:inherit;font-size:17px;min-height:52px;cursor:pointer}
-.bulk .berr{color:#8a2b12;min-height:1.4em;margin:8px 2px 0;font-size:15px}
+.bulk .berr{color:var(--brown);min-height:1.4em;margin:8px 2px 0;font-size:15px}
+.bulk .bhint{font-size:14px;color:var(--olive);margin:6px 2px 0}
+.bulk details.bopt{margin:4px 0 12px}
+.bulk details.bopt summary{cursor:pointer;color:var(--olive);font-size:15px;padding:8px 2px;list-style-position:inside}
 .bulk .bnote{font-size:14px;color:var(--olive);text-align:center;margin:8px 0 0}
 @media(max-width:800px){.bulk .wrap{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:380px){.bulk .two{grid-template-columns:minmax(0,1fr)}}
@@ -343,15 +348,12 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
       </ul>
     </div>
     <form id="bulkForm" novalidate>
-      <div class="two">
-        <div class="fld"><label for="bName" data-en="Name">الاسم</label><input id="bName" autocomplete="name" dir="auto"></div>
-        <div class="fld"><label for="bOrg" data-en="Company or organisation (optional)">الشركة أو الجهة (اختياري)</label><input id="bOrg" autocomplete="organization" dir="auto"></div>
-      </div>
+      <div class="fld"><label for="bName" data-en="Name">الاسم</label><input id="bName" autocomplete="name" dir="auto"></div>
       <div class="fld"><label for="bPhone" data-en="Mobile number">رقم الجوال</label><input type="tel" id="bPhone" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="05xxxxxxxx" style="text-align:start"></div>
       <fieldset class="seg" id="bOcc"><legend data-en="Type of occasion">نوع المناسبة</legend>
         <label><input type="radio" name="bocc" value="0"><span data-en="Company or office">شركة أو مكتب</span></label><label><input type="radio" name="bocc" value="1"><span data-en="Event or conference">فعالية أو مؤتمر</span></label><label><input type="radio" name="bocc" value="2"><span data-en="Family occasion">مناسبة عائلية</span></label><label><input type="radio" name="bocc" value="3"><span data-en="Other">أخرى</span></label>
       </fieldset>
-      <div class="fld"><label for="bDate" data-en="Date of the occasion">تاريخ المناسبة</label><input type="date" id="bDate"></div>
+      <div class="fld"><label for="bDate" data-en="Date of the occasion">تاريخ المناسبة</label><input type="date" id="bDate"><p class="bhint" id="bFirst" aria-live="polite"></p></div>
       <fieldset class="seg" id="bGuests"><legend data-en="Approximate number of guests">عدد الضيوف التقريبي</legend>
         <label><input type="radio" name="bguests" value="0"><span data-en="Under 50">أقل من 50</span></label><label><input type="radio" name="bguests" value="1"><span data-en="50 to 100">من 50 إلى 100</span></label><label><input type="radio" name="bguests" value="2"><span data-en="100 to 200">من 100 إلى 200</span></label><label><input type="radio" name="bguests" value="3"><span data-en="Over 200">أكثر من 200</span></label>
       </fieldset>
@@ -359,7 +361,10 @@ var done=0;window.vloadDone=function(){if(done||!d||!d.parentNode)return;done=1;
       <fieldset class="seg" id="bPack"><legend data-en="Packaging">التغليف</legend>
         <label><input type="checkbox" name="bpack" value="0"><span data-en="Individual boxes">علب فردية</span></label><label><input type="checkbox" name="bpack" value="1"><span data-en="Serving trays">صواني تقديم</span></label><label><input type="checkbox" name="bpack" value="2"><span data-en="With your logo">مع شعار جهتكم</span></label>
       </fieldset>
-      <div class="fld"><label for="bNote" data-en="Notes (optional)">ملاحظات (اختياري)</label><textarea id="bNote" rows="3" dir="auto"></textarea></div>
+      <details class="bopt"><summary data-en="More details (optional)">تفاصيل إضافية (اختياري)</summary>
+        <div class="fld"><label for="bOrg" data-en="Company or organisation (optional)">الشركة أو الجهة (اختياري)</label><input id="bOrg" autocomplete="organization" dir="auto"></div>
+        <div class="fld"><label for="bNote" data-en="Notes (optional)">ملاحظات (اختياري)</label><textarea id="bNote" rows="3" dir="auto"></textarea></div>
+      </details>
       <button type="submit" class="btn btn-wa" data-en="Send the request on WhatsApp">أرسل الطلب على واتساب</button>
       <p class="berr" id="bErr" role="alert"></p>
       <p class="bnote" data-en="Your request reaches us on WhatsApp, and we reply with a price offer.">يوصلنا طلبك على واتساب، ونرد عليك بعرض السعر.</p>
@@ -596,7 +601,9 @@ body.has-bar{padding-bottom:76px}
 .pv small{color:var(--cream);font-size:13.5px;opacity:.9}
 .pv .btn{min-width:160px}
 .pv .btn-line{border:1.5px solid var(--cream);color:var(--cream);background:transparent}
-.err{color:#9b2c1c;font-size:14.5px;min-height:1.4em;margin:8px 0 0}
+.n{letter-spacing:.05em;margin-inline:.03em;unicode-bidi:isolate;direction:ltr;white-space:nowrap}
+.err{color:var(--brown);font-size:14.5px;min-height:1.4em;margin:8px 0 0}
+.err:not(:empty),.bulk .berr:not(:empty){background:var(--gold);color:var(--brown);border-radius:12px;padding:10px 14px}
 </style>
 <style>
 .lb{position:fixed;inset:0;z-index:11;background:#1E140F;display:grid;grid-template-rows:auto minmax(0,1fr) auto;color:var(--cream)}
@@ -719,6 +726,7 @@ body.has-bar{padding-bottom:76px}
       <p data-en="Tap “Send” in WhatsApp so your order reaches us, and we’ll reply to confirm it.">اضغط «إرسال» في الواتساب ليوصلنا طلبك، ونرد عليك لتأكيده.</p>
       <pre id="doneMsg"></pre>
       <a class="btn btn-wa" id="reopenWa" href="#" data-en="WhatsApp didn’t open? Open it again">ما انفتح الواتساب؟ افتحه مرة ثانية</a>
+      <a class="btn btn-out" id="trackLink" href="#" hidden data-en="Follow your order">تابع طلبك</a>
       <button type="button" class="btn btn-out" id="newOrder" data-en="New order">طلب جديد</button>
       <button type="button" class="btn btn-out" id="editOrder" data-en="Back to edit">رجوع للتعديل</button>
     </div>
@@ -744,7 +752,7 @@ body.has-bar{padding-bottom:76px}
         </div>
       </div>
     </div>
-    <button type="button" class="btn btn-line" id="flipCard">اقلب البطاقة</button>
+    <button type="button" class="btn btn-line" id="flipCard" data-en="Flip the card">اقلب البطاقة</button>
     <small data-en="An approximate preview of the card">معاينة تقريبية لشكل البطاقة</small>
     <button type="button" class="btn btn-gold" id="closePrev" data-en="Back to basket">رجوع للسلة</button>
   </div>
@@ -799,6 +807,9 @@ body.has-bar{padding-bottom:76px}
   const mapLink = l => 'https://www.google.com/maps?q=' + l;
   const cur = n => tr(n + ' ر.س', n + ' SAR');
   const nm = it => tr(it.ar, it.ne);
+  // A11 (17 Dec 2026): a sold-out item can carry the day it comes back (wording waits for Khalid's yes)
+  const backOn = it => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(it.back || ''); if (!m) return '';
+    try { const d = new Date(+m[1], +m[2] - 1, +m[3]); return ' · ' + tr('يرجع ', 'back on ') + d.toLocaleDateString(EN() ? 'en-GB' : 'ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return ''; } };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const $ = id => document.getElementById(id);
   const key = (i, k) => items[i].id + ':' + items[i].sizes[k].id;
@@ -905,7 +916,7 @@ body.has-bar{padding-bottom:76px}
       card.querySelectorAll('.tiers li').forEach(li => { const on = +li.dataset.t === t; li.classList.toggle('on', on); li.querySelector('.tbtn').setAttribute('aria-pressed', on); });
       const c = card.querySelector('.tiers .calc'); c.hidden = K < 1;
       if (K >= 1) c.textContent = tr(`حسابك: ${K} كيلو × ${RATE(K, it)} ر.س = ${K * RATE(K, it)} ر.س`, `Your total: ${K} kg × ${RATE(K, it)} SAR = ${K * RATE(K, it)} SAR`) + (K === 2 ? tr(' · كيلو زيادة ويصير الكيلو ' + RATE(3, it), ' · one more kilo and each is ' + RATE(3, it)) : ''); }
-    card.querySelector('.ctl').innerHTML = it.out && !q ? `<span class="out">${tr('غير متوفر حالياً', 'Not available now')}</span>` : q
+    card.querySelector('.ctl').innerHTML = it.out && !q ? `<span class="out">${tr('غير متوفر حالياً', 'Not available now')}${backOn(it)}</span>` : q
       ? `<span class="step"><button type="button" data-a="dec" aria-label="${tr('إنقاص', 'Decrease')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><output aria-live="polite">${z.kg ? tr(q + ' كيلو', q + ' kg') : q}</output><button type="button" data-a="inc" aria-label="${tr('زيادة', 'Increase')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></span>`
       : `<button type="button" class="add" data-a="inc">${tr('أضف للسلة', 'Add to basket')}</button>`;
   }
@@ -1028,6 +1039,9 @@ body.has-bar{padding-bottom:76px}
   function recipient() { if (!sendFor()) return ''; return [$('rcpName').value.trim(), normPhone($('rcpPhone').value.trim())].filter(Boolean).join(EN() ? ', ' : '، '); }
   // order number: a plain counting number (101, 102 …) from the team app, asked for when the order form opens and kept until a new order is started
   let ref = '', refAsk = null;
+  // S5 (17 Dec 2026): a long random code for the customer's own order page (/o/<code>); made once per order, kept with the draft
+  let track = '';
+  const newTrack = () => { try { const b = crypto.getRandomValues(new Uint8Array(16)); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } };
   function getRef() {
     if (ref || refAsk) return;
     refAsk = fetch('/api/ref', { method: 'POST' }).then(r => r.ok ? r.json() : null).then(j => { if (j && /^V-\d+$/.test(j.ref) && !ref) { ref = j.ref; buildLink(); } }).catch(() => {}).finally(() => { refAsk = null; });
@@ -1204,7 +1218,8 @@ body.has-bar{padding-bottom:76px}
   function keepOrder() { // copy for the team app; never blocks or changes the WhatsApp step
     try {
       const L = lines(), dl = ful() === 'delivery';
-      const body = JSON.stringify({ ref, lang, name: $('custName').value.trim(), phone: normPhone($('custPhone').value.trim()), method: dl ? 'delivery' : 'pickup', loc: dl ? pinLoc : '', naddr: dl && NADDR.test(nad()) ? nad() : '',
+      if (!track) { track = newTrack(); saveDraft(); }
+      const body = JSON.stringify({ ref, track, lang, name: $('custName').value.trim(), phone: normPhone($('custPhone').value.trim()), method: dl ? 'delivery' : 'pickup', loc: dl ? pinLoc : '', naddr: dl && NADDR.test(nad()) ? nad() : '',
         day: date.value, time: tod() || '', tray: $('trayOpt').checked, gift: giftOn(), sendFor: sendFor(), rcpName: $('rcpName').value.trim(), rcpPhone: $('rcpPhone').value.trim(),
         giftMsg: giftOn() && MSG_ON ? $('giftMsg').value.trim() : '', note: $('note').value.trim(),
         total: L.reduce((a, l) => a + l.sum, 0) + (giftOn() ? GIFT : 0) + (dl ? DEL : 0) - DISC(L), coupon: DISC(L) > 0, lines: L.map(l => ({ item: l.it.id, size: l.z.id, qty: l.q })) });
@@ -1254,9 +1269,9 @@ body.has-bar{padding-bottom:76px}
   });
 
   // unfinished order details come back for 24 hours (A8)
-  function saveDraft() { try { localStorage.setItem('vofa-draft', JSON.stringify({ t: Date.now(), ref, ful: ful(), date: date.value, tod: (document.querySelector('input[name=tod]:checked') || {}).value || '', tray: $('trayOpt').checked, gift: giftOn(), sf: $('sendFor').checked, gm: $('giftMsg').value, rn: $('rcpName').value, rp: $('rcpPhone').value, note: $('note').value })); } catch (e) {} }
+  function saveDraft() { try { localStorage.setItem('vofa-draft', JSON.stringify({ t: Date.now(), ref, tk: track, ful: ful(), date: date.value, tod: (document.querySelector('input[name=tod]:checked') || {}).value || '', tray: $('trayOpt').checked, gift: giftOn(), sf: $('sendFor').checked, gm: $('giftMsg').value, rn: $('rcpName').value, rp: $('rcpPhone').value, note: $('note').value })); } catch (e) {} }
   function loadDraft() { try { const d = JSON.parse(localStorage.getItem('vofa-draft') || 'null'); if (!d || Date.now() - d.t > 864e5) return;
-    ref = /^(V-)?\d+$/.test(d.ref || '') ? (d.ref[0] === 'V' ? d.ref : 'V-' + d.ref) : ''; // drafts from before the simple numbers get a new one; bare 101 becomes V-101 const f = document.querySelector(`input[name=ful][value="${d.ful}"]`); if (f) { f.checked = true; $('addrBox').hidden = d.ful !== 'delivery'; $('pickupInfo').hidden = d.ful === 'delivery'; }
+    ref = /^(V-)?\d+$/.test(d.ref || '') ? (d.ref[0] === 'V' ? d.ref : 'V-' + d.ref) : ''; track = /^[A-Za-z0-9_-]{22}$/.test(d.tk || '') ? d.tk : ''; // drafts from before the simple numbers get a new one; bare 101 becomes V-101 const f = document.querySelector(`input[name=ful][value="${d.ful}"]`); if (f) { f.checked = true; $('addrBox').hidden = d.ful !== 'delivery'; $('pickupInfo').hidden = d.ful === 'delivery'; }
     if (d.date && d.date >= date.min) date.value = d.date; syncDay(); const r = d.tod && [...document.querySelectorAll('input[name=tod]')].find(x => x.value === d.tod); if (r) r.checked = true;
     $('trayOpt').checked = !!d.tray; $('trayNote').hidden = !d.tray; $('giftOpt').checked = !!d.gift; $('giftBox').hidden = !d.gift; $('sendFor').checked = !!d.sf; $('giftMsg').value = d.gm || ''; $('giftCnt').textContent = $('giftMsg').value.length; $('rcpName').value = d.rn || ''; $('rcpPhone').value = d.rp || ''; $('note').value = d.note || ''; } catch (e) {} }
   loadDraft();
@@ -1270,9 +1285,9 @@ body.has-bar{padding-bottom:76px}
   ['custName', 'custPhone', 'naddr'].forEach(id => $(id).addEventListener('change', saveCust));
 
   // after sending
-  function showDone(show) { $('orderForm').hidden = show; $('done').hidden = !show; if (show) { $('doneMsg').textContent = decodeURIComponent($('sendWa').href.split('text=')[1] || '').replace(/\*/g, ''); $('reopenWa').href = $('sendWa').href; $('done').querySelector('h3').focus?.(); } }
+  function showDone(show) { $('orderForm').hidden = show; $('done').hidden = !show; if (show) { $('doneMsg').textContent = decodeURIComponent($('sendWa').href.split('text=')[1] || '').replace(/\*/g, ''); $('reopenWa').href = $('sendWa').href; $('trackLink').hidden = !track; if (track) $('trackLink').href = '/o/' + track + (EN() ? '?lang=en' : ''); $('done').querySelector('h3').focus?.(); } }
   $('editOrder').addEventListener('click', () => showDone(false));
-  $('newOrder').addEventListener('click', () => { cart = {}; save(); ref = ''; try { localStorage.removeItem('vofa-draft'); } catch (e) {} showDone(false); $('giftOpt').checked = false; $('giftBox').hidden = true; $('giftMsg').value = ''; $('rcpName').value = ''; $('rcpPhone').value = ''; $('trayOpt').checked = false; $('trayNote').hidden = true; $('sendFor').checked = false; $('note').value = ''; document.querySelectorAll('input[name=tod]').forEach(r => r.checked = false); drawAll(); closeSheet(); });
+  $('newOrder').addEventListener('click', () => { cart = {}; save(); ref = ''; track = ''; try { localStorage.removeItem('vofa-draft'); } catch (e) {} showDone(false); $('giftOpt').checked = false; $('giftBox').hidden = true; $('giftMsg').value = ''; $('rcpName').value = ''; $('rcpPhone').value = ''; $('trayOpt').checked = false; $('trayNote').hidden = true; $('sendFor').checked = false; $('note').value = ''; document.querySelectorAll('input[name=tod]').forEach(r => r.checked = false); drawAll(); closeSheet(); });
 
   // order again
   $('againBtn').addEventListener('click', () => { const lo = lastOrder(); if (!lo) return; cart = {}; Object.entries(lo.cart).forEach(([k, q]) => { const [i, z] = pk(k); if (items[i] && items[i].sizes[z] && q > 0) cart[k] = q; }); save(); drawAll(); toast(tr('رجّعنا طلبك السابق للسلة', 'Your last order is back in the basket')); openSheet(); });
@@ -1323,6 +1338,8 @@ body.has-bar{padding-bottom:76px}
     box.querySelectorAll('label').forEach(l => l.remove());
     items.forEach(it => { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" name="bitem" value="${esc(it.id)}"${on.has(it.id) ? ' checked' : ''}><span>${esc(nm(it))}</span>`; box.appendChild(l); });
     $('bDate').min = bMin(); $('bErr').textContent = '';
+    // S19 (17 Dec 2026): show the first date that can be chosen (wording waits for Khalid's yes)
+    $('bFirst').textContent = tr('أقرب تاريخ متاح: ', 'Earliest date: ') + fmtDate(bMin());
   }
   if ($('bulkForm')) {
     const pick = n => [...document.querySelectorAll(`input[name="${n}"]:checked`)].map(x => x.value);
@@ -1368,6 +1385,25 @@ body.has-bar{padding-bottom:76px}
   }
   $('langBtn').addEventListener('click', () => { applyLang(EN() ? 'ar' : 'en', true); $('langBtn').focus(); });
   applyLang(lang, false);
+  // S11 (17 Dec 2026): digits and order numbers sit in their own left-to-right span with a little spacing,
+  // so Regina's 1 doesn't read as an alif or I next to Arabic. Display only: text content stays the same.
+  (function () {
+    const RX = /V-\d+|\d+(?:[.,:]\d+)*/g, SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|TITLE|svg|PRE|CODE)$/;
+    const ok = t => { for (let e = t.parentNode; e && e !== document.body; e = e.parentNode) { if (e.nodeType !== 1) return false; if (SKIP.test(e.nodeName) || e.isContentEditable || (e.classList && e.classList.contains('n'))) return false; } return true; };
+    function wrap(t) {
+      const v = t.nodeValue; if (!v || !/\d/.test(v) || !ok(t)) return;
+      RX.lastIndex = 0; let m, last = 0; const f = document.createDocumentFragment();
+      while ((m = RX.exec(v))) { if (m.index > last) f.appendChild(document.createTextNode(v.slice(last, m.index))); const sp = document.createElement('span'); sp.className = 'n'; sp.textContent = m[0]; f.appendChild(sp); last = m.index + m[0].length; }
+      if (!last) return; if (last < v.length) f.appendChild(document.createTextNode(v.slice(last))); t.parentNode.replaceChild(f, t);
+    }
+    function walk(root) {
+      if (root.nodeType === 3) return wrap(root);
+      if (root.nodeType !== 1 || SKIP.test(root.nodeName)) return;
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = []; let n; while ((n = w.nextNode())) list.push(n); list.forEach(wrap);
+    }
+    walk(document.body);
+    try { new MutationObserver(ms => ms.forEach(m => m.type === 'characterData' ? wrap(m.target) : m.addedNodes.forEach(walk))).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+  })();
   // a link to one product (Khalid, 14 Dec 2026): ?p=<item id> opens the page at that product; the site worker gives the link its photo and name
   try { const pid = new URLSearchParams(location.search).get('p'), pi = items.findIndex(it => it.id === pid);
     if (pi >= 0) { const go = () => { const c = grid.querySelector(`[data-i="${pi}"]`); if (c) c.scrollIntoView({ block: 'start' }); }; go(); addEventListener('load', () => setTimeout(go, 60), { once: true }); } } catch (e) {}

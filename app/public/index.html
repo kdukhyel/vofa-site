@@ -214,6 +214,8 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.6}
 
 .toast{position:fixed;inset-inline:16px;top:calc(env(safe-area-inset-top, 0px) + 74px);z-index:40;margin:0 auto;max-width:420px;background:var(--brown);color:var(--cream);border-radius:14px;padding:12px 16px;text-align:center;font-size:16px;opacity:0;transform:translateY(-10px);transition:opacity .2s,transform .2s;pointer-events:none}
 .toast.on{opacity:1;transform:none}
+.undo{position:fixed;inset-inline:16px;bottom:calc(env(safe-area-inset-bottom, 0px) + 86px);z-index:41;margin:0 auto;max-width:420px;background:var(--brown);color:var(--cream);border-radius:14px;padding:10px 12px 10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px}
+.undo button{background:var(--gold);color:var(--brown);border:0;border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}
 .dlg{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,var(--brown) 45%,transparent);display:grid;place-items:center;padding:20px}
 .dlg .in-box{background:var(--cream);border-radius:20px;padding:22px;max-width:380px;width:100%;display:grid;gap:14px;text-align:center}
 .dlg h3{margin:0;font-weight:400;font-size:20px}
@@ -690,6 +692,18 @@ function ask(title, text, yes, no = 'العودة', danger) {
     d.addEventListener('click', e => { if (e.target.closest('[data-y]')) { d.remove(); res(true); } else if (e.target.closest('[data-n]') || e.target === d) { d.remove(); res(false); } });
   });
 }
+// A2 (17 Dec 2026): a message button opens WhatsApp; the order moves on only once the team says the message went,
+// asked when they come back to the app (or after a few seconds if WhatsApp opened in another tab). No answer: nothing moves.
+let waPend = null;
+function afterWa(fn, q) {
+  const p = waPend = { fn, q, at: Date.now(), hid: false };
+  setTimeout(() => { if (waPend === p && !p.hid && document.visibilityState === 'visible') waAsk(); }, 4000);
+}
+document.addEventListener('visibilitychange', () => { if (!waPend) return; if (document.visibilityState === 'hidden') waPend.hid = true; else if (waPend.hid) setTimeout(waAsk, 350); });
+async function waAsk() {
+  const p = waPend; if (!p) return; waPend = null;
+  if (await ask('أرسلت الرسالة للعميل؟', p.q, 'نعم، أرسلتها', 'لا، ما أرسلتها')) p.fn();
+}
 async function offerFaceId() {
   await prepRegister();
   if (await ask('تفعيل الدخول بـ Face ID؟', 'المرة القادمة تدخل بلمسة، بدون رمز.', 'فعّل Face ID', 'لاحقاً')) addFaceId();
@@ -949,12 +963,12 @@ function fillOrder(s, o) {
     ${o.deleted || cx ? '' : `<h3 class="sec">الدفع</h3>
     <div class="pseg" role="group" aria-label="الدفع"><button type="button" data-pay="1" aria-pressed="${!!o.paid}">مدفوع</button><button type="button" data-pay="0" aria-pressed="${!o.paid}">غير مدفوع</button></div>
     ${o.paid ? '' : `<div class="card list" style="margin-top:10px">${bankBtns(o, '')}${o.bank_sent ? '<p class="hint">أُرسلت معلومات البنك لهذا الطلب.</p>' : ''}</div>`}
-    <h3 class="sec">الحالة</h3>
+    ${o.confirmed ? `<h3 class="sec">الحالة</h3>
     <div class="steps">${ST.map(([k, l], i) => `<button type="button" data-st="${k}" class="${i < si ? 'done' : i === si ? 'cur' : ''}" aria-pressed="${i === si}"><span class="b">${i < si ? '✓' : i + 1}</span>${l}</button>`).join('')}</div>
-    ${o.phone ? msgSection(o) : ''}`}
+    ${o.phone ? msgSection(o) : ''}` : '<p class="hint" style="margin-top:18px">الحالة ورسالة العميل تظهر بعد «تأكيد الطلب» من الأعلى.</p>'}`}
     ${o.deleted ? `<div class="acts" style="margin-top:22px"><button type="button" class="btn olive" data-act="restore">استرجاع الطلب</button></div>`
       : cx ? `<div class="acts" style="margin-top:22px"><button type="button" class="btn olive" data-act="uncancel">إرجاع الطلب</button><button type="button" class="btn ghost" data-act="delete">حذف الطلب</button></div>` : `
-    <div class="acts" style="margin-top:22px">${o.confirmed ? '' : '<button type="button" class="btn olive" data-act="confirm">تأكيد الطلب</button>'}<button type="button" class="btn ghost" data-act="cancel">إلغاء الطلب</button><button type="button" class="btn ghost" data-act="delete">حذف الطلب</button></div>
+    <div class="acts" style="margin-top:22px"><button type="button" class="btn ghost" data-act="cancel">إلغاء الطلب</button><button type="button" class="btn ghost" data-act="delete">حذف الطلب</button></div>
     <p class="hint">«إلغاء الطلب» يبقيه في السجل بسبب الإلغاء، ولا يُحسب في الحسابات. «حذف الطلب» للطلبات الخاطئة أو المكررة.</p>`}`;
   if (!s.wired) { s.wired = true; s.addEventListener('click', e => orderAct(s, e)); }
 }
@@ -1020,14 +1034,14 @@ async function orderAct(s, e) {
   const pay = e.target.closest('[data-pay]'); if (pay) { const v = pay.dataset.pay === '1', o = orders.get(+s.dataset.order); if (!!o.paid !== v) setOrder(o.id, { paid: v }); return; }
   const onx = e.target.closest('[data-onext]');
   if (onx) { const o = orders.get(+s.dataset.order), nx = o && NEXT[o.method][o.status]; if (!nx) return;
-    if (onx.tagName === 'A') setTimeout(() => setOrder(o.id, { status: nx[1] }), 400); else setOrder(o.id, { status: nx[1] }); return; }
+    if (onx.tagName === 'A') afterWa(() => setOrder(o.id, { status: nx[1] }), 'إذا أرسلتها، ينتقل الطلب إلى «' + stName(nx[1]) + '».'); else stepAsk(o, nx[1]); return; }
   const ot = e.target.closest('[data-othx]'); if (ot) { const id = +ot.dataset.othx; setTimeout(() => setOrder(id, { thanks: 1 }).then(renderHome), 400); return; }
   const id = +s.dataset.order, mb = e.target.closest('[data-msg]');
-  if (mb) { const o = orders.get(id); if (mb.dataset.msg.endsWith('_new') && o && o.status === 'new') setTimeout(() => setOrder(id, { status: 'preparing' }), 400); return; }
+  if (mb) { const o = orders.get(id); if (mb.dataset.msg.endsWith('_new') && o && o.status === 'new') afterWa(() => setOrder(id, { status: 'preparing' }), 'إذا أرسلتها، ينتقل الطلب إلى «' + stName('preparing') + '».'); return; }
   const bk = e.target.closest('[data-bank]'); if (bk) return bankAct(bk);
   const b = e.target.closest('[data-st],[data-act]'); if (!b || b.type === 'checkbox') return;
   if (b.dataset.act === 'driver') return copyText(driverText(orders.get(id)), 'نُسخت معلومات التوصيل. الصقها في محادثة المندوب.');
-  if (b.dataset.st) return setOrder(id, { status: b.dataset.st });
+  if (b.dataset.st) { const o = orders.get(id); if (o && o.status !== b.dataset.st) stepAsk(o, b.dataset.st); return; }
   const a = b.dataset.act;
   if (a === 'confirm') return setOrder(id, { confirmed: true });
   if (a === 'tray') return traySheet(orders.get(id));
@@ -1048,6 +1062,19 @@ async function setOrder(id, ch) {
   renderOrders(); const sh = $('sheets').querySelector(`.sheet[data-order="${id}"]`); if (sh) fillOrder(sh, o);
   try { const qd = await api('/api/orders/' + id, { method: 'PUT', body: ch, queue: true }); saveOrdersSnap(); if (qd.queued) toast('انحفظ، ويرسل أول ما يرجع الاتصال'); else if (ch.status) toast('الحالة: ' + stName(ch.status)); else if ('paid' in ch) toast(ch.paid ? 'سُجّل الطلب مدفوعاً' : 'سُجّل الطلب غير مدفوع'); else if (ch.confirmed) toast('تم تأكيد الطلب'); if (!qd.queued && (ch.confirmed || 'deleted' in ch || (ch.status && !old.confirmed)) && LOY.on) loadOrders(); }
   catch (e) { orders.set(id, old); renderOrders(); if (sh) fillOrder(sh, old); toast(errText(e)); }
+}
+
+// A3 (17 Dec 2026): a status change takes a second tap, which says what the new status sets off
+const DONE_ST = o => o.method === 'delivery' ? 'delivered' : 'picked_up';
+async function stepAsk(o, st) {
+  const ST = stepsOf(o), to = ST.findIndex(x => x[0] === st), from = ST.findIndex(x => x[0] === o.status), back = to >= 0 && from >= 0 && to < from;
+  const say = [];
+  if (back) say.push('يرجع الطلب لهذه الخطوة.');
+  if (!back && st === DONE_ST(o)) say.push('يكتمل الطلب ويُحسب في «الحسابات»، وتظهر رسالة الشكر في الرئيسية بعد يوم.');
+  if (o.status === DONE_ST(o) && back) say.push('ويطلع من الحسابات حتى يكتمل من جديد.');
+  if (!o.confirmed) say.push('ويُعتبر الطلب مؤكداً.');
+  if (INV.on && o.status === 'new' && st !== 'new' && !o.stock_out) say.push('وتنخصم مواده من المخزون.');
+  if (await ask('نقل الطلب إلى «' + stName(st) + '»؟', say.join(' '), 'انقل الطلب', 'العودة')) setOrder(o.id, { status: st });
 }
 
 // ---------- tray price, total by hand, WhatsApp orders ----------
@@ -1851,7 +1878,7 @@ function profitHtml() {
 function editItem(id) {
   const orig = store.items.find(x => x.id === id); if (!orig) return;
   const it = JSON.parse(JSON.stringify(orig));
-  const snap = () => JSON.stringify([it.name_ar, it.short_en, it.name_en, it.desc_ar, it.desc_en, it.best, it.hidden, it.soldout, it.sizes, it.tiers, it.photos.map(p => [p.id, p.zoom, p.fx, p.fy])]);
+  const snap = () => JSON.stringify([it.name_ar, it.short_en, it.name_en, it.desc_ar, it.desc_en, it.best, it.hidden, it.soldout, it.back_on || '', it.sizes, it.tiers, it.photos.map(p => [p.id, p.zoom, p.fx, p.fy])]);
   const start0 = snap(); let saving = false, uploads = 0;
   const multi = it.sizes.length > 1;
   const body = `
@@ -1872,6 +1899,7 @@ function editItem(id) {
     <div class="card list" style="gap:0">
       <label class="sw"><span class="t">ظاهر في الموقع<small>إذا أطفأته يختفي الصنف من القائمة</small></span><input type="checkbox" id="eVis"></label>
       <label class="sw" style="border-top:1px solid var(--line)"><span class="t">غير متوفر حالياً<small>يبقى في الموقع، ويظهر عليه «غير متوفر حالياً» بدل زر الإضافة</small></span><input type="checkbox" id="eOut"></label>
+      <div class="fld" id="eBackW" style="padding:0 0 12px" hidden><label for="eBack">يرجع متوفر يوم (اختياري)</label><input type="date" class="in ltr" id="eBack" dir="ltr"><p class="hint" style="margin:6px 0 0">في هذا اليوم يرجع الصنف متوفر في الموقع لحاله، ويظهر التاريخ للعملاء.</p></div>
       <label class="sw" style="border-top:1px solid var(--line)"><span class="t">الأكثر طلبًا<small>شارة «الأكثر طلبًا» ويظهر أولاً (صنف واحد فقط)</small></span><input type="checkbox" id="eBest"></label>
     </div>`;
   const s = openSheet(orig.name_ar, body, {
@@ -1881,7 +1909,11 @@ function editItem(id) {
   const q = sel => s.querySelector(sel);
   q('#eNa').value = it.name_ar; q('#eNe').value = it.name_en; q('#eSe').value = it.short_en; q('#eDa').value = it.desc_ar; q('#eDe').value = it.desc_en;
   q('#eVis').checked = !it.hidden; q('#eBest').checked = !!it.best; q('#eOut').checked = !!it.soldout;
-  q('#eOut').addEventListener('change', e => it.soldout = e.target.checked ? 1 : 0);
+  // A11 (17 Dec 2026): an optional return day for «غير متوفر حالياً»; the app switches it back on that morning
+  const backW = () => { q('#eBackW').hidden = !it.soldout; q('#eBack').min = ymd(new Date(Date.now() + 864e5)); };
+  q('#eBack').value = it.back_on || ''; backW();
+  q('#eOut').addEventListener('change', e => { it.soldout = e.target.checked ? 1 : 0; if (!it.soldout) { it.back_on = null; q('#eBack').value = ''; } backW(); });
+  q('#eBack').addEventListener('change', e => { it.back_on = e.target.value || null; });
   const bind = (sel, k, f = v => v) => q(sel).addEventListener('input', e => { it[k] = f(e.target.value); });
   bind('#eNa', 'name_ar'); bind('#eNe', 'name_en'); bind('#eSe', 'short_en'); bind('#eDa', 'desc_ar'); bind('#eDe', 'desc_en');
   q('#eVis').addEventListener('change', e => it.hidden = e.target.checked ? 0 : 1);
@@ -1926,14 +1958,37 @@ function editItem(id) {
     const bad = [...it.sizes.filter(z => !z.kg).map(z => z.price), ...it.tiers.map(t => t.price)].some(p => !p);
     if (bad) return toast(ERR.bad_price);
     if (!it.name_ar.trim() || !it.name_en.trim() || !it.short_en.trim() || !it.desc_ar.trim() || !it.desc_en.trim()) return toast('لا تترك خانة فاضية.');
+    const pch = priceChanges(orig, it);
+    if (pch.length && !(await ask('تغيير السعر في الموقع؟', pch.map(c => `${c.l}: ${c.a} ← ${c.b} ر.س`).join('\n'), 'غيّر السعر', 'العودة'))) return;
     saving = true; const b = q('#eSave'); b.disabled = true; b.innerHTML = '<span class="spin"></span>جارٍ الحفظ…';
     try {
-      const r = await api('/api/items/' + id, { method: 'PUT', body: { name_ar: it.name_ar, name_en: it.name_en, short_en: it.short_en, desc_ar: it.desc_ar, desc_en: it.desc_en, best: !!it.best, hidden: !!it.hidden, soldout: !!it.soldout,
+      const r = await api('/api/items/' + id, { method: 'PUT', body: { name_ar: it.name_ar, name_en: it.name_en, short_en: it.short_en, desc_ar: it.desc_ar, desc_en: it.desc_en, best: !!it.best, hidden: !!it.hidden, soldout: !!it.soldout, back_on: it.soldout ? it.back_on || null : null,
         sizes: it.sizes.map(z => ({ id: z.id, price: z.price, label_ar: z.label_ar, label_en: z.label_en })), tiers: it.tiers.map(t => ({ kg: t.kg, price: t.price })), photos: it.photos.map(p => ({ id: p.id, zoom: p.zoom, fx: p.fx, fy: p.fy })) } });
       saving = false; s.remove(); if (!$('sheets').children.length) document.body.style.overflow = '';
-      toast(r.changed ? 'حُفظ. يظهر في الموقع خلال ثوانٍ' : 'ما فيه تغيير'); loadStore();
+      if (pch.length && r.changed) undoBar('تغيّر سعر ' + it.name_ar, async () => {
+        await api('/api/items/' + id, { method: 'PUT', body: { sizes: orig.sizes.map(z => ({ id: z.id, price: z.price, label_ar: z.label_ar, label_en: z.label_en })), tiers: orig.tiers.map(t => ({ kg: t.kg, price: t.price })) } });
+        toast('رجع السعر كما كان'); loadStore();
+      });
+      else toast(r.changed ? 'حُفظ. يظهر في الموقع خلال ثوانٍ' : 'ما فيه تغيير');
+      loadStore();
     } catch (e) { saving = false; b.disabled = false; b.innerHTML = ICON.ok + 'حفظ ونشر'; toast(errText(e)); }
   });
+}
+
+// A10 (17 Dec 2026): the prices that a save would change, shown before it; «تراجع» for 30 seconds after it
+function priceChanges(a, b) {
+  const out = [], multi = a.sizes.length > 1;
+  a.sizes.forEach((z, k) => { const n = b.sizes[k]; if (!z.kg && n && +n.price !== +z.price) out.push({ l: multi ? z.label_ar : 'السعر', a: N(z.price), b: N(n.price) }); });
+  a.tiers.forEach((t, j) => { const n = b.tiers[j]; if (n && +n.price !== +t.price) out.push({ l: N(t.kg) + ' كيلو', a: N(t.price), b: N(n.price) }); });
+  return out;
+}
+function undoBar(text, undo) {
+  const old = document.querySelector('.undo'); if (old) old.remove();
+  const d = document.createElement('div'); d.className = 'undo'; d.setAttribute('role', 'status');
+  d.innerHTML = `<span>${esc(text)}</span><button type="button">تراجع</button>`;
+  document.body.appendChild(d);
+  const t = setTimeout(() => d.remove(), 30e3);
+  d.querySelector('button').addEventListener('click', async () => { clearTimeout(t); d.remove(); try { await undo(); } catch (e) { toast(errText(e)); } });
 }
 
 // photo zoom and position (as it shows in the product card)
@@ -2010,7 +2065,7 @@ const toPhone = v => String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧�
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 // four groups (Khalid's list, 15 Dec 2026): this device · messages · store and site · links and log
 let logF = '';
-const NOTI = [['order', 'الطلبات الجديدة'], ['post', 'المنشورات'], ['stock', 'المخزون'], ['report', 'التقرير الشهري']];
+const NOTI = [['order', 'الطلبات الجديدة'], ['post', 'المنشورات'], ['stock', 'المخزون'], ['report', 'التقرير الشهري'], ['summary', 'ملخص المساء']];
 const LOGF = [['', 'الكل'], ['order', 'الطلبات'], ['store', 'المتجر'], ['acc', 'الحسابات'], ['post', 'النشر'], ['set', 'الإعدادات']];
 const logKind = r => /^order/.test(r.action) ? 'order' : /^(item|items_order|material|recipe)/.test(r.action) ? 'store' : /^(entry|sheet)/.test(r.action) ? 'acc' : /^(post|sched)/.test(r.action) ? 'post' : 'set';
 let logRows = null;
@@ -2183,7 +2238,7 @@ $('vHome').addEventListener('click', e => {
   const nb = e.target.closest('[data-hnext]');
   if (nb) { const o = orders.get(+nb.dataset.hnext), nx = o && NEXT[o.method][o.status]; if (!nx) return;
     // the link opens WhatsApp first; the status follows a moment later
-    if (nb.tagName === 'A') setTimeout(() => setOrder(o.id, { status: nx[1] }), 400); else setOrder(o.id, { status: nx[1] }); return; }
+    if (nb.tagName === 'A') afterWa(() => setOrder(o.id, { status: nx[1] }), 'إذا أرسلتها، ينتقل طلب ' + o.name + ' إلى «' + stName(nx[1]) + '».'); else stepAsk(o, nx[1]); return; }
   const tx = e.target.closest('[data-hthx]'); if (tx) { const id = +tx.dataset.hthx; setTimeout(() => setOrder(id, { thanks: 1 }).then(renderHome), 400); return; }
   const rm = e.target.closest('[data-hrem]'); if (rm) { const id = +rm.dataset.hrem; setTimeout(() => setOrder(id, { reminded: 1 }).then(renderHome), 400); return; }
   const rk = e.target.closest('[data-hremskip]'); if (rk) return setOrder(+rk.dataset.hremskip, { reminded: 2 }).then(renderHome);

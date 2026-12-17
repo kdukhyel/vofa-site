@@ -7,6 +7,7 @@ import BUILD from './build.js'; // written by scripts/build-info.mjs on every bu
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { loadMenu, siteShape, priceLines, GIFT, DEL } from './menu.js';
+import { orderTrack, overLimit, backOnSweep, eveningSummary, TRACK } from './site-extra.js';
 import { sendPush, vapidPublic, b64u } from './push.js';
 import { TEMPLATES, loadTemplates } from './templates.js';
 import { monthView, checkEntry, sheetFeed, CATS, PAYS } from './accounts.js';
@@ -182,6 +183,8 @@ async function saveItem(req, env, user, id) {
   const upd = {};
   for (const [k, max] of Object.entries(F)) if (k in b) { const v = str(b[k], max); if (!v) return fail('empty_' + k); if (v !== it[k]) { upd[k] = v; changes[k] = [it[k], v]; } }
   for (const k of ['best', 'hidden', 'soldout']) if (k in b) { const v = b[k] ? 1 : 0; if (v !== it[k]) { upd[k] = v; changes[k] = [it[k], v]; } }
+  // A11 (17 Dec 2026): «يرجع يوم …», the day a sold-out item comes back by itself; cleared when it is switched on
+  if ('back_on' in b || upd.soldout === 0) { const v = upd.soldout === 0 ? null : (/^\d{4}-\d{2}-\d{2}$/.test(b.back_on || '') ? b.back_on : null); if (v !== (it.back_on || null)) { upd.back_on = v; changes.back_on = [it.back_on || null, v]; } }
   if (Object.keys(upd).length) stmts.push(env.DB.prepare(`UPDATE items SET ${Object.keys(upd).map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...Object.values(upd), now, id));
   if (upd.best === 1) stmts.push(env.DB.prepare('UPDATE items SET best = 0 WHERE id != ?').bind(id)); // one best seller
 
@@ -573,6 +576,8 @@ export async function saveOrder(env, p, ipHash) {
     id = r.id; isNew = true;
   }
   await env.DB.batch(lines.map(l => env.DB.prepare('INSERT INTO order_lines (order_id, pos, item_id, size_id, name, qty, unit, sum) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, l.pos, l.item_id, l.size_id, l.name, l.qty, l.unit, l.sum)));
+  // S5 (17 Dec 2026): the long random code the page made for this order's own page; kept from the first send
+  if (TRACK.test(String(p.track || ''))) { try { await env.DB.prepare('UPDATE orders SET track = ? WHERE id = ? AND track IS NULL').bind(p.track, id).run(); } catch (e) { /* already used: no page for this one */ } }
   return { ok: true, id, isNew, ref, name, total: vals.total };
 }
 
@@ -706,7 +711,7 @@ async function api(req, env, ctx, path) {
   }
   if (path === '/api/me/notify' && m === 'PUT') {
     const b = await req.json().catch(() => ({})), v = {};
-    for (const k of ['order', 'post', 'stock', 'report']) if (k in b) v[k] = b[k] ? 1 : 0;
+    for (const k of ['order', 'post', 'stock', 'report', 'summary']) if (k in b) v[k] = b[k] ? 1 : 0;
     await env.DB.prepare('UPDATE users SET notify = ? WHERE id = ?').bind(JSON.stringify(v), user.id).run();
     return json({ ok: true });
   }
@@ -818,6 +823,8 @@ export default {
     if (event.cron !== '34 8 * * *') ctx.waitUntil(thanksDue(env).catch(e => console.log('thanks', e && e.stack || e)));
     if (event.cron !== '34 8 * * *') ctx.waitUntil(watchDeploy(env, 'app', env.VER && { v: env.VER.id, ...BUILD }).catch(e => console.log('watch', e && e.stack || e)));
     if (event.cron !== '34 8 * * *') ctx.waitUntil(healthCheck(env).catch(e => console.log('health', e && e.stack || e)));
+    if (event.cron !== '34 8 * * *') ctx.waitUntil(eveningSummary(env, notifyTeam).catch(e => console.log('summary', e && e.stack || e)));
+    if (event.cron !== '34 8 * * *') ctx.waitUntil(backOnSweep(env).then(d => d.length && log(env, null, 'item.back_on', d.map(x => x.id).join(','), null)).catch(e => console.log('back_on', e && e.stack || e)));
   }
 };
 
@@ -826,7 +833,9 @@ export class Site extends WorkerEntrypoint {
   async menu(info) { if (info && info.v) this.ctx.waitUntil(watchDeploy(this.env, 'site', info).catch(e => console.log('watch', e && e.stack || e))); const m = siteShape(await loadMenu(this.env.DB)); try { m.reviews = await P.siteReviews(this.env); } catch (e) { m.reviews = []; } return m; }
   async media(key) { return media(this.env, key); }
   async newRef() { return nextRef(this.env); }
-  async loyal(phone) { return siteLoyal(this.env, normPhone(String(phone || ''))); }
+  // S22 (17 Dec 2026): at most 20 checks per connection in 10 minutes, so nobody can test which numbers are regular customers
+  async loyal(phone, ip) { if (ip && await overLimit(this.env, 'loyal:' + await sha256('ip:' + ip), 20, 10 * 6e4)) return { on: false, limited: true }; return siteLoyal(this.env, normPhone(String(phone || ''))); }
+  async track(tok, lang) { return orderTrack(this.env, tok, lang); }
   async card(tok) { return loyalCard(this.env, String(tok || '')); }
   async order(payload, ip) {
     const r = await saveOrder(this.env, payload, ip ? await sha256('ip:' + ip) : null);

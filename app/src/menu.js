@@ -32,6 +32,7 @@ export function siteShape(menu) {
       };
       if (it.best) o.best = true;
       if (it.soldout) o.out = true; // «غير متوفر حالياً»: shown, but can't be added
+      if (it.soldout && it.back_on) o.back = it.back_on; // A11: the day it comes back (YYYY-MM-DD), when the team set one
       if (it.tiers.length) o.tiers = it.tiers.map(t => [t.kg, t.price]);
       return o;
     })
