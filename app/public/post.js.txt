@@ -130,6 +130,9 @@ const css = `
 .seg3 button.on{background:var(--brown);color:var(--cream)}.seg3 small{font-size:12px;margin-inline-start:4px;color:var(--gold);opacity:.95}
 .seg3 button:not(.on) small{color:var(--olive)}
 .stick{position:sticky;top:0;z-index:5;background:var(--cream);padding:6px 0 6px;margin:0 -16px;padding-inline:16px}
+/* video (2026-12-18): the play bar stays under the picture and the picture is a little smaller, so picture, play bar, timeline and tools fit one phone screen, like CapCut and Edits */
+.pe.isv .stage{width:min(100%,calc(38vh * var(--ar,.8)))}
+.stick .vxbar{background:var(--brown);color:var(--cream);border-radius:14px;padding:6px 10px;margin:8px -8px 0}
 .stage{position:relative;margin:0 auto;border-radius:10px;overflow:hidden;box-shadow:0 6px 22px color-mix(in srgb,var(--brown) 18%,transparent);touch-action:none;background:var(--brown);width:min(100%,calc(46vh * var(--ar,.8)))}
 .stage canvas{width:100%;height:100%;display:block}
 .phint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:color-mix(in srgb,var(--brown) 75%,transparent);color:var(--cream);padding:6px 14px;border-radius:99px;font-size:14px;pointer-events:none;transition:opacity .25s;white-space:nowrap}
@@ -423,7 +426,7 @@ function buildEditor() {
     <p class="hint pcenter" id="frameNote">اضغط مطوّلًا على الصورة عشان تشوف الأصل بدون تعديل.</p>
     <p class="hint pcenter" id="vidPickNote" hidden>لما تختار الفيديو من الصور، اضغط «الخيارات» واختر «الحالي» عشان ما ينضغط.</p>
     <div class="vxbox" id="vxRow" hidden>
-      <div class="vxbar"><button type="button" class="vxb" id="vxPlay" aria-label="تشغيل"></button><span class="vxtime" id="vxTime"></span><span class="vxgap"></span><button type="button" class="vxb" id="vxUndo" aria-label="تراجع">${IC.undo}</button><button type="button" class="vxb" id="vxRedo" aria-label="إعادة">${IC.redo}</button><button type="button" class="vxb" id="vxMute" aria-label="كتم صوت المقطع"></button></div>
+      <div class="vxbar" id="vxTop"><button type="button" class="vxb" id="vxPlay" aria-label="تشغيل"></button><span class="vxtime" id="vxTime"></span><span class="vxgap"></span><button type="button" class="vxb" id="vxUndo" aria-label="تراجع">${IC.undo}</button><button type="button" class="vxb" id="vxRedo" aria-label="إعادة">${IC.redo}</button><button type="button" class="vxb" id="vxMute" aria-label="كتم صوت المقطع"></button></div>
       <div class="vxtl" id="vxTl"><div class="vxsc" id="vxSc"><div class="vxin" id="vxIn"><div class="vxz" id="vxZ"><div class="vxrul" id="vxRul"></div><div class="vxtrk" id="vxTrk"></div><div class="vxlane" id="vxLane"></div></div></div></div><div class="vxph" aria-hidden="true"></div></div>
       <div id="vxTools"></div><div class="vxpan" id="vxPan" hidden></div>
       <p class="vxhint" id="vxHint"></p>
@@ -627,7 +630,7 @@ function setMode(m) {
   $('file').accept = m === 'reel' ? 'video/*' : m === 'story' ? 'image/*,video/*' : 'image/*'; $('file').multiple = m === 'reel';
   $('pickLbl').textContent = R ? 'اختر الصورة' : editing && !R ? (m === 'reel' || (m === 'story' && sVid) ? 'تغيير الفيديو' : 'تغيير الصورة') : m === 'reel' ? 'اختر فيديو' : m === 'story' ? 'اختر صورة أو فيديو' : 'اختر صورة';
   $('hint').textContent = hasMedia ? (isV() ? 'اسحب لتحريك الفيديو' : 'اسحب لتحريك الصورة') : $('pickLbl').textContent;
-  $('vidRow').hidden = !isV(); $('dCov').hidden = m !== 'reel'; $('vxRow').hidden = !(isV() && clips.length); $('dCar').hidden = m !== 'post'; $('dCap').hidden = m === 'story' || R;
+  $('vidRow').hidden = !isV(); $('dCov').hidden = m !== 'reel'; $('vxRow').hidden = !(isV() && clips.length); vxLayout(); $('dCar').hidden = m !== 'post'; $('dCap').hidden = m === 'story' || R;
   $('dStory').hidden = !(m === 'story' && stpl === 'basic'); $('tones').hidden = R || (m === 'story' && stpl === 'ramadan'); renderTpl();
   $('rmTxt').hidden = !(m === 'story' && stpl === 'ramadan');
   $('vidPickNote').hidden = !(m === 'reel' || m === 'story');
@@ -786,7 +789,7 @@ function freeVideo() {
   for (const s of srcs) { freeDec(s); try { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); s.el.remove(); } catch (e) {} }
   srcs = []; clips = []; texts = []; ci = 0; curT = 0; magicN = 0; vsel = null; vtool = null; muted = true; songVol = 0.8; tdrag = hdrag = null;
   if (vid0) vid = vid0; thumbQ = Promise.resolve();
-  if ($('vxRow')) $('vxRow').hidden = true;
+  if ($('vxRow')) { $('vxRow').hidden = true; vxLayout(); }
 }
 // the loading screen while videos load and their frames are made: the page shows again only when every clip is ready
 // on the bar (Khalid, 16 Dec 2026). vbSay(n) starts it for n videos; the returned function counts one more ready.
@@ -818,6 +821,7 @@ async function loadVideo0(list, ve, fr0, fresh, vb) {
   if (p) { adj = p.adj ? { ...p.adj } : { b: 0, w: 0 }; $('bright').value = adj.b; $('warm').value = adj.w; }
   $('zoom').value = st.z; clamp();
   fitPps(); curT = 0; vxAll(); await seekT(0, true);
+  vxScroll();
   if (p && p.after) p.after();
   if (mode === 'reel' && coverT) $('coverT').value = Math.round(1000 * Math.min(1, coverT / Math.max(0.01, total())));
   setTimeout(() => { restoring = false; }, 0);
@@ -910,8 +914,17 @@ function vxBtns() {
   $('vxMute').innerHTML = muted ? IC.mute : IC.vol; $('vxMute').classList.toggle('on', muted);
   $('vxMute').setAttribute('aria-label', muted ? 'صوت المقطع مكتوم، اضغط لتشغيله' : 'كتم صوت المقطع');
 }
+// video: the play bar moves under the picture (inside the part that stays on screen) and «تغيير الفيديو» goes under the tools
+// bring picture, play bar, timeline and tools into view together
+function vxScroll() { const pe = $('pEd'), k = $('stage').parentElement; if (pe.hidden) return; const d = k.getBoundingClientRect().top - pe.getBoundingClientRect().top; if (d > 4) pe.scrollTo({ top: pe.scrollTop + d, behavior: 'smooth' }); }
+function vxLayout() {
+  const on = isV() && clips.length > 0, top = $('vxTop'), pick = $('pickLbl') && $('pickLbl').parentElement; if (!top) return;
+  $('pEd').classList.toggle('isv', on);
+  if (on && top.parentElement !== $('stage').parentElement) { $('stage').parentElement.insertBefore(top, $('bar')); $('vxRow').after(pick); }
+  else if (!on && top.parentElement !== $('vxRow')) { $('vxRow').prepend(top); $('bar').after(pick); }
+}
 function vxAll() {
-  const row = $('vxRow'); row.hidden = !(isV() && clips.length); if (row.hidden) return;
+  const row = $('vxRow'); row.hidden = !(isV() && clips.length); vxLayout(); if (row.hidden) return;
   clampTexts(); renderTrack(); renderLane(); drawRuler(); renderTools(); vxBtns(); showT(); setScroll(curT);
 }
 function drawRuler() {
