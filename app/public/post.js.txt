@@ -825,6 +825,7 @@ async function loadVideo0(list, ve, fr0, fresh, vb) {
   if (fresh) autoAI();
   await waitThumbs([...new Set(clips.map(c => baseOf(c.src)))], vb);
   if (fresh && tok === vTok && !playing && !recording) play();
+  if (fresh) draftSoon();
 }
 
 // ---------- preview player ----------
@@ -1045,7 +1046,7 @@ function renderTools() {
   } else {
     vsel = null;
     list = tool('magic', IC.magic, 'سحر', magicking) + tool('add', IC.clip, 'مقطع') + tool('text', IC.text, 'نص') + tool('music', IC.music, aud.src ? 'الأغنية' : 'إضافة صوت', vtool === 'music');
-    hint = magicking ? 'سحر يختار أحلى اللقطات…' : 'اسحب الشريط للتنقل. اضغط على المقطع أو النص لتعديله. «سحر» يسوي فيديو 15 ثانية من مقاطعك بضغطة.';
+    hint = magicking ? 'سحر يختار أهدأ اللقطات…' : 'اسحب الشريط للتنقل. اضغط على المقطع أو النص لتعديله. «سحر» يختار أهدأ لقطاتك ويسوي منها فيديو بضغطة.';
   }
   T.innerHTML = head + `<div class="vxrow">${list}</div>`; H.textContent = hint;
   T.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => doTool(b.dataset.tool));
@@ -1111,6 +1112,7 @@ async function addFiles0(fs, replaceK, vb) {
   }
   await waitThumbs(ok, vb); if (tok !== vTok) return;
   toast(replaceK != null ? 'انستبدل المقطع' : ok.length === 1 ? 'انضاف المقطع' : `انضافت ${ok.length} مقاطع`);
+  draftSoon();
 }
 
 // ---------- «سحر»: one tap makes a calm product video from the clips ----------
@@ -1341,7 +1343,7 @@ async function magic() {
     toast(`جاهز: ${out.length} لقطات، ${Math.round(total())} ثانية. اضغط «سحر» مرة ثانية لنسخة ثانية، أو «تراجع» للأصل.`);
     play();
   } catch (e) { console.log('magic', e); toast('ما زبط سحر. جرّب مرة ثانية.'); }
-  finally { magicking = false; if (tok === vTok) renderTools(); }
+  finally { magicking = false; if (tok === vTok) { renderTools(); draftSoon(); } }
 }
 
 // ---------- frames along the clips ----------
@@ -1472,7 +1474,7 @@ function editText(t, isNew) {
 let undoStack = [], redoStack = [];
 function vState() { return { clips: clips.map(c => ({ ...c, fr: { ...c.fr } })), texts: texts.map(({ _bb, ...t }) => t), muted, vsel }; }
 function snapState() { return JSON.stringify({ st, adj, tone, v: isV() && clips.length ? vState() : null }); }
-function pushUndo() { const s = snapState(); if (undoStack[undoStack.length - 1] !== s) { undoStack.push(s); if (undoStack.length > 60) undoStack.shift(); redoStack = []; } vxBtns(); }
+function pushUndo() { const s = snapState(); if (undoStack[undoStack.length - 1] !== s) { undoStack.push(s); if (undoStack.length > 60) undoStack.shift(); redoStack = []; } vxBtns(); draftSoon(); }
 function restoreSnap(s) {
   const o = JSON.parse(s); adj = o.adj; $('bright').value = adj.b; $('warm').value = adj.w;
   if (o.v && isV()) {
@@ -1486,9 +1488,9 @@ function restoreSnap(s) {
 function undo() {
   let s = undoStack.pop(); if (s === snapState()) s = undoStack.pop();
   if (!s) { toast('ما فيه تعديل أرجع له.'); vxBtns(); return; }
-  redoStack.push(snapState()); restoreSnap(s);
+  redoStack.push(snapState()); restoreSnap(s); draftSoon();
 }
-function redo() { const s = redoStack.pop(); if (!s) return; undoStack.push(snapState()); restoreSnap(s); }
+function redo() { const s = redoStack.pop(); if (!s) return; undoStack.push(snapState()); restoreSnap(s); draftSoon(); }
 
 // ---------- sound (Web Audio, since video.volume is read-only on iOS) ----------
 let AC = null, gA = null, recDst = null, audName = '', audFile = null, audKey = null;
@@ -2097,10 +2099,10 @@ async function doSchedule() {
     else await api('/api/schedule', { method: 'POST', body: b });
     $('note').textContent = '';
     toast((editing ? 'تعدّل. ' : 'انجدول: ') + fmtAt(at));
-    closeEditor(); refresh();
+    if (!editing) draftClear(); closeEditor(); refresh();
   });
 }
-function afterPublish() { closeEditor(); refresh(); }
+function afterPublish() { if (!editing) draftClear(); closeEditor(); refresh(); }
 async function publishScheduled(s) {
   if (!s) return;
   if (data.ig && (s.out_keys || []).length) {
@@ -2135,6 +2137,60 @@ function gridPreview() {
     <p style="font-size:15px">${!last ? 'ما فيه منشورات مسجّلة للحين.' : last.tone === tone ? 'انتبه: المنشور الجديد بنفس لون آخر منشور، الشطرنج بيختل.' : 'الألوان متبادلة، الشطرنج مضبوط.'}</p>
     <button type="button" class="btn cr" data-x>العودة</button>`);
   d.querySelector('[data-x]').onclick = () => d.remove();
+}
+
+// ---------- the video draft (2026-12-18): a video edit is kept on the phone as it changes, so a closed page, a reload or a
+// call never loses it. One draft, new videos only (a scheduled post is already kept in the app); it goes when the video is
+// scheduled or shared, or when «ابدأ جديد» is chosen. The picked files themselves are kept (IndexedDB), never uploaded.
+const DRAFT_DAYS = 7;
+let draftT = 0, draftOff = false;
+function draftDb() {
+  return new Promise((ok, no) => { try { const r = indexedDB.open('vofa-draft', 1); r.onupgradeneeded = () => r.result.createObjectStore('d'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
+}
+async function draftIo(fn) { const db = await draftDb(); try { return await new Promise((ok, no) => { const tx = db.transaction('d', 'readwrite'), s = tx.objectStore('d'); const r = fn(s); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error); }); } finally { db.close(); } }
+function draftSoon() { if (draftOff || editing || !isV() || !clips.length || restoring) return; clearTimeout(draftT); draftT = setTimeout(draftNow, 1500); }
+async function draftNow() {
+  clearTimeout(draftT); if (draftOff || editing || !isV() || !clips.length || restoring || magicking) return;
+  const base = [...new Set(clips.map(c => baseOf(c.src)))], mOf = i => base.indexOf(baseOf(i));
+  const files = base.map(i => srcs[i].file ? { file: srcs[i].file } : srcs[i].key ? { key: srcs[i].key } : null);
+  if (files.some(f => !f)) return;
+  const ve = videoEditNow(); ve.clips.forEach((c, k) => { c.m = mOf(clips[k].src); });
+  const d = { ts: Date.now(), mode, rtpl, stpl, sVid, tone, files, ve, fr: framingNow(), caption: $('capTxt').value, capEdited, prod, coverT, songVol, aud: audFile ? { file: audFile, name: audName } : audKey ? { key: audKey, name: audName } : null };
+  try { await draftIo(s => s.put(d, 'video')); return; } catch (e) {}
+  // where the browser won't keep files (private browsing), keep their bytes instead, up to 150 MB in all
+  const keep = [...files.filter(f => f.file).map(f => f.file), ...(audFile ? [audFile] : [])];
+  if (keep.reduce((a, f) => a + f.size, 0) > 150e6) return;
+  const raw = async f => ({ buf: await f.arrayBuffer(), name: f.name, type: f.type });
+  try {
+    for (const f of d.files) if (f.file) f.raw = await raw(f.file), delete f.file;
+    if (d.aud && d.aud.file) d.aud.raw = await raw(d.aud.file), delete d.aud.file;
+    await draftIo(s => s.put(d, 'video'));
+  } catch (e) { console.log('draft', e && e.name); }
+}
+async function draftGet() {
+  try {
+    const d = await draftIo(s => s.get('video')); if (!(d && Date.now() - d.ts < DRAFT_DAYS * 864e5 && (d.files || []).length)) return null;
+    const unraw = r => new File([r.buf], r.name || 'video.mp4', { type: r.type || 'video/mp4' });
+    for (const f of d.files) if (f.raw) f.file = unraw(f.raw), delete f.raw;
+    if (d.aud && d.aud.raw) d.aud.file = unraw(d.aud.raw), delete d.aud.raw;
+    return d;
+  } catch (e) { return null; }
+}
+function draftClear() { clearTimeout(draftT); draftIo(s => s.delete('video')).catch(() => {}); }
+// opening «أنشر» for something new: offer the draft first
+async function draftOffer() {
+  const d = await draftGet(); if (!d || editing || hasMedia || $('pEd').hidden) return;
+  const when = fmtAt(d.ts), n = d.ve.clips.length;
+  if (!await ask('تكمل الفيديو اللي ما خلّصته؟', `فيديو فيه ${n === 1 ? 'مقطع واحد' : n + ' مقاطع'}، آخر تعديل ${when}.`, 'كمّل', 'ابدأ جديد')) { draftClear(); return; }
+  if (editing || hasMedia || $('pEd').hidden) return;
+  rtpl = d.rtpl || rtpl; stpl = d.stpl || stpl; sVid = !!d.sVid; setTone(d.tone === 'c' ? 'c' : 'b'); setMode(d.mode === 'story' ? 'story' : 'reel');
+  restoring = true; hasMedia = true; capEdited = !!d.capEdited; prod = d.prod || ''; coverT = d.coverT || 0;
+  pending = { st: { z: d.fr.z || 1, r: 0, x: d.fr.x || 0, y: d.fr.y || 0 }, adj: { b: d.fr.light || 0, w: d.fr.warmth || 0 }, after: () => { $('capTxt').value = String(d.caption || ''); } };
+  $('capTxt').value = String(d.caption || '');
+  if (d.aud) { if (d.aud.file) { audFile = d.aud.file; audName = d.aud.name || ''; aud.src = URL.createObjectURL(d.aud.file); } else { audKey = d.aud.key; audName = d.aud.name || ''; aud.src = pubUrl(d.aud.key); } }
+  await loadVideo(d.files.map(f => f.file ? { url: URL.createObjectURL(f.file), file: f.file } : { url: pubUrl(f.key), key: f.key }), d.ve, d.fr, false);
+  songVol = d.songVol ?? 0.8; setVol(); undoStack = []; redoStack = []; vxBtns();
+  toast('رجع الفيديو مثل ما تركته');
 }
 
 // ---------- open / close ----------
@@ -2189,6 +2245,7 @@ function openEditor(o) {
   }
   $('pEd').hidden = false; $('pEd').scrollTop = 0; document.body.style.overflow = 'hidden';
   if (o.note) $('note').textContent = o.note;
+  if (!it && o.mode !== 'review' && !o.noDraft) draftOffer();
 }
 function closeEditor() { pause(); $('pEd').hidden = true; if (!$('sheets').children.length) document.body.style.overflow = ''; }
 
@@ -2206,7 +2263,9 @@ function wire() {
   document.fonts && vfonts().then(() => { if (isV() && texts.length) draw(); });
   vxWire();
 
-  $('edBack').onclick = async () => { if (hasMedia && !await ask('ترجع بدون حفظ؟', 'التعديلات اللي ما جدولتها أو نشرتها بتروح.', 'أرجع', 'أكمل')) return; closeEditor(); };
+  $('edBack').onclick = async () => {
+    if (!editing && isV() && clips.length && !magicking) { await draftNow(); closeEditor(); toast('انحفظ الفيديو كمسودة. تكمل عليه لما تفتح «أنشر».'); return; }
+    if (hasMedia && !await ask('ترجع بدون حفظ؟', 'التعديلات اللي ما جدولتها أو نشرتها بتروح.', 'أرجع', 'أكمل')) return; closeEditor(); };
   $('mTabs').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.m === mode) return; const keep = { tone }; resetEditor(); setTone(keep.tone); expected = chainTone(); setMode(b.dataset.m); });
   $('tB').onclick = () => pickTone('b'); $('tC').onclick = () => pickTone('c');
   $('sticker').onchange = e => { sticker = e.target.checked; setMode('story'); };
@@ -2244,7 +2303,7 @@ function wire() {
   $('slideUndo').onclick = () => $('undo').click(); // «تراجع» one step, like the button under the photo (Khalid, 16 Dec 2026)
   $('slideOrd').onclick = () => { slideOrd = !slideOrd; drawSlides(); };
   $('slideDel').onclick = () => { if (slides.length < 2) return; slides.splice(cur, 1); cur = Math.max(0, cur - 1); const x = slides[cur]; restoring = true; pending = { st: x.st, adj: x.adj }; photo.src = x.url; drawSlides(); };
-  $('capTxt').oninput = () => { capEdited = true; };
+  $('capTxt').oninput = () => { capEdited = true; draftSoon(); };
 
   // drag, pinch, long-press for the original
   const stage = $('stage'), hint = $('hint'); let pts = {}, pinch = null, lpT = 0, lpXY = null;
@@ -2321,6 +2380,7 @@ window.VofaPost = {
   },
   refresh,
   // for the editor test (app/tests/editor-webkit.mjs): what the player and the bar show
+  async _draft() { try { await draftNow(); } catch (e) { return 'err ' + e.message; } const x = await draftGet(); return x ? { n: x.ve.clips.length, f: x.files.map(f => f.file ? 'file' : 'key') } : null; },
   _an() { return srcs.map(s => s.an2 && { fps: s.an2.fps, n: s.an2.t.length, sh: s.an2.sh.map(x => +x.toFixed(1)), br: s.an2.br.map(x => +x.toFixed(2)), vx: s.an2.vx.map(x => +x.toFixed(2)), vz: s.an2.vz.map(x => +x.toFixed(3)), res: s.an2.res.map(x => +x.toFixed(2)) }); },
   _t() { return { magicking, cl: clips.map(c => [c.src, c.a, c.b, c.sp, c.xf || 0, c.tr || 0]), clips: clips.length, curT, playing, vidT: vid ? vid.currentTime : 0, bar: barT(), pps, busy: !!document.querySelector('.vbusy:not(.out)'), th: srcs.map(x => x.th.length), dur: srcs.map(x => x.dur), ready: vid ? vid.readyState : 0, tries: srcs.map(x => x.tries) }; },
   // from the «حان وقت المنشور» notification: open that post on «شارك إلى إنستغرام»
