@@ -131,6 +131,9 @@ const css = `
 .seg3 button.on{background:var(--brown);color:var(--cream)}.seg3 small{font-size:12px;margin-inline-start:4px;color:var(--gold);opacity:.95}
 .seg3 button:not(.on) small{color:var(--olive)}
 .stick{position:sticky;top:0;z-index:5;background:var(--cream);padding:6px 0 6px;margin:0 -16px;padding-inline:16px}
+/* video (2026-12-18): the play bar stays under the picture and the picture is a little smaller, so picture, play bar, timeline and tools fit one phone screen, like CapCut and Edits */
+.pe.isv .stage{width:min(100%,calc(38vh * var(--ar,.8)))}
+.stick .vxbar{background:var(--brown);color:var(--cream);border-radius:14px;padding:6px 10px;margin:8px -8px 0}
 .stage{position:relative;margin:0 auto;border-radius:10px;overflow:hidden;box-shadow:0 6px 22px color-mix(in srgb,var(--brown) 18%,transparent);touch-action:none;background:var(--brown);width:min(100%,calc(46vh * var(--ar,.8)))}
 .stage canvas{width:100%;height:100%;display:block}
 .phint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:color-mix(in srgb,var(--brown) 75%,transparent);color:var(--cream);padding:6px 14px;border-radius:99px;font-size:14px;pointer-events:none;transition:opacity .25s;white-space:nowrap}
@@ -229,7 +232,7 @@ let data = { posts: [], schedule: [], lastTone: null, expected: null, ig: false,
 let body = null, built = false;
 let mode = 'post', M = MODES.post, sVid = false, sticker = false, showOrig = false, stpl = 'basic', rtpl = 'arch', ptpl = 'arch';
 let st = { z: 1, r: 0, x: 0, y: 0 }, adj = { b: 0, w: 0 }, showGrid = false, recording = false;
-let stripping = false, slideOrd = false, curFile = null, origKey = null, userFramed = false, slides = [], cur = 0, pending = null, restoring = false;
+let slideOrd = false, curFile = null, origKey = null, userFramed = false, slides = [], cur = 0, pending = null, restoring = false;
 let special = false, batch = false;
 let editing = null, toneOk = false, expected = null, prod = '', capEdited = false, hasMedia = false;
 let cv, ctx, logo, logoB, photo, vid;
@@ -332,7 +335,7 @@ const flipList = () => data.schedule.filter(s => ['post', 'carousel', 'reel'].in
 async function flipAll() {
   const L = flipList(); if (!L.length) return;
   if (!await ask('تقلب ألوان المجدول؟', `البني يصير كريمي والكريمي بني في ${L.length === 1 ? 'منشور واحد' : L.length + ' منشورات'}. المنشورات المميزة ما تتغيّر.`, 'إيه، اقلبها', 'العودة')) return;
-  const ready = () => new Promise((ok, no) => { const t0 = Date.now(); const k = () => { if (!pending && !restoring && !stripping && hasMedia && (isV() ? vid.readyState >= 2 : photo.complete && photo.naturalWidth > 0)) return setTimeout(ok, 150); if (Date.now() - t0 > 40000) return no(new Error('load')); setTimeout(k, 100); }; k(); });
+  const ready = () => new Promise((ok, no) => { const t0 = Date.now(); const k = () => { if (!pending && !restoring && !magicking && hasMedia && (isV() ? vid.readyState >= 2 : photo.complete && photo.naturalWidth > 0)) return setTimeout(ok, 150); if (Date.now() - t0 > 40000) return no(new Error('load')); setTimeout(k, 100); }; k(); });
   let done = 0;
   try {
     for (const s of [...L].sort((a, b) => a.publish_at - b.publish_at)) {
@@ -424,7 +427,7 @@ function buildEditor() {
     <p class="hint pcenter" id="frameNote">اضغط مطوّلًا على الصورة عشان تشوف الأصل بدون تعديل.</p>
     <p class="hint pcenter" id="vidPickNote" hidden>لما تختار الفيديو من الصور، اضغط «الخيارات» واختر «الحالي» عشان ما ينضغط.</p>
     <div class="vxbox" id="vxRow" hidden>
-      <div class="vxbar"><button type="button" class="vxb" id="vxPlay" aria-label="تشغيل"></button><span class="vxtime" id="vxTime"></span><span class="vxgap"></span><button type="button" class="vxb" id="vxUndo" aria-label="تراجع">${IC.undo}</button><button type="button" class="vxb" id="vxRedo" aria-label="إعادة">${IC.redo}</button><button type="button" class="vxb" id="vxMute" aria-label="كتم صوت المقطع"></button></div>
+      <div class="vxbar" id="vxTop"><button type="button" class="vxb" id="vxPlay" aria-label="تشغيل"></button><span class="vxtime" id="vxTime"></span><span class="vxgap"></span><button type="button" class="vxb" id="vxUndo" aria-label="تراجع">${IC.undo}</button><button type="button" class="vxb" id="vxRedo" aria-label="إعادة">${IC.redo}</button><button type="button" class="vxb" id="vxMute" aria-label="كتم صوت المقطع"></button></div>
       <div class="vxtl" id="vxTl"><div class="vxsc" id="vxSc"><div class="vxin" id="vxIn"><div class="vxz" id="vxZ"><div class="vxrul" id="vxRul"></div><div class="vxtrk" id="vxTrk"></div><div class="vxlane" id="vxLane"></div></div></div></div><div class="vxph" aria-hidden="true"></div></div>
       <div id="vxTools"></div><div class="vxpan" id="vxPan" hidden></div>
       <p class="vxhint" id="vxHint"></p>
@@ -594,7 +597,7 @@ function draw(forExport) {
 }
 let raf = 0;
 function loop() {
-  if (isV() && playing && !recording) { if (!stepPlay(true)) { pause(); return; } showT(); setScroll(curT); }
+  if (isV() && playing && !recording) { if (!stepPlay(true)) { pause(); return; } showT(); headAt(clockT()); }
   if (!recording) draw();
   if (isV() && playing && !recording) raf = requestAnimationFrame(loop);
 }
@@ -628,7 +631,7 @@ function setMode(m) {
   $('file').accept = m === 'reel' ? 'video/*' : m === 'story' ? 'image/*,video/*' : 'image/*'; $('file').multiple = m === 'reel';
   $('pickLbl').textContent = R ? 'اختر الصورة' : editing && !R ? (m === 'reel' || (m === 'story' && sVid) ? 'تغيير الفيديو' : 'تغيير الصورة') : m === 'reel' ? 'اختر فيديو' : m === 'story' ? 'اختر صورة أو فيديو' : 'اختر صورة';
   $('hint').textContent = hasMedia ? (isV() ? 'اسحب لتحريك الفيديو' : 'اسحب لتحريك الصورة') : $('pickLbl').textContent;
-  $('vidRow').hidden = !isV(); $('dCov').hidden = m !== 'reel'; $('vxRow').hidden = !(isV() && clips.length); $('dCar').hidden = m !== 'post'; $('dCap').hidden = m === 'story' || R;
+  $('vidRow').hidden = !isV(); $('dCov').hidden = m !== 'reel'; $('vxRow').hidden = !(isV() && clips.length); vxLayout(); $('dCar').hidden = m !== 'post'; $('dCap').hidden = m === 'story' || R;
   $('dStory').hidden = !(m === 'story' && stpl === 'basic'); $('tones').hidden = R || (m === 'story' && stpl === 'ramadan'); renderTpl();
   $('rmTxt').hidden = !(m === 'story' && stpl === 'ramadan');
   $('vidPickNote').hidden = !(m === 'reel' || m === 'story');
@@ -680,7 +683,7 @@ function renderTpl() {
 const MAXC = 10, MINL = 0.3, SPEEDS = [0.5, 1, 1.5, 2], LANE = 34, TRK = 58;
 const VCOL = [['#FFF5E1', 'كريمي'], ['#FFE1A6', 'أصفر'], ['#33211A', 'بني'], ['#6B6B3A', 'أخضر']];
 let srcs = [], clips = [], texts = [], ci = 0, curT = 0, playing = false, muted = true, vsel = null, vtool = null, wantPlay = false;
-let pps = 40, vTok = 0, stripTok = 0, tid = 0, songVol = 0.8, vid0 = null, thumbQ = Promise.resolve(), noText = false, tdrag = null, hdrag = null;
+let pps = 40, vTok = 0, tid = 0, songVol = 0.8, vid0 = null, thumbQ = Promise.resolve(), noText = false, tdrag = null, hdrag = null;
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 const r2 = v => Math.round(v * 100) / 100;
 const fmtS = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = Math.floor(t + 1e-6 - m * 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -706,20 +709,70 @@ function underAt(T) { if (!isV() || clips.length < 2) return null; const S = sta
 function clipAt(T) { const S = starts(); for (let k = clips.length - 1; k > 0; k--) if (T >= S[k] - 1e-6) return { k, s: S[k] }; return { k: 0, s: 0 }; }
 function srcTime(k, T, s) { const c = clips[k]; return Math.max(c.a, Math.min(c.b - 0.001, c.a + Math.max(0, T - s) * c.sp)); }
 const frOf = f => ({ z: f && +f.z || 1, r: 0, x: f && +f.x || 0, y: f && +f.y || 0 });
-function seekEl(el, t) { return new Promise(ok => { let done = false; const f = () => { if (done) return; done = true; el.removeEventListener('seeked', f); ok(); }; el.addEventListener('seeked', f); try { el.currentTime = t; } catch (e) { f(); } setTimeout(f, 2000); }); }
-function whenData(el) { return new Promise(ok => { if (el.readyState >= 2) return ok(); const f = () => { el.removeEventListener('loadeddata', f); ok(); }; el.addEventListener('loadeddata', f); setTimeout(f, 15000); }); }
+function seekEl(el, t) { return new Promise(ok => { let done = false; const f = () => { if (done) return; done = true; el.removeEventListener('seeked', f); el.removeEventListener('error', f); ok(); }; el.addEventListener('seeked', f); el.addEventListener('error', f); if (el.error || !el.getAttribute('src')) return f(); try { el.currentTime = t; } catch (e) { f(); } setTimeout(f, 2000); }); }
+function whenData(el) { return new Promise(ok => { if (el.readyState >= 2) return ok(); const f = () => { el.removeEventListener('loadeddata', f); el.removeEventListener('error', f); ok(); }; el.addEventListener('loadeddata', f); el.addEventListener('error', f); setTimeout(f, 15000); }); }
 
+// some files report no length (Infinity) until the end is read: jump to the end once to learn it
+function fixDur(el) {
+  return new Promise(ok => {
+    let done = false; const fin = () => { if (done) return; done = true; el.removeEventListener('durationchange', f); el.removeEventListener('seeked', f); try { el.currentTime = 0; } catch (e) {} ok(isFinite(el.duration) ? el.duration : 0); };
+    const f = () => { if (isFinite(el.duration) && el.duration > 0) fin(); };
+    el.addEventListener('durationchange', f); el.addEventListener('seeked', f); try { el.currentTime = 1e9; } catch (e) { fin(); } setTimeout(fin, 3000);
+  });
+}
+// Safari now and then fails to open a freshly picked video (MediaError 4) or loses it while decoding (3); a fresh link to the
+// same file opens it (2026-12-18 test: 12 of 12). Up to two tries while opening, two more later, keeping the place.
+// until the source's current player has a picture (its player may be replaced after a failure)
+async function srcData(s, ms = 15000) { const t0 = Date.now(); while (s.el.readyState < 2 && Date.now() - t0 < ms) await Promise.race([whenData(s.el), wait(300)]); }
+function vEl() { const el = document.createElement('video'); el.playsInline = true; el.setAttribute('playsinline', ''); el.muted = true; el.preload = 'auto'; return el; }
 function mkSrc(o) {
-  const el = document.createElement('video');
-  el.playsInline = true; el.setAttribute('playsinline', ''); el.muted = true; el.preload = 'auto';
-  const s = { url: o.url, file: o.file || null, key: o.key || null, el, dur: 0, th: [], mi: null };
-  s.ready = new Promise(ok => { const f = () => { s.dur = isFinite(el.duration) ? el.duration : 0; ok(); }; el.addEventListener('loadedmetadata', f, { once: true }); el.addEventListener('error', () => ok(), { once: true }); setTimeout(ok, 20000); });
-  el.addEventListener('seeked', () => { if (el === vid && !playing && !recording && !stripping) draw(); });
-  el.src = o.url; vxHold().appendChild(el); hookAudio(el);
+  const s = { url: o.url, file: o.file || null, key: o.key || null, el: null, dur: 0, th: [], mi: null, dec: null, tries: 0 };
+  let done = false, fin = null; s.ready = new Promise(ok => { fin = () => { if (!done) { done = true; ok(); } }; });
+  // a fresh <video> each time: one that failed once may never load again (2026-12-18 test)
+  const attach = url => {
+    const el = vEl(), old = s.el;
+    el.addEventListener('seeked', () => { if (el === vid && !playing && !recording) draw(); });
+    el.addEventListener('error', () => { if (s.el === el) lost(); });
+    el.addEventListener('loadedmetadata', async () => {
+      if (s.el !== el) return; let d = el.duration; if (!isFinite(d) || !(d > 0)) d = await fixDur(el);
+      if (isFinite(d) && d > 0) s.dur = d; fin(); if (el._resume) el._resume();
+    }, { once: true });
+    el.src = url; vxHold().appendChild(el); hookAudio(el); s.el = el;
+    if (old) { const was = vid === old; if (was) vid = el; try { old.pause(); old.removeAttribute('src'); old.load(); old.remove(); } catch (e) {} if (was) gains(); }
+    return el;
+  };
+  const lost = async () => {
+    if (s.tries >= (done ? 6 : 3)) { fin(); return; }
+    s.tries++; const old = s.el, t = old.currentTime || 0, go = done && playing && old === vid;
+    if (s.file) s.url = await freshUrl(s);
+    await wait(120 * s.tries); if (s.el !== old) return;
+    const el = attach(s.url);
+    if (done) el._resume = () => { try { el.currentTime = t; } catch (e) {} if (el === vid) { act(ci); if (go && playing) el.play().catch(() => {}); else draw(); } };
+    if (!go) s.warmP = warm(el);
+  };
+  setTimeout(fin, 20000);
+  attach(o.url);
   // iOS decodes frames only for a video that has played: start it muted for a moment
-  warm(el);
+  s.warmP = warm(s.el);
   srcs.push(s); return srcs.length - 1;
 }
+// a new link to a picked file; from the second try on, a copy held in memory (not over 300 MB) when the file itself won't read
+async function freshUrl(s) {
+  if (s.mem) return URL.createObjectURL(s.mem);
+  if (s.tries >= 2 && s.file.size < 300e6) { try { s.mem = new Blob([await s.file.arrayBuffer()], { type: s.file.type || 'video/mp4' }); return URL.createObjectURL(s.mem); } catch (e) {} }
+  return URL.createObjectURL(s.file);
+}
+// a second, hidden player of the same file for the bar's frames and «سحر»'s look, so background work never seeks or stops the
+// preview (2026-12-18: frames made on the preview held playback for up to 23 s and broke its decoding)
+function decOf(s) {
+  if (s.dec) return s.dec;
+  const d = document.createElement('video'); d.playsInline = true; d.setAttribute('playsinline', ''); d.muted = true; d.preload = 'auto';
+  // its own link to the file: two players reading one link at once is fragile
+  const u = () => s.mem ? URL.createObjectURL(s.mem) : s.file ? URL.createObjectURL(s.file) : s.url;
+  let tries = 0; d.addEventListener('error', () => { if (tries++ < 3 && s.dec === d) setTimeout(() => { if (s.dec !== d) return; d.removeAttribute('src'); d.load(); d.src = u(); d.load(); }, 150 * tries); });
+  d.src = u(); vxHold().appendChild(d); s.dec = d; return d;
+}
+function freeDec(s) { const d = s && s.dec; if (!d) return; s.dec = null; try { d.pause(); d.removeAttribute('src'); d.load(); d.remove(); } catch (e) {} }
 // a dissolve between two moments of one video needs a second player of it (a twin: same file, never uploaded twice)
 const baseOf = i => srcs[i] && srcs[i].twin != null ? srcs[i].twin : i;
 function twinsFor() {
@@ -734,10 +787,10 @@ function twinsFor() {
 function vxHold() { let h = document.getElementById('vxHold'); if (!h) { h = document.createElement('div'); h.id = 'vxHold'; h.setAttribute('aria-hidden', 'true'); h.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1'; document.body.appendChild(h); } return h; }
 function freeVideo() {
   vTok++; playing = false; wantPlay = false;
-  for (const s of srcs) { try { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); s.el.remove(); } catch (e) {} }
+  for (const s of srcs) { freeDec(s); try { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); s.el.remove(); } catch (e) {} }
   srcs = []; clips = []; texts = []; ci = 0; curT = 0; magicN = 0; vsel = null; vtool = null; muted = true; songVol = 0.8; tdrag = hdrag = null;
   if (vid0) vid = vid0; thumbQ = Promise.resolve();
-  if ($('vxRow')) $('vxRow').hidden = true;
+  if ($('vxRow')) { $('vxRow').hidden = true; vxLayout(); }
 }
 // the loading screen while videos load and their frames are made: the page shows again only when every clip is ready
 // on the bar (Khalid, 16 Dec 2026). vbSay(n) starts it for n videos; the returned function counts one more ready.
@@ -748,7 +801,8 @@ function vbSay(n) {
   say(); return { at(i, f) { P[i] = Math.max(P[i] || 0, f); say(); }, off() { dead = true; B.off(key); } };
 }
 // each video: loaded 15%, its frames on the bar the rest
-async function waitThumbs(list, vb) { list.forEach(i => vb.at(i, 0.15)); await Promise.race([Promise.all(list.map(i => queueThumbs(i, f => vb.at(i, 0.15 + 0.85 * f)).then(() => vb.at(i, 1)))), wait(120000)]); }
+// the first frames of each clip (a quick pass) lift the screen; the rest fill in behind, on a hidden player
+async function waitThumbs(list, vb) { list.forEach(i => vb.at(i, 0.15)); await Promise.all(list.map(i => Promise.race([queueThumbs(i, f => vb.at(i, 0.15 + 0.85 * f)), wait(6000)]).then(() => vb.at(i, 1)))); }
 async function loadVideo(list, ve, fr0, fresh) { const vb = vbSay(list.length); try { await loadVideo0(list, ve, fr0, fresh, vb); } finally { vb.off(); } }
 // a new project from picked or saved videos; ve: the saved video_edit (this version or the earlier trim), fr0: the saved framing
 async function loadVideo0(list, ve, fr0, fresh, vb) {
@@ -763,17 +817,20 @@ async function loadVideo0(list, ve, fr0, fresh, vb) {
   if (!cl.length) { toast('ما قدرت أفتح الفيديو.'); hasMedia = false; return; }
   clips = cl; twinsFor();
   if (ve && ve.v === 2) { muted = !!ve.muted; texts = (ve.texts || []).map(t => ({ id: ++tid, s: String(t.s || ''), t0: +t.t0 || 0, t1: +t.t1 || 0, x: t.x == null ? 0.5 : +t.x, y: t.y == null ? 0.5 : +t.y, size: +t.size || 72, color: /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#FFF5E1', bg: !!t.bg })).filter(t => t.s); }
-  act(0); await whenData(vid); if (tok !== vTok) return;
+  act(0); await srcData(srcs[clips[0].src]); act(0); if (tok !== vTok) return;
   const p = pending; pending = null;
   if (p) { adj = p.adj ? { ...p.adj } : { b: 0, w: 0 }; $('bright').value = adj.b; $('warm').value = adj.w; }
   $('zoom').value = st.z; clamp();
   fitPps(); curT = 0; vxAll(); await seekT(0, true);
+  vxScroll();
   if (p && p.after) p.after();
   if (mode === 'reel' && coverT) $('coverT').value = Math.round(1000 * Math.min(1, coverT / Math.max(0.01, total())));
   setTimeout(() => { restoring = false; }, 0);
   $('hint').textContent = 'اسحب لتحريك الفيديو'; showHint(); $('pickLbl').textContent = 'تغيير الفيديو';
-  if (fresh) { autoAI(); wantPlay = true; }
+  if (fresh) autoAI();
   await waitThumbs([...new Set(clips.map(c => baseOf(c.src)))], vb);
+  if (fresh && tok === vTok && !playing && !recording) play();
+  if (fresh) draftSoon();
 }
 
 // ---------- preview player ----------
@@ -806,17 +863,19 @@ function songAt(T, go) {
 }
 function play() {
   if (!clips.length || recording) return;
-  if (stripping) { wantPlay = true; vxBtns(); return; }
   if (curT >= total() - 0.05) curT = 0;
-  graph();
   const { k, s } = clipAt(curT); act(k); vid.currentTime = srcTime(k, curT, s);
-  playing = true; gains();
-  vid.play().catch(() => { playing = false; vxBtns(); });
+  playing = true; gains(); clk = null;
+  // a play the browser refuses with sound (no tap behind it, e.g. right after loading) goes on muted; the next tap brings the sound
+  const el = vid; el.play().catch(e => {
+    if (e && e.name === 'NotAllowedError' && !el.muted && playing && el === vid) { el.muted = true; return el.play().catch(() => { playing = false; headCommit(); vxBtns(); }); }
+    if (el === vid) { playing = false; headCommit(); vxBtns(); }
+  });
   const u = underAt(curT); if (u && u.el !== vid) { u.el.currentTime = u.t; u.el.play().catch(() => {}); }
   songAt(curT, true);
   cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); vxBtns();
 }
-function pause() { wantPlay = false; const was = playing; playing = false; if (vid) vid.pause(); for (const x of srcs) if (!x.el.paused) x.el.pause(); aud.pause(); cancelAnimationFrame(raf); if (was && !recording) draw(); vxBtns(); }
+function pause() { wantPlay = false; const was = playing; playing = false; if (vid) vid.pause(); for (const x of srcs) if (!x.el.paused) x.el.pause(); aud.pause(); cancelAnimationFrame(raf); headCommit(); if (was && !recording) draw(); vxBtns(); }
 // moves the preview on through the clips; false at the end when it should not start again
 function stepPlay(wrap) {
   const c = clips[ci]; if (!c) return false; const t = vid.currentTime;
@@ -826,7 +885,7 @@ function stepPlay(wrap) {
     if (ci + 1 >= clips.length && !wrap) return false;
     // with a dissolve the outgoing clip plays on under the new one
     const nk = ci + 1 < clips.length ? ci + 1 : 0, prev = vid; act(nk); if (prev !== vid && !(nk > 0 && xo)) prev.pause();
-    vid.currentTime = clips[nk].a; vid.play().catch(() => {});
+    vid.currentTime = clips[nk].a; { const el = vid; el.play().catch(e => { if (e && e.name === 'NotAllowedError' && !el.muted) { el.muted = true; el.play().catch(() => {}); } }); }
     curT = starts()[nk]; if (nk === 0) songAt(0, true); return true;
   }
   curT = starts()[ci] + (t - c.a) / c.sp;
@@ -840,6 +899,14 @@ function stepPlay(wrap) {
 function fitPps() { const w = ($('vxSc') && $('vxSc').clientWidth) || 340; pps = Math.max(12, Math.min(90, w * 0.8 / Math.max(0.5, total()))); }
 let progX = -1, scrubRaf = 0;
 function setScroll(T) { const sc = $('vxSc'); if (!sc) return; const x = Math.round(T * pps); if (Math.abs(sc.scrollLeft - x) < 1) return; progX = x; sc.scrollLeft = x; }
+// while playing, the bar moves by a transform from the playing time on every screen frame: setting scrollLeft 60 times a second
+// lagged and fought the finger on iOS (2026-12-18: bar 0.1 to 0.15 s behind the video). Pausing hands the place back to scrollLeft.
+let headX = 0, clk = null;
+function headAt(T) { const sc = $('vxSc'), inn = $('vxIn'); if (!sc || !inn) return; const off = Math.round((sc.scrollLeft - T * pps) * 2) / 2; if (off === headX) return; headX = off; inn.style.transform = off ? `translate3d(${off}px,0,0)` : ''; }
+function headCommit() { const inn = $('vxIn'); if (inn && (headX || inn.style.transform)) { inn.style.transform = ''; headX = 0; } setScroll(curT); }
+// the time the bar shows: the playing time, never going back by a hair within a clip (currentTime can step back a little on iOS)
+function clockT() { const now = performance.now(); if (!clk || clk.ci !== ci || curT < clk.t - 0.3 || curT > clk.t + 0.5) clk = { ci, t: curT, at: now }; else if (curT >= clk.t) clk = { ci, t: curT, at: now }; return clk.t; }
+const barT = () => { const sc = $('vxSc'); return sc ? (sc.scrollLeft - headX) / pps : 0; };
 function showT() { const e = $('vxTime'); if (e) e.textContent = fmtS(curT) + ' / ' + fmtS(total()); }
 function vxBtns() {
   if (!$('vxPlay')) return;
@@ -848,8 +915,17 @@ function vxBtns() {
   $('vxMute').innerHTML = muted ? IC.mute : IC.vol; $('vxMute').classList.toggle('on', muted);
   $('vxMute').setAttribute('aria-label', muted ? 'صوت المقطع مكتوم، اضغط لتشغيله' : 'كتم صوت المقطع');
 }
+// video: the play bar moves under the picture (inside the part that stays on screen) and «تغيير الفيديو» goes under the tools
+// bring picture, play bar, timeline and tools into view together
+function vxScroll() { const pe = $('pEd'), k = $('stage').parentElement; if (pe.hidden) return; const d = k.getBoundingClientRect().top - pe.getBoundingClientRect().top; if (d > 4) pe.scrollTo({ top: pe.scrollTop + d, behavior: 'smooth' }); }
+function vxLayout() {
+  const on = isV() && clips.length > 0, top = $('vxTop'), pick = $('pickLbl') && $('pickLbl').parentElement; if (!top) return;
+  $('pEd').classList.toggle('isv', on);
+  if (on && top.parentElement !== $('stage').parentElement) { $('stage').parentElement.insertBefore(top, $('bar')); $('vxRow').after(pick); }
+  else if (!on && top.parentElement !== $('vxRow')) { $('vxRow').prepend(top); $('bar').after(pick); }
+}
 function vxAll() {
-  const row = $('vxRow'); row.hidden = !(isV() && clips.length); if (row.hidden) return;
+  const row = $('vxRow'); row.hidden = !(isV() && clips.length); vxLayout(); if (row.hidden) return;
   clampTexts(); renderTrack(); renderLane(); drawRuler(); renderTools(); vxBtns(); showT(); setScroll(curT);
 }
 function drawRuler() {
@@ -984,7 +1060,7 @@ function renderTools() {
   } else {
     vsel = null;
     list = tool('magic', IC.magic, 'سحر', magicking) + tool('add', IC.clip, 'مقطع') + tool('text', IC.text, 'نص') + tool('music', IC.music, aud.src ? 'الأغنية' : 'إضافة صوت', vtool === 'music');
-    hint = magicking ? 'سحر يختار أحلى اللقطات…' : 'اسحب الشريط للتنقل. اضغط على المقطع أو النص لتعديله. «سحر» يسوي فيديو 15 ثانية من مقاطعك بضغطة.';
+    hint = magicking ? 'سحر يختار أهدأ اللقطات…' : 'اسحب الشريط للتنقل. اضغط على المقطع أو النص لتعديله. «سحر» يختار أهدأ لقطاتك ويسوي منها فيديو بضغطة.';
   }
   T.innerHTML = head + `<div class="vxrow">${list}</div>`; H.textContent = hint;
   T.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => doTool(b.dataset.tool));
@@ -1050,40 +1126,200 @@ async function addFiles0(fs, replaceK, vb) {
   }
   await waitThumbs(ok, vb); if (tok !== vTok) return;
   toast(replaceK != null ? 'انستبدل المقطع' : ok.length === 1 ? 'انضاف المقطع' : `انضافت ${ok.length} مقاطع`);
+  draftSoon();
 }
 
-// ---------- «سحر»: one tap makes a 15-second product video from the clips (Khalid, 16 Dec 2026) ----------
-// Learned from Khalid's four sample videos: a new shot about every 1.7 s, plain cuts, normal speed, gentle camera moves;
-// the strongest wide shot first, then close-ups, hands at work and other angles in turn, and the finished product last.
-// No ending screen and nothing in the corner: the Vofa template already carries the logo. Every press gives another version.
+// ---------- «سحر»: one tap makes a calm product video from the clips ----------
+// Khalid, 18 Dec 2026 (replaces the 16 Dec quick-cut version): slow, smooth close shots of the product, and if there are any,
+// a wider shot that moves in closer. No transitions at all (no dissolve, no darkening, no push-cut, no slow motion): plain cuts,
+// and the smoothness comes from the camera's own steady movement. Each shot 2 to 15 s, the whole video 10 to about 35 s.
+// The finished product closes. Cuts land on the song's beat when one was added. Every press gives another version.
 let magicking = false, magicN = 0, beatCache = null;
-const MAG_LEN = 2.75, MAG_TARGET = 15; // each shot 2.5 to 3 s on screen (Khalid, 16 Dec 2026)
-// Khalid, 16 Dec 2026, after trying it: the hard cuts landed mid-zoom and looked rough. Now each shot is a steady stretch that
-// starts and ends while the camera is calm, and shots melt into each other (a half-second dissolve) instead of jumping.
+// @magic-plan-start (pure: no page, no video; tests/magic-plan.mjs runs it in Node)
+const MAG = { minShot: 2, maxShot: 15, minTot: 10, maxTot: 35, fps: [2, 4] };
 function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-// looks at each source a few times a second: sharpness, colour, light and how much the picture moves
+// one small grey picture: sharpness, colour, light, and how close the shot is (a sharp middle over a soft background)
+function frameFeat(d, w, h) {
+  const Y = new Float32Array(w * h); let sat = 0, br = 0;
+  for (let p = 0, q = 0; q < w * h; p += 4, q++) { const r = d[p], g = d[p + 1], b = d[p + 2]; Y[q] = 0.299 * r + 0.587 * g + 0.114 * b; br += Y[q]; sat += Math.max(r, g, b) - Math.min(r, g, b); }
+  const cell = new Float64Array(9), cnt = new Float64Array(9); let sh = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const q = y * w + x, v = Math.abs(4 * Y[q] - Y[q - 1] - Y[q + 1] - Y[q - w] - Y[q + w]); sh += v;
+    const k = Math.min(2, Math.floor(3 * y / h)) * 3 + Math.min(2, Math.floor(3 * x / w)); cell[k] += v; cnt[k]++;
+  }
+  for (let k = 0; k < 9; k++) cell[k] /= cnt[k] || 1;
+  const mx = Math.max(...cell) || 1, edge = (cell[0] + cell[1] + cell[2] + cell[3] + cell[5] + cell[6] + cell[7] + cell[8]) / 8;
+  const soft = [0, 1, 2, 3, 5, 6, 7, 8].filter(k => cell[k] < 0.35 * mx).length / 8;
+  const ratio = (cell[4] + 1) / (edge + 1), close = Math.max(0, Math.min(1, 0.6 * Math.min(1, Math.log(Math.max(1, ratio)) / Math.log(4)) + 0.4 * soft));
+  return { Y, sh: sh / ((w - 2) * (h - 2)), sat: sat / (w * h * 255), br: br / (w * h * 255), close };
+}
+// how the camera moved between two pictures: across (dx, dy, in parts of the width and height) and in or out (z > 1: moved in),
+// and what is left over once that is taken out (res: hands at work, steam, or a different scene)
+function motionOf(A, B, w, h) {
+  // coarse to fine: a quarter-size search over a wide range, then a fine search around the best guess
+  const half = (Y, w0, h0) => { const w1 = w0 >> 1, h1 = h0 >> 1, o = new Float32Array(w1 * h1); for (let y = 0; y < h1; y++) for (let x = 0; x < w1; x++) { const q = 2 * y * w0 + 2 * x; o[y * w1 + x] = (Y[q] + Y[q + 1] + Y[q + w0] + Y[q + w0 + 1]) / 4; } return { Y: o, w: w1, h: h1 }; };
+  const sadAt = (P, Q, w0, h0, dx, dy, z, st) => { const cx = w0 / 2, cy = h0 / 2; let s = 0, k = 0; for (let y = Math.round(h0 * 0.2); y < h0 * 0.8; y += st) for (let x = Math.round(w0 * 0.2); x < w0 * 0.8; x += st) { const fx = cx + (x - cx) / z - dx, fy = cy + (y - cy) / z - dy, sx = Math.floor(fx), sy = Math.floor(fy); if (sx < 0 || sy < 0 || sx >= w0 - 1 || sy >= h0 - 1) continue; const u = fx - sx, v = fy - sy, q = sy * w0 + sx; s += Math.abs(Q[y * w0 + x] - ((P[q] * (1 - u) + P[q + 1] * u) * (1 - v) + (P[q + w0] * (1 - u) + P[q + w0 + 1] * u) * v)); k++; } return k > 20 ? s / k : 1e9; };
+  const a1 = half(A, w, h), b1 = half(B, w, h), a2 = half(a1.Y, a1.w, a1.h), b2 = half(b1.Y, b1.w, b1.h);
+  let best = [1e9, 0, 0, 1]; const R = Math.max(3, Math.round(a2.w * 0.25));
+  for (let z = 0.92; z <= 1.0801; z += 0.02) for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const e = sadAt(a2.Y, b2.Y, a2.w, a2.h, dx, dy, z, 1); if (e < best[0]) best = [e, dx, dy, z]; }
+  let [, bx, by, bz] = best; bx *= 4; by *= 4;
+  // the zoom is hard to read on the small picture, so every zoom is tried again at full size (every other pixel), then refined
+  best = [1e9, bx, by, bz];
+  for (let zi = 0; zi <= 16; zi++) { const z = 0.92 + zi * 0.01; for (let dy = by - 3; dy <= by + 3; dy++) for (let dx = bx - 3; dx <= bx + 3; dx++) { const e = sadAt(A, B, w, h, dx, dy, z, 2); if (e < best[0]) best = [e, dx, dy, z]; } }
+  [, bx, by, bz] = best; best = [1e9, bx, by, bz];
+  for (const z of [bz - 0.005, bz, bz + 0.005]) for (let dy = by - 1; dy <= by + 1; dy++) for (let dx = bx - 1; dx <= bx + 1; dx++) { const e = sadAt(A, B, w, h, dx, dy, z, 1); if (e < best[0]) best = [e, dx, dy, z]; }
+  // half a pixel: a part-pixel slide otherwise passes for a small zoom
+  [, bx, by, bz] = best;
+  for (const z of [bz - 0.0025, bz, bz + 0.0025]) for (const dy of [by - 0.5, by, by + 0.5]) for (const dx of [bx - 0.5, bx, bx + 0.5]) { const e = sadAt(A, B, w, h, dx, dy, z, 1); if (e < best[0]) best = [e, dx, dy, z]; }
+  const [e0, fx, fy, fz] = best, sub = (m, z0, p) => { const den = Math.max(m - z0, p - z0); return den > 1e-9 ? Math.max(-0.5, Math.min(0.5, 0.5 * (m - p) / den)) : 0; }; // a V, not a bowl: SAD rises in straight lines
+  const dx = fx + 0.5 * sub(sadAt(A, B, w, h, fx - 0.5, fy, fz, 1), e0, sadAt(A, B, w, h, fx + 0.5, fy, fz, 1));
+  const dy = fy + 0.5 * sub(sadAt(A, B, w, h, fx, fy - 0.5, fz, 1), e0, sadAt(A, B, w, h, fx, fy + 0.5, fz, 1));
+  const z = fz + 0.0025 * sub(sadAt(A, B, w, h, fx, fy, fz - 0.0025, 1), e0, sadAt(A, B, w, h, fx, fy, fz + 0.0025, 1));
+  return { dx: dx / w, dy: dy / h, z, res: e0 / 255 };
+}
+// the plan: an = { [src]: { fps, t[], sh[], sat[], br[], close[], vx[], vy[], vz[], res[] } } (speeds per second), dur = { [src]: s }
+function magicPlan(an, dur, o = {}) {
+  const R = rng(o.seed || 1), jit = o.seed > 1 ? 0.25 : 0, used = Object.keys(an).map(Number);
+  const pool = x => used.flatMap(i => an[i][x]).sort((a, b) => a - b), pct = (a, p) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 1;
+  const satRef = pct(pool('sat'), 0.9) || 1, shAll = pct(pool('sh'), 0.9) || 1;
+  // each moment: is it usable (steady, sharp, lit, same scene) and how good it looks
+  const S = {};
+  for (const i of used) {
+    // sharpness against the clip's own best (a soft cake is not a blurry shot), with a little weight for the sharpest clips overall
+    const A = an[i], n = A.t.length, sp = [], jerk = [], ok = [], q = [], shRef = pct(A.sh.slice().sort((a, b) => a - b), 0.9) || 1;
+    for (let j = 0; j < n; j++) sp.push(Math.hypot(A.vx[j], A.vy[j], A.vz[j] * 0.7));
+    for (let j = 0; j < n; j++) { const a = Math.max(0, j - 1), b = Math.min(n - 1, j + 1); const ex = (A.vx[a] + A.vx[b]) / 2, ey = (A.vy[a] + A.vy[b]) / 2, ez = (A.vz[a] + A.vz[b]) / 2; jerk.push(Math.hypot(A.vx[j] - ex, A.vy[j] - ey, (A.vz[j] - ez) * 0.3)); } // the zoom reading is the noisiest
+    for (let j = 0; j < n; j++) {
+      const cut = A.res[j] > 0.16 && j > 0, shake = jerk[j] > 0.07 || sp[j] > 0.4, blur = A.sh[j] < 0.45 * shRef || A.sh[j] < 0.08 * shAll, dark = A.br[j] < 0.12 || A.br[j] > 0.95;
+      ok.push(!(shake || blur || dark) && !cut ? 1 : cut ? -1 : 0);
+      q.push(Math.min(1.1, A.sh[j] / shRef) + 0.2 * Math.min(1, A.sh[j] / shAll) + 0.4 * Math.min(1.2, A.sat[j] / satRef) - (A.br[j] < 0.22 ? (0.22 - A.br[j]) * 4 : 0) + 0.7 * A.close[j] - 3 * jerk[j] - (sp[j] > 0.15 ? (sp[j] - 0.15) * 3 : 0));
+    }
+    S[i] = { sp, jerk, ok, q };
+  }
+  // calm stretches: runs of usable moments (a cut inside a clip ends a run)
+  const runs = [];
+  for (const i of used) { const A = an[i], dt = 1 / A.fps, ok = S[i].ok; let j = 0; while (j < ok.length) { if (ok[j] !== 1) { j++; continue; } let k = j; while (k + 1 < ok.length && ok[k + 1] === 1) k++; const a = Math.max(0.05, A.t[j] - dt / 2), b = Math.min(dur[i] - 0.05, A.t[k] + dt / 2); if (b - a >= MAG.minShot) runs.push({ i, a, b, j, k }); j = k + 1; } }
+  if (!runs.length) return { clips: [], why: 'shaky' };
+  const good = runs.reduce((s, r) => s + r.b - r.a, 0);
+  const target = Math.max(Math.min(MAG.minTot, good), Math.min(MAG.maxTot - 5, good * 0.6, Math.max(MAG.minTot + 4, 18 + (o.seed > 1 ? (R() - 0.5) * 8 : 0))));
+  // candidate shots inside each run: a slow product shot is 3 to 6 s; a move that keeps going smoothly may stay longer
+  const cands = [];
+  for (const r of runs) {
+    const A = an[r.i], s = S[r.i], D = r.b - r.a;
+    for (const L0 of [2.5, 3.5, 4.5, 6, 8, 11, 15]) {
+      const L = Math.min(L0, D, MAG.maxShot); if (L < MAG.minShot) continue;
+      for (let a = r.a; a + L <= r.b + 1e-6; a += 0.5) {
+        const js = []; for (let j = r.j; j <= r.k; j++) if (A.t[j] >= a && A.t[j] <= a + L) js.push(j); if (!js.length) continue;
+        const m = x => js.reduce((t, j) => t + x[j], 0) / js.length;
+        const vz = m(A.vz), push = vz > 0.012 ? Math.min(0.5, vz * 12) : 0, close0 = A.close[js[0]], close1 = A.close[js[js.length - 1]], cl = m(A.close);
+        const pref = L >= 3 && L <= 6.5 ? 0.15 : L > 6.5 ? (s.jerk && m(s.jerk) < 0.02 ? 0.05 : -0.15) : -0.05;
+        cands.push({ i: r.i, a, b: a + L, L, cl, push, wide: push > 0.1 && close1 - close0 > 0.05, v: m(s.q) + push + pref + (L === D ? 0.05 : 0) + (jit ? (R() - 0.5) * jit : 0) });
+        if (L === D) break;
+      }
+      if (L === D) break;
+    }
+  }
+  // pick: best first, never overlapping, each clip's later picks worth a little less so every clip is used
+  cands.sort((x, y) => y.v - x.v);
+  const got = [], per = {}; let tot = 0;
+  const free = c => got.every(g => g.i !== c.i || c.b + 0.4 <= g.a || c.a >= g.b + 0.4);
+  while (tot < target) {
+    let best = null, bv = -Infinity;
+    for (const c of cands) { if (!free(c) || tot + c.L > MAG.maxTot) continue; const v = c.v - 0.18 * (per[c.i] || 0) - (tot + c.L > target + 3 ? 0.4 : 0); if (v > bv) { bv = v; best = c; } }
+    if (!best) break; got.push(best); per[best.i] = (per[best.i] || 0) + 1; tot += best.L;
+  }
+  if (!got.length) return { clips: [], why: 'shaky' };
+  // two picks close together in one calm stretch become one longer shot (no jump cut), and if the video is still short,
+  // shots grow inside their calm stretches (a calm shot held longer suits the slow look)
+  const runOf = c => runs.find(r => r.i === c.i && c.a >= r.a - 1e-6 && c.b <= r.b + 1e-6);
+  const merge = () => { got.sort((x, y) => x.i - y.i || x.a - y.a); for (let k = 1; k < got.length; k++) { const p = got[k - 1], c = got[k]; if (p.i === c.i && runOf(p) === runOf(c) && c.a - p.b < 1.2 && c.b - p.a <= MAG.maxShot) { p.b = c.b; p.L = p.b - p.a; p.v = Math.max(p.v, c.v); p.cl = (p.cl + c.cl) / 2; p.push = Math.max(p.push, c.push); got.splice(k--, 1); } } tot = got.reduce((t, c) => t + c.L, 0); };
+  merge();
+  for (let pass = 0; pass < 40 && tot < target; pass++) {
+    let grew = false;
+    for (const c of got) { if (tot >= target) break; const r = runOf(c), room = x => got.every(g => g === c || g.i !== c.i || x.b + 0.4 <= g.a || x.a >= g.b + 0.4);
+      const step = Math.min(0.5, target - tot, MAG.maxShot - c.L); if (step <= 0.01) continue;
+      const fwd = R() < 0.5, tries = fwd ? [[0, step], [-step, 0]] : [[-step, 0], [0, step]];
+      for (const [da, db] of tries) { const x = { a: c.a + da, b: c.b + db }; if (r && x.a >= r.a - 1e-6 && x.b <= r.b + 1e-6 && room(x)) { c.a = x.a; c.b = x.b; c.L = c.b - c.a; tot += step; grew = true; break; } }
+    }
+    if (!grew) break;
+  }
+  merge();
+  // the order: a wide shot moving in opens if there is one, the closest, sharpest shot of the product closes,
+  // the clips take turns in between (each in its own time order), never two pieces of one clip back to back if it can be helped
+  const hero = got.reduce((a, c) => (c.cl + c.v * 0.5 > a.cl + a.v * 0.5 ? c : a));
+  const rest = got.filter(c => c !== hero), wides = rest.filter(c => c.wide || (c.push > 0.1 && c.cl < hero.cl));
+  const open = wides.length ? wides.reduce((a, c) => c.v > a.v ? c : a) : null;
+  const mid = rest.filter(c => c !== open), by = {}; for (const c of mid) (by[c.i] = by[c.i] || []).push(c);
+  for (const k in by) by[k].sort((x, y) => x.a - y.a);
+  const seq = open ? [open] : [];
+  while (Object.values(by).some(g => g.length)) {
+    const last = seq.length ? seq[seq.length - 1].i : -1;
+    const ks = Object.keys(by).filter(k => by[k].length).map(Number), pickK = ks.filter(k => k !== last).sort((x, y) => by[y].length - by[x].length)[0] ?? ks[0];
+    seq.push(by[pickK].shift());
+  }
+  const clean = a => a.every((c, n) => n === 0 || c.i !== a[n - 1].i);
+  if (seq.length && seq[seq.length - 1].i === hero.i) for (let k = seq.length - 2; k >= 0; k--) { const t = seq.filter((_, n) => n !== k).concat(seq[k]); if (clean(t.concat(hero))) { seq.splice(0, seq.length, ...t); break; } }
+  // still two pieces of one clip side by side: look for an order without that (each clip in its own time order, the hero last,
+  // the wide shot first if it can be), and if none, drop the weaker of such a pair while the video stays 10 s or longer
+  if (!clean(seq.concat(hero))) {
+    const items = seq.slice(), inTime = (c, rest) => !rest.some(x => x.i === c.i && x.a < c.a);
+    let found = null, needOpen = !!open;
+    const dfs = (a, left) => { if (found) return; if (!left.length) { if (clean(a.concat(hero))) found = a.slice(); return; }
+      for (const c of left) { const rest = left.filter(x => x !== c); if (!inTime(c, rest) || (a.length && a[a.length - 1].i === c.i) || (!a.length && needOpen && c !== open)) continue; a.push(c); dfs(a, rest); a.pop(); } };
+    dfs([], items); if (!found && needOpen) { needOpen = false; dfs([], items); }
+    if (found) seq.splice(0, seq.length, ...found);
+    else for (let k = seq.length - 1; k > 0; k--) { const a = seq[k - 1], b = seq[k]; if (a.i === b.i && tot - Math.min(a.L, b.L) >= MAG.minTot) { const x = a.v < b.v ? a : b; seq.splice(seq.indexOf(x), 1); tot -= x.L; } }
+  }
+  seq.push(hero);
+  // on the beat: each shot a whole number of beats, kept inside its calm stretch, 2 s at least
+  if (o.beat && o.beat.p > 0) {
+    for (const c of seq) { const r = runs.find(x => x.i === c.i && c.a >= x.a - 1e-6 && c.b <= x.b + 1e-6); let nb = Math.max(1, Math.round(c.L / o.beat.p)); while (nb * o.beat.p < MAG.minShot) nb++; let L = nb * o.beat.p; if (r && c.a + L > r.b) { const a2 = Math.max(r.a, r.b - L); if (r.b - a2 >= L - 1e-6) c.a = a2; else L = c.L; } c.b = c.a + L; c.L = L; }
+  }
+  return { clips: seq.map(c => ({ src: c.i, a: Math.round(c.a * 100) / 100, b: Math.round(c.b * 100) / 100 })), total: seq.reduce((s, c) => s + c.b - c.a, 0), shots: seq.map(c => ({ cl: +c.cl.toFixed(2), push: +c.push.toFixed(2), v: +c.v.toFixed(2) })) };
+}
+// @magic-plan-end
+// looks at each clip a few times a second on its hidden player (the preview stays as it is)
 async function magicLook(i, fps, prog, tok) {
-  const s = srcs[i]; if (s.an && s.an.fps >= fps) return s.an;
-  const el = s.el; if (el.readyState < 2) { await warm(el); await whenData(el); }
-  const w = 48, h = Math.max(48, Math.round(w * (el.videoHeight || 16) / (el.videoWidth || 9))), cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h;
-  const g = cv2.getContext('2d', { willReadFrequently: true }), n = Math.max(2, Math.floor(s.dur * fps)), an = { fps, t: [], sh: [], sat: [], br: [], mo: [] };
-  let prev = null;
-  for (let j = 0; j < n; j++) {
+  const s = srcs[i]; if (s.an2 && s.an2.fps >= fps) return s.an2;
+  if (s.bg) await Promise.race([s.bg, wait(8000)]);
+  let el = decOf(s); await Promise.race([whenData(el), wait(3000)]); if (el.readyState < 2) await warm(el);
+  if (el.readyState < 2) { freeDec(s); el = s.el; await srcData(s, 3000); }
+  const own = el === s.el, t0 = el.currentTime;
+  const w = 64, h = Math.max(36, Math.min(128, Math.round(w * (el.videoHeight || 16) / (el.videoWidth || 9)))), cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h;
+  const g = cv2.getContext('2d', { willReadFrequently: true }), n = Math.max(3, Math.floor(s.dur * fps));
+  let an, prev, prevT;
+  const reset = () => { an = { fps, t: [], sh: [], sat: [], br: [], close: [], vx: [], vy: [], vz: [], res: [] }; prev = null; prevT = 0; };
+  const take = t => {
+    g.drawImage(el, 0, 0, w, h); const f = frameFeat(g.getImageData(0, 0, w, h).data, w, h), dt = Math.max(0.05, t - prevT);
+    const m = prev ? motionOf(prev, f.Y, w, h) : { dx: 0, dy: 0, z: 1, res: 0 };
+    an.t.push(t); an.sh.push(f.sh); an.sat.push(f.sat); an.br.push(f.br); an.close.push(f.close);
+    an.vx.push(m.dx / dt); an.vy.push(m.dy / dt); an.vz.push(Math.log(m.z) / dt); an.res.push(m.res);
+    prev = f.Y; prevT = t; prog();
+  };
+  reset();
+  // quickest: the hidden player plays the clip four times as fast, muted, and a picture is taken every 1/fps of clip time
+  if (!own && el.requestVideoFrameCallback) {
+    try {
+      await seekEl(el, 0); el.muted = true; el.playbackRate = 4; let next = 0.5 / fps;
+      await new Promise(done => {
+        const stop = setTimeout(done, s.dur / 4 * 1000 + 5000), end = () => { clearTimeout(stop); done(); };
+        const cb = (now, md) => { if (tok !== vTok) return end(); const t = md.mediaTime; if (t >= next - 0.25 / fps) { take(t); while (next <= t + 0.25 / fps) next += 1 / fps; } if (el.ended || t >= s.dur - 0.06) return end(); el.requestVideoFrameCallback(cb); };
+        el.requestVideoFrameCallback(cb); el.addEventListener('ended', end, { once: true }); el.play().catch(end);
+      });
+    } catch (e) {}
+    el.pause(); el.playbackRate = 1;
+    if (an.t.length < n * 0.6) { prog(-an.t.length); reset(); } // too few pictures came: fall back to looking one moment at a time
+  }
+  if (!an.t.length) for (let j = 0; j < n; j++) {
     if (tok !== vTok) return an;
     const t = Math.min(s.dur - 0.04, (j + 0.5) / fps);
     await seekEl(el, t);
     if (el.requestVideoFrameCallback) await new Promise(ok => { el.requestVideoFrameCallback(() => ok()); setTimeout(ok, 150); });
-    g.drawImage(el, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, Y = new Float32Array(w * h);
-    let sat = 0, br = 0;
-    for (let p = 0, q = 0; p < d.length; p += 4, q++) { const r = d[p], gg = d[p + 1], b = d[p + 2]; Y[q] = 0.299 * r + 0.587 * gg + 0.114 * b; br += Y[q]; sat += Math.max(r, gg, b) - Math.min(r, gg, b); }
-    let sh = 0, mo = 0;
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const q = y * w + x; sh += Math.abs(4 * Y[q] - Y[q - 1] - Y[q + 1] - Y[q - w] - Y[q + w]); }
-    if (prev) { for (let q = 0; q < Y.length; q++) mo += Math.abs(Y[q] - prev[q]); mo /= Y.length * 255; }
-    an.t.push(t); an.sh.push(sh / ((w - 2) * (h - 2))); an.sat.push(sat / (w * h * 255)); an.br.push(br / (w * h * 255)); an.mo.push(prev ? mo * 4 / fps : 0);
-    prev = Y; prog();
+    take(t);
   }
-  if (an.mo.length > 1) an.mo[0] = an.mo[1];
-  s.an = an; return an;
+  for (const k of ['vx', 'vy', 'vz']) if (an[k].length > 1) an[k][0] = an[k][1];
+  if (own) await seekEl(el, t0); else freeDec(s);
+  s.an2 = an; return an;
 }
 // the song's beat, so the cuts land on it (only when a song was added)
 async function magicBeat() {
@@ -1102,76 +1338,30 @@ async function magicBeat() {
 }
 async function magic() {
   if (magicking || recording || !clips.length) return;
-  const used = [...new Set(clips.map(c => baseOf(c.src)))].filter(i => srcs[i] && srcs[i].dur > 0.6);
-  const usable = used.reduce((a, i) => a + srcs[i].dur - 0.6, 0);
-  if (usable < 3) { toast('المقاطع قصيرة. أضف مقطع أطول أو أكثر من مقطع.'); return; }
+  const used = [...new Set(clips.map(c => baseOf(c.src)))].filter(i => srcs[i] && srcs[i].dur > 1);
+  const usable = used.reduce((a, i) => a + srcs[i].dur, 0);
+  if (usable < MAG.minShot + 0.5) { toast('المقاطع قصيرة. أضف مقطع أطول أو أكثر من مقطع.'); return; }
   pause(); magicking = true; renderTools();
-  const H = $('vxHint'), tok = vTok, fps = Math.max(1.5, Math.min(4, 220 / usable));
-  let done = 0; const all = used.reduce((a, i) => a + Math.max(2, Math.floor(srcs[i].dur * fps)), 0) || 1;
-  const prog = () => { done++; H.textContent = `سحر يختار أحلى اللقطات… \u200E${Math.min(99, Math.round(100 * done / all))}%\u200E`; };
+  const H = $('vxHint'), tok = vTok, fps = Math.max(MAG.fps[0], Math.min(MAG.fps[1], 240 / usable));
+  let done = 0; const all = used.reduce((a, i) => a + Math.max(3, Math.floor(srcs[i].dur * fps)), 0) || 1;
+  const prog = (k = 1) => { done += k; if (H) H.textContent = `سحر يختار أهدأ اللقطات… \u200E${Math.min(99, Math.round(100 * done / all))}%\u200E`; };
   try {
-    await thumbQ;
-    const wasPlay = wantPlay; stripping = true; stripTok = tok;
-    const an = {}; for (const i of used) { if (tok !== vTok) return; an[i] = await magicLook(i, fps, prog, tok); const s = srcs[i]; await seekEl(s.el, clips.find(c => c.src === i).a); }
-    stripping = false; wantPlay = wasPlay;
+    const an = {}, dur = {}; for (const i of used) { if (tok !== vTok) return; an[i] = await magicLook(i, fps, prog, tok); dur[i] = srcs[i].dur; }
     if (tok !== vTok) return;
-    // how good each moment looks: sharp, colourful, well lit, steady (a gentle move is welcome, a shake is not)
-    const allSh = used.flatMap(i => an[i].sh).sort((a, b) => a - b), shRef = allSh[Math.floor(allSh.length * 0.9)] || 1;
-    const allSat = used.flatMap(i => an[i].sat).sort((a, b) => a - b), satRef = allSat[Math.floor(allSat.length * 0.9)] || 1;
-    const sc = {}; for (const i of used) { const A = an[i]; sc[i] = A.t.map((t, j) => { const m = A.mo[j], b = A.br[j]; let v = Math.min(1.2, A.sh[j] / shRef) + 0.5 * Math.min(1.2, A.sat[j] / satRef); if (m > 0.05) v -= (m - 0.05) * 10; else if (m > 0.008) v += 0.1; if (b < 0.2) v -= (0.2 - b) * 4; if (b > 0.9) v -= (b - 0.9) * 4; return v; }); }
-    // a stretch scores for how good it looks, loses for uneven movement (a zoom that starts or stops inside it) and for
-    // movement at its ends, so the cuts fall where the camera is calm
-    const winScore = (i, c, L) => {
-      const A = an[i], S = sc[i], ms = []; let s = 0, jump = 0;
-      for (let j = 0; j < A.t.length; j++) if (A.t[j] >= c - L / 2 && A.t[j] <= c + L / 2) { s += S[j]; ms.push(A.mo[j]); if (A.mo[j] > 0.18) jump = 1; }
-      const k = ms.length; if (!k) return -9;
-      const mean = ms.reduce((a, x) => a + x, 0) / k, sd = Math.sqrt(ms.reduce((a, x) => a + (x - mean) * (x - mean), 0) / k);
-      return s / k - jump * 0.8 - sd * 8 - (ms[0] + ms[k - 1]) * 4;
-    };
-    // the shot lengths: the first and the last a little longer, the middle near 1.7 s like the samples
-    const target = Math.min(MAG_TARGET, Math.max(4, usable * 0.85)), R = rng(1 + magicN * 7919), shape = [1.06, 0.95, 1.02, 0.92, 1.08, 0.97, 1.04, 0.93];
-    let lens = []; for (let k = 0, sum = 0; sum < target - 0.6; k++) { const L = MAG_LEN * shape[k % shape.length]; lens.push(L); sum += L; }
-    const beat = await magicBeat();
-    if (beat && beat.p > 0) { // cuts on the beat: each shot a whole number of beats, near the planned length
-      const out = []; let t = 0;
-      for (let k = 0; k < lens.length; k++) { let nb = Math.max(1, Math.round(lens[k] / beat.p)); while (nb > 1 && nb * beat.p > 3) nb--; while (nb * beat.p < 2.5 && (nb + 1) * beat.p <= 3) nb++; const end = k === 0 && beat.ph > 0.15 ? beat.ph + nb * beat.p : t + nb * beat.p; out.push(end - t); t = end; }
-      if (out.every(L => L >= 0.6)) lens = out;
-    }
-    const N = lens.length, WL = MAG_LEN;
-    // how many shots each clip gives: by its length, at least one each
-    const q = {}; let left = N; const cap = i => Math.max(1, Math.floor((srcs[i].dur - 0.6) / (MAG_LEN + 0.4)));
-    for (const i of used) { q[i] = Math.min(cap(i), 1); left -= q[i]; }
-    while (left > 0) { let bi = -1, bv = -1; for (const i of used) if (q[i] < cap(i)) { const v = (srcs[i].dur - 0.6) / (q[i] + 1); if (v > bv) { bv = v; bi = i; } } if (bi < 0) break; q[bi]++; left--; }
-    // the best moments in each clip, apart from each other; a new press shuffles near-equal ones
-    const picks = []; for (const i of used) {
-      const d = srcs[i].dur, cand = []; for (let c = 0.3 + WL / 2; c <= d - 0.3 - WL / 2 + 1e-6; c += 0.25) cand.push({ i, c, v: winScore(i, c, WL) + (magicN ? (R() - 0.5) * 0.3 : 0) });
-      if (!cand.length) cand.push({ i, c: d / 2, v: winScore(i, d / 2, Math.min(WL, d)) });
-      cand.sort((a, b) => b.v - a.v); const got = [];
-      for (const gap of [2.4, 1.8, 1.2]) { for (const x of cand) { if (got.length >= q[i]) break; if (got.every(y => Math.abs(y.c - x.c) >= gap)) got.push(x); } if (got.length >= q[i]) break; }
-      got.sort((a, b) => a.c - b.c); picks.push(got);
-    }
-    // the order: the strongest shot opens, the clips take turns (each in its own time order), the finished product closes
-    const flat = picks.flat(); if (!flat.length) { toast('ما لقيت لقطات واضحة. جرّب مقاطع أوضح.'); return; }
-    const open = flat.reduce((a, b) => b.v > a.v ? b : a);
-    const longest = used.reduce((a, b) => srcs[b].dur > srcs[a].dur ? b : a), lastOf = picks.find(g => g.length && g[0].i === longest) || picks.find(g => g.length);
-    let close = lastOf[lastOf.length - 1]; if (close === open) close = flat.length > 1 ? (lastOf.length > 1 ? lastOf[lastOf.length - 2] : flat.filter(x => x !== open).reduce((a, b) => b.c > a.c ? b : a)) : null;
-    const lists = picks.map(g => g.filter(x => x !== open && x !== close)).filter(g => g.length);
-    let turn = Math.max(0, lists.findIndex(g => g[0].i !== open.i)); const mid = [];
-    while (lists.some(g => g.length)) { const g = lists[turn % lists.length]; if (g.length) mid.push(g.shift()); turn++; }
-    const order = [open, ...mid, ...(close ? [close] : [])].slice(0, N);
-    const L2 = order.length === lens.length ? lens : lens.slice(0, order.length);
+    const plan = magicPlan(an, dur, { seed: 1 + magicN * 7919, beat: await magicBeat() });
+    if (!plan.clips.length) { toast('ما لقيت لقطات ثابتة وواضحة. جرّب مقاطع أهدأ.'); return; }
     const frBy = {}; for (const c of clips) if (!frBy[baseOf(c.src)]) frBy[baseOf(c.src)] = c.fr;
-    const out = order.map((x, k) => { const d = srcs[x.i].dur, L = Math.min(L2[k] || MAG_LEN, d - 0.2); let a = Math.max(0.1, Math.min(d - 0.1 - L, x.c - L / 2)); return { src: x.i, a: r2(a), b: r2(Math.min(d, a + L)), sp: 1, vol: 1, xf: 0, tr: k ? 1 : 0, fr: { ...(frBy[x.i] || frOf(null)) } }; }).filter(c => c.b - c.a >= MINL);
-    pushUndo(); clips = out; if (clips[0]) clips[0].tr = 0; twinsFor(); vsel = null; vtool = null; magicN++;
+    const out = plan.clips.map(c => ({ src: c.src, a: c.a, b: c.b, sp: 1, vol: 1, xf: 0, tr: 0, fr: { ...(frBy[c.src] || frOf(null)) } })).filter(c => c.b - c.a >= MINL);
+    pushUndo(); clips = out; twinsFor(); vsel = null; vtool = null; magicN++;
     clampTexts(); fitPps(); curT = 0; vxAll(); await seekT(0, true);
     toast(`جاهز: ${out.length} لقطات، ${Math.round(total())} ثانية. اضغط «سحر» مرة ثانية لنسخة ثانية، أو «تراجع» للأصل.`);
     play();
   } catch (e) { console.log('magic', e); toast('ما زبط سحر. جرّب مرة ثانية.'); }
-  finally { if (stripTok === tok) stripping = false; magicking = false; if (tok === vTok) renderTools(); }
+  finally { magicking = false; if (tok === vTok) { renderTools(); draftSoon(); } }
 }
 
 // ---------- frames along the clips ----------
-function queueThumbs(i, onp) { const tok = vTok; thumbQ = thumbQ.then(() => tok === vTok ? thumbs(i, tok, onp) : null).catch(() => {}); return thumbQ; }
+function queueThumbs(i, onp) { const tok = vTok, p = thumbs(i, tok, onp).catch(() => {}); thumbQ = Promise.all([thumbQ, p]); return p; }
 // iOS gives no picture for a video that never played, and plays one by itself only while it is muted: a muted moment of play
 // (Khalid, 16 Dec 2026: clips added after a sound was set up stayed blank on the bar)
 async function warm(el) {
@@ -1184,35 +1374,39 @@ async function warm(el) {
   if (!(playing && el === vid)) { el.pause(); try { el.currentTime = t0; } catch (e) {} } el.muted = m;
 }
 function isBlank(c) { try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let mx = 0; for (let i = 0; i < d.length; i += 64) mx = Math.max(mx, d[i] + d[i + 1] + d[i + 2]); return mx < 15; } catch (e) { return false; } }
+let paintQ = 0;
+const repaint = () => { if (paintQ) return; paintQ = requestAnimationFrame(() => { paintQ = 0; if ($('vxRow') && !$('vxRow').hidden) layoutTrack(); }); };
+// frames along a clip, made on its hidden twin player: a quick first pass (6 frames, enough to fill the bar), then the rest;
+// onp counts the first pass, which is what the loading screen waits for. The bar repaints after every frame.
 async function thumbs(i, tok, onp) {
-  const s = srcs[i]; if (!s) return; const el = s.el;
-  if (el.readyState < 2) await warm(el);
-  for (let n = 0; n < 150 && el.readyState < 2; n++) { await wait(100); if (tok !== vTok) return; if (n % 30 === 29) await warm(el); }
-  if (el.readyState < 2 || !s.dur) return;
-  while (recording) { await wait(300); if (tok !== vTok) return; }
-  const wasPlay = playing || wantPlay; if (playing) pause(); wantPlay = wasPlay;
-  const t0 = el.currentTime; stripping = true; stripTok = tok; vxBtns();
+  const s = srcs[i]; if (!s || !s.dur) return;
+  // the hidden player starts once the preview has its first picture, so the two never open the file at the same moment
+  await Promise.race([Promise.all([srcData(s), s.warmP]), wait(5000)]); if (tok !== vTok) return;
+  let el = decOf(s);
+  await Promise.race([whenData(el), wait(2500)]); if (tok !== vTok) return;
+  if (el.readyState < 2) { await warm(el); if (tok !== vTok) return; }
+  // the hidden player won't open: the first frames come from the preview itself while it isn't playing (the old way, briefly)
+  const own = el.readyState < 2; if (own) { freeDec(s); await srcData(s, 3000); el = s.el; if (el.readyState < 2 || tok !== vTok) return; }
+  const t0 = el.currentTime, idle = () => !own || !(playing && el === vid) && !recording;
+  const n = Math.max(4, Math.min(16, Math.ceil(s.dur / 0.8))), h = 112, w = Math.max(40, Math.min(200, Math.round(h * (el.videoWidth || 9) / (el.videoHeight || 16))));
+  const first = [], rest = []; const k1 = Math.min(n, 6); for (let j = 0; j < k1; j++) first.push(Math.round(j * (n - 1) / Math.max(1, k1 - 1)));
+  for (let j = 0; j < n; j++) if (!first.includes(j)) rest.push(j);
+  const th = [], grab = async j => {
+    if (!idle() || el.readyState < 1) return false;
+    const t = Math.min(s.dur - 0.05, (j + 0.5) * s.dur / n);
+    await seekEl(el, t); if (el.readyState < 2) return false;
+    if (el.requestVideoFrameCallback) await new Promise(ok => { el.requestVideoFrameCallback(() => ok()); setTimeout(ok, 120); });
+    if (!idle()) return false;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently: true }).drawImage(el, 0, 0, w, h);
+    if (isBlank(c)) { await warm(el); await seekEl(el, t); await wait(60); c.getContext('2d').drawImage(el, 0, 0, w, h); }
+    th.push({ t, c }); th.sort((a, b) => a.t - b.t); s.th = th.slice(); repaint(); return true;
+  };
   try {
-    const n = Math.max(4, Math.min(16, Math.ceil(s.dur / 0.8))), h = 112, w = Math.max(40, Math.min(200, Math.round(h * (el.videoWidth || 9) / (el.videoHeight || 16))));
-    const th = [];
-    for (let j = 0; j < n; j++) {
-      if (tok !== vTok) return;
-      const t = Math.min(s.dur - 0.05, (j + 0.5) * s.dur / n);
-      await seekEl(el, t);
-      if (el.requestVideoFrameCallback) await new Promise(ok => { el.requestVideoFrameCallback(() => ok()); setTimeout(ok, 200); });
-      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently: true }).drawImage(el, 0, 0, w, h);
-      if (isBlank(c)) { await warm(el); await seekEl(el, t); await wait(60); c.getContext('2d').drawImage(el, 0, 0, w, h); }
-      th.push({ t, c }); if (onp) onp((j + 1) / n); if (j === 3 || j === n - 1) { s.th = th.slice(); if (!$('vxRow').hidden) layoutTrack(); }
-    }
+    for (let q = 0; q < first.length; q++) { if (tok !== vTok) return; await grab(first[q]); if (onp) onp((q + 1) / first.length); }
   } catch (e) {}
-  finally {
-    if (stripTok === tok) stripping = false;
-    if (tok === vTok) {
-      stripping = true; await seekEl(el, t0); stripping = false;
-      if (el === vid) draw();
-      const go = wantPlay; wantPlay = false; vxBtns(); if (go && !recording) play();
-    }
-  }
+  if (own) { if (tok === vTok && idle()) { await seekEl(el, t0); if (el === vid) draw(); } return; }
+  // the rest without holding anyone up
+  s.bg = (async () => { try { for (const j of rest) { if (tok !== vTok || s.dec !== el) return; if (!await grab(j)) break; } } catch (e) {} if (s.dec === el && !magicking) freeDec(s); })();
 }
 
 // ---------- text on the video (Khalid, 16 Dec 2026: reels and stories; Vofa's fonts, any colour, Vofa's four first) ----------
@@ -1294,7 +1488,7 @@ function editText(t, isNew) {
 let undoStack = [], redoStack = [];
 function vState() { return { clips: clips.map(c => ({ ...c, fr: { ...c.fr } })), texts: texts.map(({ _bb, ...t }) => t), muted, vsel }; }
 function snapState() { return JSON.stringify({ st, adj, tone, v: isV() && clips.length ? vState() : null }); }
-function pushUndo() { const s = snapState(); if (undoStack[undoStack.length - 1] !== s) { undoStack.push(s); if (undoStack.length > 60) undoStack.shift(); redoStack = []; } vxBtns(); }
+function pushUndo() { const s = snapState(); if (undoStack[undoStack.length - 1] !== s) { undoStack.push(s); if (undoStack.length > 60) undoStack.shift(); redoStack = []; } vxBtns(); draftSoon(); }
 function restoreSnap(s) {
   const o = JSON.parse(s); adj = o.adj; $('bright').value = adj.b; $('warm').value = adj.w;
   if (o.v && isV()) {
@@ -1308,9 +1502,9 @@ function restoreSnap(s) {
 function undo() {
   let s = undoStack.pop(); if (s === snapState()) s = undoStack.pop();
   if (!s) { toast('ما فيه تعديل أرجع له.'); vxBtns(); return; }
-  redoStack.push(snapState()); restoreSnap(s);
+  redoStack.push(snapState()); restoreSnap(s); draftSoon();
 }
-function redo() { const s = redoStack.pop(); if (!s) return; undoStack.push(snapState()); restoreSnap(s); }
+function redo() { const s = redoStack.pop(); if (!s) return; undoStack.push(snapState()); restoreSnap(s); draftSoon(); }
 
 // ---------- sound (Web Audio, since video.volume is read-only on iOS) ----------
 let AC = null, gA = null, recDst = null, audName = '', audFile = null, audKey = null;
@@ -1348,7 +1542,7 @@ function vxWire() {
   $('vxTl').addEventListener('gesturestart', e => { e.preventDefault(); p0 = pps; });
   $('vxTl').addEventListener('gesturechange', e => { e.preventDefault(); zoomTo(p0 * e.scale); });
   $('vxTl').addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); zoomTo(pps * Math.exp(-e.deltaY / 200)); }, { passive: false });
-  $('vxPlay').onclick = () => { graph(); if (playing || wantPlay) pause(); else play(); };
+  $('vxPlay').onclick = () => { graph(); if (playing || wantPlay) pause(); else { for (const x of srcs) if (x.el._g) x.el.muted = false; play(); } };
   $('vxUndo').onclick = undo; $('vxRedo').onclick = redo;
   $('vxMute').onclick = () => { pushUndo(); graph(); muted = !muted; if (!muted && clips[ci] && clips[ci].vol === 0) clips[ci].vol = 1; gains(); vxBtns(); toast(muted ? 'صوت المقطع مكتوم' : 'صوت المقطع شغّال'); if (vtool === 'cvol') renderTools(); };
   $('vxAddF').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs); };
@@ -1629,7 +1823,7 @@ function originalPhotoBlob() {
 
 // renders everything one action needs: the finished files, the cover and the grid thumbnail
 async function renderAll(label) {
-  for (let i = 0; stripping && i < 100; i++) await new Promise(ok => setTimeout(ok, 100)); // the trim-bar frames use the same video
+  for (let i = 0; magicking && i < 100; i++) await new Promise(ok => setTimeout(ok, 100)); // «سحر» may be reading the video
   const bar = $('bar'), bi = $('barI'); bar.hidden = false; bi.style.width = '0';
   const setP = p => { bi.style.width = Math.round(p * 100) + '%'; };
   $('note').textContent = label || 'أجهّز الملف…';
@@ -1919,10 +2113,10 @@ async function doSchedule() {
     else await api('/api/schedule', { method: 'POST', body: b });
     $('note').textContent = '';
     toast((editing ? 'تعدّل. ' : 'انجدول: ') + fmtAt(at));
-    closeEditor(); refresh();
+    if (!editing) draftClear(); closeEditor(); refresh();
   });
 }
-function afterPublish() { closeEditor(); refresh(); }
+function afterPublish() { if (!editing) draftClear(); closeEditor(); refresh(); }
 async function publishScheduled(s) {
   if (!s) return;
   if (data.ig && (s.out_keys || []).length) {
@@ -1957,6 +2151,60 @@ function gridPreview() {
     <p style="font-size:15px">${!last ? 'ما فيه منشورات مسجّلة للحين.' : last.tone === tone ? 'انتبه: المنشور الجديد بنفس لون آخر منشور، الشطرنج بيختل.' : 'الألوان متبادلة، الشطرنج مضبوط.'}</p>
     <button type="button" class="btn cr" data-x>العودة</button>`);
   d.querySelector('[data-x]').onclick = () => d.remove();
+}
+
+// ---------- the video draft (2026-12-18): a video edit is kept on the phone as it changes, so a closed page, a reload or a
+// call never loses it. One draft, new videos only (a scheduled post is already kept in the app); it goes when the video is
+// scheduled or shared, or when «ابدأ جديد» is chosen. The picked files themselves are kept (IndexedDB), never uploaded.
+const DRAFT_DAYS = 7;
+let draftT = 0, draftOff = false;
+function draftDb() {
+  return new Promise((ok, no) => { try { const r = indexedDB.open('vofa-draft', 1); r.onupgradeneeded = () => r.result.createObjectStore('d'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
+}
+async function draftIo(fn) { const db = await draftDb(); try { return await new Promise((ok, no) => { const tx = db.transaction('d', 'readwrite'), s = tx.objectStore('d'); const r = fn(s); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error); }); } finally { db.close(); } }
+function draftSoon() { if (draftOff || editing || !isV() || !clips.length || restoring) return; clearTimeout(draftT); draftT = setTimeout(draftNow, 1500); }
+async function draftNow() {
+  clearTimeout(draftT); if (draftOff || editing || !isV() || !clips.length || restoring || magicking) return;
+  const base = [...new Set(clips.map(c => baseOf(c.src)))], mOf = i => base.indexOf(baseOf(i));
+  const files = base.map(i => srcs[i].file ? { file: srcs[i].file } : srcs[i].key ? { key: srcs[i].key } : null);
+  if (files.some(f => !f)) return;
+  const ve = videoEditNow(); ve.clips.forEach((c, k) => { c.m = mOf(clips[k].src); });
+  const d = { ts: Date.now(), mode, rtpl, stpl, sVid, tone, files, ve, fr: framingNow(), caption: $('capTxt').value, capEdited, prod, coverT, songVol, aud: audFile ? { file: audFile, name: audName } : audKey ? { key: audKey, name: audName } : null };
+  try { await draftIo(s => s.put(d, 'video')); return; } catch (e) {}
+  // where the browser won't keep files (private browsing), keep their bytes instead, up to 150 MB in all
+  const keep = [...files.filter(f => f.file).map(f => f.file), ...(audFile ? [audFile] : [])];
+  if (keep.reduce((a, f) => a + f.size, 0) > 150e6) return;
+  const raw = async f => ({ buf: await f.arrayBuffer(), name: f.name, type: f.type });
+  try {
+    for (const f of d.files) if (f.file) f.raw = await raw(f.file), delete f.file;
+    if (d.aud && d.aud.file) d.aud.raw = await raw(d.aud.file), delete d.aud.file;
+    await draftIo(s => s.put(d, 'video'));
+  } catch (e) { console.log('draft', e && e.name); }
+}
+async function draftGet() {
+  try {
+    const d = await draftIo(s => s.get('video')); if (!(d && Date.now() - d.ts < DRAFT_DAYS * 864e5 && (d.files || []).length)) return null;
+    const unraw = r => new File([r.buf], r.name || 'video.mp4', { type: r.type || 'video/mp4' });
+    for (const f of d.files) if (f.raw) f.file = unraw(f.raw), delete f.raw;
+    if (d.aud && d.aud.raw) d.aud.file = unraw(d.aud.raw), delete d.aud.raw;
+    return d;
+  } catch (e) { return null; }
+}
+function draftClear() { clearTimeout(draftT); draftIo(s => s.delete('video')).catch(() => {}); }
+// opening «أنشر» for something new: offer the draft first
+async function draftOffer() {
+  const d = await draftGet(); if (!d || editing || hasMedia || $('pEd').hidden) return;
+  const when = fmtAt(d.ts), n = d.ve.clips.length;
+  if (!await ask('تكمل الفيديو اللي ما خلّصته؟', `فيديو فيه ${n === 1 ? 'مقطع واحد' : n + ' مقاطع'}، آخر تعديل ${when}.`, 'كمّل', 'ابدأ جديد')) { draftClear(); return; }
+  if (editing || hasMedia || $('pEd').hidden) return;
+  rtpl = d.rtpl || rtpl; stpl = d.stpl || stpl; sVid = !!d.sVid; setTone(d.tone === 'c' ? 'c' : 'b'); setMode(d.mode === 'story' ? 'story' : 'reel');
+  restoring = true; hasMedia = true; capEdited = !!d.capEdited; prod = d.prod || ''; coverT = d.coverT || 0;
+  pending = { st: { z: d.fr.z || 1, r: 0, x: d.fr.x || 0, y: d.fr.y || 0 }, adj: { b: d.fr.light || 0, w: d.fr.warmth || 0 }, after: () => { $('capTxt').value = String(d.caption || ''); } };
+  $('capTxt').value = String(d.caption || '');
+  if (d.aud) { if (d.aud.file) { audFile = d.aud.file; audName = d.aud.name || ''; aud.src = URL.createObjectURL(d.aud.file); } else { audKey = d.aud.key; audName = d.aud.name || ''; aud.src = pubUrl(d.aud.key); } }
+  await loadVideo(d.files.map(f => f.file ? { url: URL.createObjectURL(f.file), file: f.file } : { url: pubUrl(f.key), key: f.key }), d.ve, d.fr, false);
+  songVol = d.songVol ?? 0.8; setVol(); undoStack = []; redoStack = []; vxBtns();
+  toast('رجع الفيديو مثل ما تركته');
 }
 
 // ---------- open / close ----------
@@ -2011,6 +2259,7 @@ function openEditor(o) {
   }
   $('pEd').hidden = false; $('pEd').scrollTop = 0; document.body.style.overflow = 'hidden';
   if (o.note) $('note').textContent = o.note;
+  if (!it && o.mode !== 'review' && !o.noDraft) draftOffer();
 }
 function closeEditor() { pause(); $('pEd').hidden = true; if (!$('sheets').children.length) document.body.style.overflow = ''; }
 
@@ -2028,7 +2277,9 @@ function wire() {
   document.fonts && vfonts().then(() => { if (isV() && texts.length) draw(); });
   vxWire();
 
-  $('edBack').onclick = async () => { if (hasMedia && !await ask('ترجع بدون حفظ؟', 'التعديلات اللي ما جدولتها أو نشرتها بتروح.', 'أرجع', 'أكمل')) return; closeEditor(); };
+  $('edBack').onclick = async () => {
+    if (!editing && isV() && clips.length && !magicking) { await draftNow(); closeEditor(); toast('انحفظ الفيديو كمسودة. تكمل عليه لما تفتح «أنشر».'); return; }
+    if (hasMedia && !await ask('ترجع بدون حفظ؟', 'التعديلات اللي ما جدولتها أو نشرتها بتروح.', 'أرجع', 'أكمل')) return; closeEditor(); };
   $('mTabs').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.m === mode) return; const keep = { tone }; resetEditor(); setTone(keep.tone); expected = chainTone(); setMode(b.dataset.m); });
   $('tB').onclick = () => pickTone('b'); $('tC').onclick = () => pickTone('c');
   $('sticker').onchange = e => { sticker = e.target.checked; setMode('story'); };
@@ -2066,7 +2317,7 @@ function wire() {
   $('slideUndo').onclick = () => $('undo').click(); // «تراجع» one step, like the button under the photo (Khalid, 16 Dec 2026)
   $('slideOrd').onclick = () => { slideOrd = !slideOrd; drawSlides(); };
   $('slideDel').onclick = () => { if (slides.length < 2) return; slides.splice(cur, 1); cur = Math.max(0, cur - 1); const x = slides[cur]; restoring = true; pending = { st: x.st, adj: x.adj }; photo.src = x.url; drawSlides(); };
-  $('capTxt').oninput = () => { capEdited = true; };
+  $('capTxt').oninput = () => { capEdited = true; draftSoon(); };
 
   // drag, pinch, long-press for the original
   const stage = $('stage'), hint = $('hint'); let pts = {}, pinch = null, lpT = 0, lpXY = null;
@@ -2142,6 +2393,10 @@ window.VofaPost = {
     built = true; return refresh();
   },
   refresh,
+  // for the editor test (app/tests/editor-webkit.mjs): what the player and the bar show
+  async _draft() { try { await draftNow(); } catch (e) { return 'err ' + e.message; } const x = await draftGet(); return x ? { n: x.ve.clips.length, f: x.files.map(f => f.file ? 'file' : 'key') } : null; },
+  _an() { return srcs.map(s => s.an2 && { fps: s.an2.fps, n: s.an2.t.length, sh: s.an2.sh.map(x => +x.toFixed(1)), br: s.an2.br.map(x => +x.toFixed(2)), vx: s.an2.vx.map(x => +x.toFixed(2)), vz: s.an2.vz.map(x => +x.toFixed(3)), res: s.an2.res.map(x => +x.toFixed(2)) }); },
+  _t() { return { magicking, cl: clips.map(c => [c.src, c.a, c.b, c.sp, c.xf || 0, c.tr || 0]), clips: clips.length, curT, playing, vidT: vid ? vid.currentTime : 0, bar: barT(), pps, busy: !!document.querySelector('.vbusy:not(.out)'), th: srcs.map(x => x.th.length), dur: srcs.map(x => x.dur), ready: vid ? vid.readyState : 0, tries: srcs.map(x => x.tries) }; },
   // from the «حان وقت المنشور» notification: open that post on «شارك إلى إنستغرام»
   async open(id) {
     await refresh();
