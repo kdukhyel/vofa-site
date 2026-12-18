@@ -81,8 +81,8 @@ const CSP = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://wa.me https://api.whatsapp.com",
-  "frame-ancestors 'self'",
-  "upgrade-insecure-requests"
+  "frame-ancestors 'self'"
+  // no upgrade-insecure-requests: HSTS already keeps visitors on https, and it broke every request on a local http test copy
 ].join('; ');
 
 function secure(res, path) {
