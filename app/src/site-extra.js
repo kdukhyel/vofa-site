@@ -24,8 +24,14 @@ export async function orderTrack(env, tok, lang) {
   if (!TRACK.test(tok)) return null;
   const o = await env.DB.prepare('SELECT id, ref, lang, name, method, day, time, status, confirmed, paid, total, total_adj, tray, tray_price, gift, disc, created_at FROM orders WHERE track = ? AND deleted = 0').bind(tok).first();
   if (!o) return null;
-  const lines = (await env.DB.prepare('SELECT name, qty, sum FROM order_lines WHERE order_id = ? ORDER BY pos').bind(o.id).all()).results;
   const en = lang ? lang === 'en' : o.lang === 'en', total = finalTotal(o);
+  // item names in the page's own language (the stored name is in the language the order was placed in)
+  const lines = (await env.DB.prepare(`SELECT l.name, l.qty, l.sum, l.item_id, i.name_ar, i.name_en, z.label_ar, z.label_en, z.kg FROM order_lines l
+    LEFT JOIN items i ON i.id = l.item_id LEFT JOIN sizes z ON z.item_id = l.item_id AND z.id = l.size_id WHERE l.order_id = ? ORDER BY l.pos`).bind(o.id).all()).results
+    .map(l => {
+      const nm = en ? l.name_en : l.name_ar, lbl = en ? l.label_en : l.label_ar;
+      return { name: nm ? nm + (lbl && !l.kg ? ' (' + lbl + ')' : '') : l.name, qty: l.qty, sum: l.sum };
+    });
   const out = {
     ref: o.ref, lang: o.lang, first: String(o.name || '').trim().split(/\s+/)[0] || '', method: o.method, day: o.day, time: o.time,
     status: o.status, confirmed: !!o.confirmed, paid: !!o.paid, total, trayOpen: !!o.tray && o.tray_price == null && o.total_adj == null,

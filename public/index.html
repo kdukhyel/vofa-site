@@ -601,7 +601,7 @@ body.has-bar{padding-bottom:76px}
 .pv small{color:var(--cream);font-size:13.5px;opacity:.9}
 .pv .btn{min-width:160px}
 .pv .btn-line{border:1.5px solid var(--cream);color:var(--cream);background:transparent}
-.n{letter-spacing:.05em;margin-inline:.03em;unicode-bidi:isolate;direction:ltr;white-space:nowrap}
+v-n{display:inline;letter-spacing:.05em;margin-inline:.03em;unicode-bidi:isolate;direction:ltr;white-space:nowrap}
 .err{color:var(--brown);font-size:14.5px;min-height:1.4em;margin:8px 0 0}
 .err:not(:empty),.bulk .berr:not(:empty){background:var(--gold);color:var(--brown);border-radius:12px;padding:10px 14px}
 </style>
@@ -1387,13 +1387,15 @@ body.has-bar{padding-bottom:76px}
   applyLang(lang, false);
   // S11 (17 Dec 2026): digits and order numbers sit in their own left-to-right span with a little spacing,
   // so Regina's 1 doesn't read as an alif or I next to Arabic. Display only: text content stays the same.
+  // A tag of its own (v-n), not a span, so rules such as «label span» on the chips never style it.
   (function () {
     const RX = /V-\d+|\d+(?:[.,:]\d+)*/g, SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|TITLE|svg|PRE|CODE)$/;
-    const ok = t => { for (let e = t.parentNode; e && e !== document.body; e = e.parentNode) { if (e.nodeType !== 1) return false; if (SKIP.test(e.nodeName) || e.isContentEditable || (e.classList && e.classList.contains('n'))) return false; } return true; };
+    const ok = t => { for (let e = t.parentNode; e && e !== document.body; e = e.parentNode) { if (e.nodeType !== 1) return false; if (SKIP.test(e.nodeName) || e.isContentEditable || e.nodeName === 'V-N') return false; } return true; };
     function wrap(t) {
       const v = t.nodeValue; if (!v || !/\d/.test(v) || !ok(t)) return;
+      try { if (/flex|grid/.test(getComputedStyle(t.parentNode).display)) return; } catch (e) {} // a new child would become its own flex or grid item
       RX.lastIndex = 0; let m, last = 0; const f = document.createDocumentFragment();
-      while ((m = RX.exec(v))) { if (m.index > last) f.appendChild(document.createTextNode(v.slice(last, m.index))); const sp = document.createElement('span'); sp.className = 'n'; sp.textContent = m[0]; f.appendChild(sp); last = m.index + m[0].length; }
+      while ((m = RX.exec(v))) { if (m.index > last) f.appendChild(document.createTextNode(v.slice(last, m.index))); const sp = document.createElement('v-n'); sp.textContent = m[0]; f.appendChild(sp); last = m.index + m[0].length; }
       if (!last) return; if (last < v.length) f.appendChild(document.createTextNode(v.slice(last))); t.parentNode.replaceChild(f, t);
     }
     function walk(root) {
