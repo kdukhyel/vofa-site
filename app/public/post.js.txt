@@ -228,7 +228,7 @@ let data = { posts: [], schedule: [], lastTone: null, expected: null, ig: false,
 let body = null, built = false;
 let mode = 'post', M = MODES.post, sVid = false, sticker = false, showOrig = false, stpl = 'basic', rtpl = 'arch', ptpl = 'arch';
 let st = { z: 1, r: 0, x: 0, y: 0 }, adj = { b: 0, w: 0 }, showGrid = false, recording = false;
-let stripping = false, slideOrd = false, curFile = null, origKey = null, userFramed = false, slides = [], cur = 0, pending = null, restoring = false;
+let slideOrd = false, curFile = null, origKey = null, userFramed = false, slides = [], cur = 0, pending = null, restoring = false;
 let special = false, batch = false;
 let editing = null, toneOk = false, expected = null, prod = '', capEdited = false, hasMedia = false;
 let cv, ctx, logo, logoB, photo, vid;
@@ -331,7 +331,7 @@ const flipList = () => data.schedule.filter(s => ['post', 'carousel', 'reel'].in
 async function flipAll() {
   const L = flipList(); if (!L.length) return;
   if (!await ask('تقلب ألوان المجدول؟', `البني يصير كريمي والكريمي بني في ${L.length === 1 ? 'منشور واحد' : L.length + ' منشورات'}. المنشورات المميزة ما تتغيّر.`, 'إيه، اقلبها', 'العودة')) return;
-  const ready = () => new Promise((ok, no) => { const t0 = Date.now(); const k = () => { if (!pending && !restoring && !stripping && hasMedia && (isV() ? vid.readyState >= 2 : photo.complete && photo.naturalWidth > 0)) return setTimeout(ok, 150); if (Date.now() - t0 > 40000) return no(new Error('load')); setTimeout(k, 100); }; k(); });
+  const ready = () => new Promise((ok, no) => { const t0 = Date.now(); const k = () => { if (!pending && !restoring && !magicking && hasMedia && (isV() ? vid.readyState >= 2 : photo.complete && photo.naturalWidth > 0)) return setTimeout(ok, 150); if (Date.now() - t0 > 40000) return no(new Error('load')); setTimeout(k, 100); }; k(); });
   let done = 0;
   try {
     for (const s of [...L].sort((a, b) => a.publish_at - b.publish_at)) {
@@ -679,7 +679,7 @@ function renderTpl() {
 const MAXC = 10, MINL = 0.3, SPEEDS = [0.5, 1, 1.5, 2], LANE = 34, TRK = 58;
 const VCOL = [['#FFF5E1', 'كريمي'], ['#FFE1A6', 'أصفر'], ['#33211A', 'بني'], ['#6B6B3A', 'أخضر']];
 let srcs = [], clips = [], texts = [], ci = 0, curT = 0, playing = false, muted = true, vsel = null, vtool = null, wantPlay = false;
-let pps = 40, vTok = 0, stripTok = 0, tid = 0, songVol = 0.8, vid0 = null, thumbQ = Promise.resolve(), noText = false, tdrag = null, hdrag = null;
+let pps = 40, vTok = 0, tid = 0, songVol = 0.8, vid0 = null, thumbQ = Promise.resolve(), noText = false, tdrag = null, hdrag = null;
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 const r2 = v => Math.round(v * 100) / 100;
 const fmtS = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = Math.floor(t + 1e-6 - m * 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -1113,38 +1113,197 @@ async function addFiles0(fs, replaceK, vb) {
   toast(replaceK != null ? 'انستبدل المقطع' : ok.length === 1 ? 'انضاف المقطع' : `انضافت ${ok.length} مقاطع`);
 }
 
-// ---------- «سحر»: one tap makes a 15-second product video from the clips (Khalid, 16 Dec 2026) ----------
-// Learned from Khalid's four sample videos: a new shot about every 1.7 s, plain cuts, normal speed, gentle camera moves;
-// the strongest wide shot first, then close-ups, hands at work and other angles in turn, and the finished product last.
-// No ending screen and nothing in the corner: the Vofa template already carries the logo. Every press gives another version.
+// ---------- «سحر»: one tap makes a calm product video from the clips ----------
+// Khalid, 18 Dec 2026 (replaces the 16 Dec quick-cut version): slow, smooth close shots of the product, and if there are any,
+// a wider shot that moves in closer. No transitions at all (no dissolve, no darkening, no push-cut, no slow motion): plain cuts,
+// and the smoothness comes from the camera's own steady movement. Each shot 2 to 15 s, the whole video 10 to about 35 s.
+// The finished product closes. Cuts land on the song's beat when one was added. Every press gives another version.
 let magicking = false, magicN = 0, beatCache = null;
-const MAG_LEN = 2.75, MAG_TARGET = 15; // each shot 2.5 to 3 s on screen (Khalid, 16 Dec 2026)
-// Khalid, 16 Dec 2026, after trying it: the hard cuts landed mid-zoom and looked rough. Now each shot is a steady stretch that
-// starts and ends while the camera is calm, and shots melt into each other (a half-second dissolve) instead of jumping.
+// @magic-plan-start (pure: no page, no video; tests/magic-plan.mjs runs it in Node)
+const MAG = { minShot: 2, maxShot: 15, minTot: 10, maxTot: 35, fps: [2, 4] };
 function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-// looks at each source a few times a second: sharpness, colour, light and how much the picture moves
+// one small grey picture: sharpness, colour, light, and how close the shot is (a sharp middle over a soft background)
+function frameFeat(d, w, h) {
+  const Y = new Float32Array(w * h); let sat = 0, br = 0;
+  for (let p = 0, q = 0; q < w * h; p += 4, q++) { const r = d[p], g = d[p + 1], b = d[p + 2]; Y[q] = 0.299 * r + 0.587 * g + 0.114 * b; br += Y[q]; sat += Math.max(r, g, b) - Math.min(r, g, b); }
+  const cell = new Float64Array(9), cnt = new Float64Array(9); let sh = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const q = y * w + x, v = Math.abs(4 * Y[q] - Y[q - 1] - Y[q + 1] - Y[q - w] - Y[q + w]); sh += v;
+    const k = Math.min(2, Math.floor(3 * y / h)) * 3 + Math.min(2, Math.floor(3 * x / w)); cell[k] += v; cnt[k]++;
+  }
+  for (let k = 0; k < 9; k++) cell[k] /= cnt[k] || 1;
+  const mx = Math.max(...cell) || 1, edge = (cell[0] + cell[1] + cell[2] + cell[3] + cell[5] + cell[6] + cell[7] + cell[8]) / 8;
+  const soft = [0, 1, 2, 3, 5, 6, 7, 8].filter(k => cell[k] < 0.35 * mx).length / 8;
+  const ratio = (cell[4] + 1) / (edge + 1), close = Math.max(0, Math.min(1, 0.6 * Math.min(1, Math.log(Math.max(1, ratio)) / Math.log(4)) + 0.4 * soft));
+  return { Y, sh: sh / ((w - 2) * (h - 2)), sat: sat / (w * h * 255), br: br / (w * h * 255), close };
+}
+// how the camera moved between two pictures: across (dx, dy, in parts of the width and height) and in or out (z > 1: moved in),
+// and what is left over once that is taken out (res: hands at work, steam, or a different scene)
+function motionOf(A, B, w, h) {
+  // coarse to fine: a quarter-size search over a wide range, then a fine search around the best guess
+  const half = (Y, w0, h0) => { const w1 = w0 >> 1, h1 = h0 >> 1, o = new Float32Array(w1 * h1); for (let y = 0; y < h1; y++) for (let x = 0; x < w1; x++) { const q = 2 * y * w0 + 2 * x; o[y * w1 + x] = (Y[q] + Y[q + 1] + Y[q + w0] + Y[q + w0 + 1]) / 4; } return { Y: o, w: w1, h: h1 }; };
+  const sadAt = (P, Q, w0, h0, dx, dy, z, st) => { const cx = w0 / 2, cy = h0 / 2; let s = 0, k = 0; for (let y = Math.round(h0 * 0.2); y < h0 * 0.8; y += st) for (let x = Math.round(w0 * 0.2); x < w0 * 0.8; x += st) { const fx = cx + (x - cx) / z - dx, fy = cy + (y - cy) / z - dy, sx = Math.floor(fx), sy = Math.floor(fy); if (sx < 0 || sy < 0 || sx >= w0 - 1 || sy >= h0 - 1) continue; const u = fx - sx, v = fy - sy, q = sy * w0 + sx; s += Math.abs(Q[y * w0 + x] - ((P[q] * (1 - u) + P[q + 1] * u) * (1 - v) + (P[q + w0] * (1 - u) + P[q + w0 + 1] * u) * v)); k++; } return k > 20 ? s / k : 1e9; };
+  const a1 = half(A, w, h), b1 = half(B, w, h), a2 = half(a1.Y, a1.w, a1.h), b2 = half(b1.Y, b1.w, b1.h);
+  let best = [1e9, 0, 0, 1]; const R = Math.max(3, Math.round(a2.w * 0.25));
+  for (let z = 0.92; z <= 1.0801; z += 0.02) for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const e = sadAt(a2.Y, b2.Y, a2.w, a2.h, dx, dy, z, 1); if (e < best[0]) best = [e, dx, dy, z]; }
+  let [, bx, by, bz] = best; bx *= 4; by *= 4;
+  // the zoom is hard to read on the small picture, so every zoom is tried again at full size (every other pixel), then refined
+  best = [1e9, bx, by, bz];
+  for (let zi = 0; zi <= 16; zi++) { const z = 0.92 + zi * 0.01; for (let dy = by - 3; dy <= by + 3; dy++) for (let dx = bx - 3; dx <= bx + 3; dx++) { const e = sadAt(A, B, w, h, dx, dy, z, 2); if (e < best[0]) best = [e, dx, dy, z]; } }
+  [, bx, by, bz] = best; best = [1e9, bx, by, bz];
+  for (const z of [bz - 0.005, bz, bz + 0.005]) for (let dy = by - 1; dy <= by + 1; dy++) for (let dx = bx - 1; dx <= bx + 1; dx++) { const e = sadAt(A, B, w, h, dx, dy, z, 1); if (e < best[0]) best = [e, dx, dy, z]; }
+  // half a pixel: a part-pixel slide otherwise passes for a small zoom
+  [, bx, by, bz] = best;
+  for (const z of [bz - 0.0025, bz, bz + 0.0025]) for (const dy of [by - 0.5, by, by + 0.5]) for (const dx of [bx - 0.5, bx, bx + 0.5]) { const e = sadAt(A, B, w, h, dx, dy, z, 1); if (e < best[0]) best = [e, dx, dy, z]; }
+  const [e0, fx, fy, fz] = best, sub = (m, z0, p) => { const den = Math.max(m - z0, p - z0); return den > 1e-9 ? Math.max(-0.5, Math.min(0.5, 0.5 * (m - p) / den)) : 0; }; // a V, not a bowl: SAD rises in straight lines
+  const dx = fx + 0.5 * sub(sadAt(A, B, w, h, fx - 0.5, fy, fz, 1), e0, sadAt(A, B, w, h, fx + 0.5, fy, fz, 1));
+  const dy = fy + 0.5 * sub(sadAt(A, B, w, h, fx, fy - 0.5, fz, 1), e0, sadAt(A, B, w, h, fx, fy + 0.5, fz, 1));
+  const z = fz + 0.0025 * sub(sadAt(A, B, w, h, fx, fy, fz - 0.0025, 1), e0, sadAt(A, B, w, h, fx, fy, fz + 0.0025, 1));
+  return { dx: dx / w, dy: dy / h, z, res: e0 / 255 };
+}
+// the plan: an = { [src]: { fps, t[], sh[], sat[], br[], close[], vx[], vy[], vz[], res[] } } (speeds per second), dur = { [src]: s }
+function magicPlan(an, dur, o = {}) {
+  const R = rng(o.seed || 1), jit = o.seed > 1 ? 0.25 : 0, used = Object.keys(an).map(Number);
+  const pool = x => used.flatMap(i => an[i][x]).sort((a, b) => a - b), pct = (a, p) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 1;
+  const satRef = pct(pool('sat'), 0.9) || 1, shAll = pct(pool('sh'), 0.9) || 1;
+  // each moment: is it usable (steady, sharp, lit, same scene) and how good it looks
+  const S = {};
+  for (const i of used) {
+    // sharpness against the clip's own best (a soft cake is not a blurry shot), with a little weight for the sharpest clips overall
+    const A = an[i], n = A.t.length, sp = [], jerk = [], ok = [], q = [], shRef = pct(A.sh.slice().sort((a, b) => a - b), 0.9) || 1;
+    for (let j = 0; j < n; j++) sp.push(Math.hypot(A.vx[j], A.vy[j], A.vz[j] * 0.7));
+    for (let j = 0; j < n; j++) { const a = Math.max(0, j - 1), b = Math.min(n - 1, j + 1); const ex = (A.vx[a] + A.vx[b]) / 2, ey = (A.vy[a] + A.vy[b]) / 2, ez = (A.vz[a] + A.vz[b]) / 2; jerk.push(Math.hypot(A.vx[j] - ex, A.vy[j] - ey, (A.vz[j] - ez) * 0.3)); } // the zoom reading is the noisiest
+    for (let j = 0; j < n; j++) {
+      const cut = A.res[j] > 0.16 && j > 0, shake = jerk[j] > 0.07 || sp[j] > 0.4, blur = A.sh[j] < 0.45 * shRef || A.sh[j] < 0.08 * shAll, dark = A.br[j] < 0.12 || A.br[j] > 0.95;
+      ok.push(!(shake || blur || dark) && !cut ? 1 : cut ? -1 : 0);
+      q.push(Math.min(1.1, A.sh[j] / shRef) + 0.2 * Math.min(1, A.sh[j] / shAll) + 0.4 * Math.min(1.2, A.sat[j] / satRef) - (A.br[j] < 0.22 ? (0.22 - A.br[j]) * 4 : 0) + 0.7 * A.close[j] - 3 * jerk[j] - (sp[j] > 0.15 ? (sp[j] - 0.15) * 3 : 0));
+    }
+    S[i] = { sp, jerk, ok, q };
+  }
+  // calm stretches: runs of usable moments (a cut inside a clip ends a run)
+  const runs = [];
+  for (const i of used) { const A = an[i], dt = 1 / A.fps, ok = S[i].ok; let j = 0; while (j < ok.length) { if (ok[j] !== 1) { j++; continue; } let k = j; while (k + 1 < ok.length && ok[k + 1] === 1) k++; const a = Math.max(0.05, A.t[j] - dt / 2), b = Math.min(dur[i] - 0.05, A.t[k] + dt / 2); if (b - a >= MAG.minShot) runs.push({ i, a, b, j, k }); j = k + 1; } }
+  if (!runs.length) return { clips: [], why: 'shaky' };
+  const good = runs.reduce((s, r) => s + r.b - r.a, 0);
+  const target = Math.max(Math.min(MAG.minTot, good), Math.min(MAG.maxTot - 5, good * 0.6, Math.max(MAG.minTot + 4, 18 + (o.seed > 1 ? (R() - 0.5) * 8 : 0))));
+  // candidate shots inside each run: a slow product shot is 3 to 6 s; a move that keeps going smoothly may stay longer
+  const cands = [];
+  for (const r of runs) {
+    const A = an[r.i], s = S[r.i], D = r.b - r.a;
+    for (const L0 of [2.5, 3.5, 4.5, 6, 8, 11, 15]) {
+      const L = Math.min(L0, D, MAG.maxShot); if (L < MAG.minShot) continue;
+      for (let a = r.a; a + L <= r.b + 1e-6; a += 0.5) {
+        const js = []; for (let j = r.j; j <= r.k; j++) if (A.t[j] >= a && A.t[j] <= a + L) js.push(j); if (!js.length) continue;
+        const m = x => js.reduce((t, j) => t + x[j], 0) / js.length;
+        const vz = m(A.vz), push = vz > 0.012 ? Math.min(0.5, vz * 12) : 0, close0 = A.close[js[0]], close1 = A.close[js[js.length - 1]], cl = m(A.close);
+        const pref = L >= 3 && L <= 6.5 ? 0.15 : L > 6.5 ? (s.jerk && m(s.jerk) < 0.02 ? 0.05 : -0.15) : -0.05;
+        cands.push({ i: r.i, a, b: a + L, L, cl, push, wide: push > 0.1 && close1 - close0 > 0.05, v: m(s.q) + push + pref + (L === D ? 0.05 : 0) + (jit ? (R() - 0.5) * jit : 0) });
+        if (L === D) break;
+      }
+      if (L === D) break;
+    }
+  }
+  // pick: best first, never overlapping, each clip's later picks worth a little less so every clip is used
+  cands.sort((x, y) => y.v - x.v);
+  const got = [], per = {}; let tot = 0;
+  const free = c => got.every(g => g.i !== c.i || c.b + 0.4 <= g.a || c.a >= g.b + 0.4);
+  while (tot < target) {
+    let best = null, bv = -Infinity;
+    for (const c of cands) { if (!free(c) || tot + c.L > MAG.maxTot) continue; const v = c.v - 0.18 * (per[c.i] || 0) - (tot + c.L > target + 3 ? 0.4 : 0); if (v > bv) { bv = v; best = c; } }
+    if (!best) break; got.push(best); per[best.i] = (per[best.i] || 0) + 1; tot += best.L;
+  }
+  if (!got.length) return { clips: [], why: 'shaky' };
+  // two picks close together in one calm stretch become one longer shot (no jump cut), and if the video is still short,
+  // shots grow inside their calm stretches (a calm shot held longer suits the slow look)
+  const runOf = c => runs.find(r => r.i === c.i && c.a >= r.a - 1e-6 && c.b <= r.b + 1e-6);
+  const merge = () => { got.sort((x, y) => x.i - y.i || x.a - y.a); for (let k = 1; k < got.length; k++) { const p = got[k - 1], c = got[k]; if (p.i === c.i && runOf(p) === runOf(c) && c.a - p.b < 1.2 && c.b - p.a <= MAG.maxShot) { p.b = c.b; p.L = p.b - p.a; p.v = Math.max(p.v, c.v); p.cl = (p.cl + c.cl) / 2; p.push = Math.max(p.push, c.push); got.splice(k--, 1); } } tot = got.reduce((t, c) => t + c.L, 0); };
+  merge();
+  for (let pass = 0; pass < 40 && tot < target; pass++) {
+    let grew = false;
+    for (const c of got) { if (tot >= target) break; const r = runOf(c), room = x => got.every(g => g === c || g.i !== c.i || x.b + 0.4 <= g.a || x.a >= g.b + 0.4);
+      const step = Math.min(0.5, target - tot, MAG.maxShot - c.L); if (step <= 0.01) continue;
+      const fwd = R() < 0.5, tries = fwd ? [[0, step], [-step, 0]] : [[-step, 0], [0, step]];
+      for (const [da, db] of tries) { const x = { a: c.a + da, b: c.b + db }; if (r && x.a >= r.a - 1e-6 && x.b <= r.b + 1e-6 && room(x)) { c.a = x.a; c.b = x.b; c.L = c.b - c.a; tot += step; grew = true; break; } }
+    }
+    if (!grew) break;
+  }
+  merge();
+  // the order: a wide shot moving in opens if there is one, the closest, sharpest shot of the product closes,
+  // the clips take turns in between (each in its own time order), never two pieces of one clip back to back if it can be helped
+  const hero = got.reduce((a, c) => (c.cl + c.v * 0.5 > a.cl + a.v * 0.5 ? c : a));
+  const rest = got.filter(c => c !== hero), wides = rest.filter(c => c.wide || (c.push > 0.1 && c.cl < hero.cl));
+  const open = wides.length ? wides.reduce((a, c) => c.v > a.v ? c : a) : null;
+  const mid = rest.filter(c => c !== open), by = {}; for (const c of mid) (by[c.i] = by[c.i] || []).push(c);
+  for (const k in by) by[k].sort((x, y) => x.a - y.a);
+  const seq = open ? [open] : [];
+  while (Object.values(by).some(g => g.length)) {
+    const last = seq.length ? seq[seq.length - 1].i : -1;
+    const ks = Object.keys(by).filter(k => by[k].length).map(Number), pickK = ks.filter(k => k !== last).sort((x, y) => by[y].length - by[x].length)[0] ?? ks[0];
+    seq.push(by[pickK].shift());
+  }
+  const clean = a => a.every((c, n) => n === 0 || c.i !== a[n - 1].i);
+  if (seq.length && seq[seq.length - 1].i === hero.i) for (let k = seq.length - 2; k >= 0; k--) { const t = seq.filter((_, n) => n !== k).concat(seq[k]); if (clean(t.concat(hero))) { seq.splice(0, seq.length, ...t); break; } }
+  // still two pieces of one clip side by side: look for an order without that (each clip in its own time order, the hero last,
+  // the wide shot first if it can be), and if none, drop the weaker of such a pair while the video stays 10 s or longer
+  if (!clean(seq.concat(hero))) {
+    const items = seq.slice(), inTime = (c, rest) => !rest.some(x => x.i === c.i && x.a < c.a);
+    let found = null, needOpen = !!open;
+    const dfs = (a, left) => { if (found) return; if (!left.length) { if (clean(a.concat(hero))) found = a.slice(); return; }
+      for (const c of left) { const rest = left.filter(x => x !== c); if (!inTime(c, rest) || (a.length && a[a.length - 1].i === c.i) || (!a.length && needOpen && c !== open)) continue; a.push(c); dfs(a, rest); a.pop(); } };
+    dfs([], items); if (!found && needOpen) { needOpen = false; dfs([], items); }
+    if (found) seq.splice(0, seq.length, ...found);
+    else for (let k = seq.length - 1; k > 0; k--) { const a = seq[k - 1], b = seq[k]; if (a.i === b.i && tot - Math.min(a.L, b.L) >= MAG.minTot) { const x = a.v < b.v ? a : b; seq.splice(seq.indexOf(x), 1); tot -= x.L; } }
+  }
+  seq.push(hero);
+  // on the beat: each shot a whole number of beats, kept inside its calm stretch, 2 s at least
+  if (o.beat && o.beat.p > 0) {
+    for (const c of seq) { const r = runs.find(x => x.i === c.i && c.a >= x.a - 1e-6 && c.b <= x.b + 1e-6); let nb = Math.max(1, Math.round(c.L / o.beat.p)); while (nb * o.beat.p < MAG.minShot) nb++; let L = nb * o.beat.p; if (r && c.a + L > r.b) { const a2 = Math.max(r.a, r.b - L); if (r.b - a2 >= L - 1e-6) c.a = a2; else L = c.L; } c.b = c.a + L; c.L = L; }
+  }
+  return { clips: seq.map(c => ({ src: c.i, a: Math.round(c.a * 100) / 100, b: Math.round(c.b * 100) / 100 })), total: seq.reduce((s, c) => s + c.b - c.a, 0), shots: seq.map(c => ({ cl: +c.cl.toFixed(2), push: +c.push.toFixed(2), v: +c.v.toFixed(2) })) };
+}
+// @magic-plan-end
+// looks at each clip a few times a second on its hidden player (the preview stays as it is)
 async function magicLook(i, fps, prog, tok) {
-  const s = srcs[i]; if (s.an && s.an.fps >= fps) return s.an;
-  const el = s.el; if (el.readyState < 2) { await warm(el); await whenData(el); }
-  const w = 48, h = Math.max(48, Math.round(w * (el.videoHeight || 16) / (el.videoWidth || 9))), cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h;
-  const g = cv2.getContext('2d', { willReadFrequently: true }), n = Math.max(2, Math.floor(s.dur * fps)), an = { fps, t: [], sh: [], sat: [], br: [], mo: [] };
-  let prev = null;
-  for (let j = 0; j < n; j++) {
+  const s = srcs[i]; if (s.an2 && s.an2.fps >= fps) return s.an2;
+  if (s.bg) await Promise.race([s.bg, wait(8000)]);
+  let el = decOf(s); await Promise.race([whenData(el), wait(3000)]); if (el.readyState < 2) await warm(el);
+  if (el.readyState < 2) { freeDec(s); el = s.el; await srcData(s, 3000); }
+  const own = el === s.el, t0 = el.currentTime;
+  const w = 64, h = Math.max(36, Math.min(128, Math.round(w * (el.videoHeight || 16) / (el.videoWidth || 9)))), cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h;
+  const g = cv2.getContext('2d', { willReadFrequently: true }), n = Math.max(3, Math.floor(s.dur * fps));
+  let an, prev, prevT;
+  const reset = () => { an = { fps, t: [], sh: [], sat: [], br: [], close: [], vx: [], vy: [], vz: [], res: [] }; prev = null; prevT = 0; };
+  const take = t => {
+    g.drawImage(el, 0, 0, w, h); const f = frameFeat(g.getImageData(0, 0, w, h).data, w, h), dt = Math.max(0.05, t - prevT);
+    const m = prev ? motionOf(prev, f.Y, w, h) : { dx: 0, dy: 0, z: 1, res: 0 };
+    an.t.push(t); an.sh.push(f.sh); an.sat.push(f.sat); an.br.push(f.br); an.close.push(f.close);
+    an.vx.push(m.dx / dt); an.vy.push(m.dy / dt); an.vz.push(Math.log(m.z) / dt); an.res.push(m.res);
+    prev = f.Y; prevT = t; prog();
+  };
+  reset();
+  // quickest: the hidden player plays the clip four times as fast, muted, and a picture is taken every 1/fps of clip time
+  if (!own && el.requestVideoFrameCallback) {
+    try {
+      await seekEl(el, 0); el.muted = true; el.playbackRate = 4; let next = 0.5 / fps;
+      await new Promise(done => {
+        const stop = setTimeout(done, s.dur / 4 * 1000 + 5000), end = () => { clearTimeout(stop); done(); };
+        const cb = (now, md) => { if (tok !== vTok) return end(); const t = md.mediaTime; if (t >= next - 0.25 / fps) { take(t); while (next <= t + 0.25 / fps) next += 1 / fps; } if (el.ended || t >= s.dur - 0.06) return end(); el.requestVideoFrameCallback(cb); };
+        el.requestVideoFrameCallback(cb); el.addEventListener('ended', end, { once: true }); el.play().catch(end);
+      });
+    } catch (e) {}
+    el.pause(); el.playbackRate = 1;
+    if (an.t.length < n * 0.6) { prog(-an.t.length); reset(); } // too few pictures came: fall back to looking one moment at a time
+  }
+  if (!an.t.length) for (let j = 0; j < n; j++) {
     if (tok !== vTok) return an;
     const t = Math.min(s.dur - 0.04, (j + 0.5) / fps);
     await seekEl(el, t);
     if (el.requestVideoFrameCallback) await new Promise(ok => { el.requestVideoFrameCallback(() => ok()); setTimeout(ok, 150); });
-    g.drawImage(el, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, Y = new Float32Array(w * h);
-    let sat = 0, br = 0;
-    for (let p = 0, q = 0; p < d.length; p += 4, q++) { const r = d[p], gg = d[p + 1], b = d[p + 2]; Y[q] = 0.299 * r + 0.587 * gg + 0.114 * b; br += Y[q]; sat += Math.max(r, gg, b) - Math.min(r, gg, b); }
-    let sh = 0, mo = 0;
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const q = y * w + x; sh += Math.abs(4 * Y[q] - Y[q - 1] - Y[q + 1] - Y[q - w] - Y[q + w]); }
-    if (prev) { for (let q = 0; q < Y.length; q++) mo += Math.abs(Y[q] - prev[q]); mo /= Y.length * 255; }
-    an.t.push(t); an.sh.push(sh / ((w - 2) * (h - 2))); an.sat.push(sat / (w * h * 255)); an.br.push(br / (w * h * 255)); an.mo.push(prev ? mo * 4 / fps : 0);
-    prev = Y; prog();
+    take(t);
   }
-  if (an.mo.length > 1) an.mo[0] = an.mo[1];
-  s.an = an; return an;
+  for (const k of ['vx', 'vy', 'vz']) if (an[k].length > 1) an[k][0] = an[k][1];
+  if (own) await seekEl(el, t0); else freeDec(s);
+  s.an2 = an; return an;
 }
 // the song's beat, so the cuts land on it (only when a song was added)
 async function magicBeat() {
@@ -1163,72 +1322,26 @@ async function magicBeat() {
 }
 async function magic() {
   if (magicking || recording || !clips.length) return;
-  const used = [...new Set(clips.map(c => baseOf(c.src)))].filter(i => srcs[i] && srcs[i].dur > 0.6);
-  const usable = used.reduce((a, i) => a + srcs[i].dur - 0.6, 0);
-  if (usable < 3) { toast('المقاطع قصيرة. أضف مقطع أطول أو أكثر من مقطع.'); return; }
+  const used = [...new Set(clips.map(c => baseOf(c.src)))].filter(i => srcs[i] && srcs[i].dur > 1);
+  const usable = used.reduce((a, i) => a + srcs[i].dur, 0);
+  if (usable < MAG.minShot + 0.5) { toast('المقاطع قصيرة. أضف مقطع أطول أو أكثر من مقطع.'); return; }
   pause(); magicking = true; renderTools();
-  const H = $('vxHint'), tok = vTok, fps = Math.max(1.5, Math.min(4, 220 / usable));
-  let done = 0; const all = used.reduce((a, i) => a + Math.max(2, Math.floor(srcs[i].dur * fps)), 0) || 1;
-  const prog = () => { done++; H.textContent = `سحر يختار أحلى اللقطات… \u200E${Math.min(99, Math.round(100 * done / all))}%\u200E`; };
+  const H = $('vxHint'), tok = vTok, fps = Math.max(MAG.fps[0], Math.min(MAG.fps[1], 240 / usable));
+  let done = 0; const all = used.reduce((a, i) => a + Math.max(3, Math.floor(srcs[i].dur * fps)), 0) || 1;
+  const prog = (k = 1) => { done += k; if (H) H.textContent = `سحر يختار أهدأ اللقطات… \u200E${Math.min(99, Math.round(100 * done / all))}%\u200E`; };
   try {
-    await thumbQ;
-    const wasPlay = wantPlay; stripping = true; stripTok = tok;
-    const an = {}; for (const i of used) { if (tok !== vTok) return; an[i] = await magicLook(i, fps, prog, tok); const s = srcs[i]; await seekEl(s.el, clips.find(c => c.src === i).a); }
-    stripping = false; wantPlay = wasPlay;
+    const an = {}, dur = {}; for (const i of used) { if (tok !== vTok) return; an[i] = await magicLook(i, fps, prog, tok); dur[i] = srcs[i].dur; }
     if (tok !== vTok) return;
-    // how good each moment looks: sharp, colourful, well lit, steady (a gentle move is welcome, a shake is not)
-    const allSh = used.flatMap(i => an[i].sh).sort((a, b) => a - b), shRef = allSh[Math.floor(allSh.length * 0.9)] || 1;
-    const allSat = used.flatMap(i => an[i].sat).sort((a, b) => a - b), satRef = allSat[Math.floor(allSat.length * 0.9)] || 1;
-    const sc = {}; for (const i of used) { const A = an[i]; sc[i] = A.t.map((t, j) => { const m = A.mo[j], b = A.br[j]; let v = Math.min(1.2, A.sh[j] / shRef) + 0.5 * Math.min(1.2, A.sat[j] / satRef); if (m > 0.05) v -= (m - 0.05) * 10; else if (m > 0.008) v += 0.1; if (b < 0.2) v -= (0.2 - b) * 4; if (b > 0.9) v -= (b - 0.9) * 4; return v; }); }
-    // a stretch scores for how good it looks, loses for uneven movement (a zoom that starts or stops inside it) and for
-    // movement at its ends, so the cuts fall where the camera is calm
-    const winScore = (i, c, L) => {
-      const A = an[i], S = sc[i], ms = []; let s = 0, jump = 0;
-      for (let j = 0; j < A.t.length; j++) if (A.t[j] >= c - L / 2 && A.t[j] <= c + L / 2) { s += S[j]; ms.push(A.mo[j]); if (A.mo[j] > 0.18) jump = 1; }
-      const k = ms.length; if (!k) return -9;
-      const mean = ms.reduce((a, x) => a + x, 0) / k, sd = Math.sqrt(ms.reduce((a, x) => a + (x - mean) * (x - mean), 0) / k);
-      return s / k - jump * 0.8 - sd * 8 - (ms[0] + ms[k - 1]) * 4;
-    };
-    // the shot lengths: the first and the last a little longer, the middle near 1.7 s like the samples
-    const target = Math.min(MAG_TARGET, Math.max(4, usable * 0.85)), R = rng(1 + magicN * 7919), shape = [1.06, 0.95, 1.02, 0.92, 1.08, 0.97, 1.04, 0.93];
-    let lens = []; for (let k = 0, sum = 0; sum < target - 0.6; k++) { const L = MAG_LEN * shape[k % shape.length]; lens.push(L); sum += L; }
-    const beat = await magicBeat();
-    if (beat && beat.p > 0) { // cuts on the beat: each shot a whole number of beats, near the planned length
-      const out = []; let t = 0;
-      for (let k = 0; k < lens.length; k++) { let nb = Math.max(1, Math.round(lens[k] / beat.p)); while (nb > 1 && nb * beat.p > 3) nb--; while (nb * beat.p < 2.5 && (nb + 1) * beat.p <= 3) nb++; const end = k === 0 && beat.ph > 0.15 ? beat.ph + nb * beat.p : t + nb * beat.p; out.push(end - t); t = end; }
-      if (out.every(L => L >= 0.6)) lens = out;
-    }
-    const N = lens.length, WL = MAG_LEN;
-    // how many shots each clip gives: by its length, at least one each
-    const q = {}; let left = N; const cap = i => Math.max(1, Math.floor((srcs[i].dur - 0.6) / (MAG_LEN + 0.4)));
-    for (const i of used) { q[i] = Math.min(cap(i), 1); left -= q[i]; }
-    while (left > 0) { let bi = -1, bv = -1; for (const i of used) if (q[i] < cap(i)) { const v = (srcs[i].dur - 0.6) / (q[i] + 1); if (v > bv) { bv = v; bi = i; } } if (bi < 0) break; q[bi]++; left--; }
-    // the best moments in each clip, apart from each other; a new press shuffles near-equal ones
-    const picks = []; for (const i of used) {
-      const d = srcs[i].dur, cand = []; for (let c = 0.3 + WL / 2; c <= d - 0.3 - WL / 2 + 1e-6; c += 0.25) cand.push({ i, c, v: winScore(i, c, WL) + (magicN ? (R() - 0.5) * 0.3 : 0) });
-      if (!cand.length) cand.push({ i, c: d / 2, v: winScore(i, d / 2, Math.min(WL, d)) });
-      cand.sort((a, b) => b.v - a.v); const got = [];
-      for (const gap of [2.4, 1.8, 1.2]) { for (const x of cand) { if (got.length >= q[i]) break; if (got.every(y => Math.abs(y.c - x.c) >= gap)) got.push(x); } if (got.length >= q[i]) break; }
-      got.sort((a, b) => a.c - b.c); picks.push(got);
-    }
-    // the order: the strongest shot opens, the clips take turns (each in its own time order), the finished product closes
-    const flat = picks.flat(); if (!flat.length) { toast('ما لقيت لقطات واضحة. جرّب مقاطع أوضح.'); return; }
-    const open = flat.reduce((a, b) => b.v > a.v ? b : a);
-    const longest = used.reduce((a, b) => srcs[b].dur > srcs[a].dur ? b : a), lastOf = picks.find(g => g.length && g[0].i === longest) || picks.find(g => g.length);
-    let close = lastOf[lastOf.length - 1]; if (close === open) close = flat.length > 1 ? (lastOf.length > 1 ? lastOf[lastOf.length - 2] : flat.filter(x => x !== open).reduce((a, b) => b.c > a.c ? b : a)) : null;
-    const lists = picks.map(g => g.filter(x => x !== open && x !== close)).filter(g => g.length);
-    let turn = Math.max(0, lists.findIndex(g => g[0].i !== open.i)); const mid = [];
-    while (lists.some(g => g.length)) { const g = lists[turn % lists.length]; if (g.length) mid.push(g.shift()); turn++; }
-    const order = [open, ...mid, ...(close ? [close] : [])].slice(0, N);
-    const L2 = order.length === lens.length ? lens : lens.slice(0, order.length);
+    const plan = magicPlan(an, dur, { seed: 1 + magicN * 7919, beat: await magicBeat() });
+    if (!plan.clips.length) { toast('ما لقيت لقطات ثابتة وواضحة. جرّب مقاطع أهدأ.'); return; }
     const frBy = {}; for (const c of clips) if (!frBy[baseOf(c.src)]) frBy[baseOf(c.src)] = c.fr;
-    const out = order.map((x, k) => { const d = srcs[x.i].dur, L = Math.min(L2[k] || MAG_LEN, d - 0.2); let a = Math.max(0.1, Math.min(d - 0.1 - L, x.c - L / 2)); return { src: x.i, a: r2(a), b: r2(Math.min(d, a + L)), sp: 1, vol: 1, xf: 0, tr: k ? 1 : 0, fr: { ...(frBy[x.i] || frOf(null)) } }; }).filter(c => c.b - c.a >= MINL);
-    pushUndo(); clips = out; if (clips[0]) clips[0].tr = 0; twinsFor(); vsel = null; vtool = null; magicN++;
+    const out = plan.clips.map(c => ({ src: c.src, a: c.a, b: c.b, sp: 1, vol: 1, xf: 0, tr: 0, fr: { ...(frBy[c.src] || frOf(null)) } })).filter(c => c.b - c.a >= MINL);
+    pushUndo(); clips = out; twinsFor(); vsel = null; vtool = null; magicN++;
     clampTexts(); fitPps(); curT = 0; vxAll(); await seekT(0, true);
     toast(`جاهز: ${out.length} لقطات، ${Math.round(total())} ثانية. اضغط «سحر» مرة ثانية لنسخة ثانية، أو «تراجع» للأصل.`);
     play();
   } catch (e) { console.log('magic', e); toast('ما زبط سحر. جرّب مرة ثانية.'); }
-  finally { if (stripTok === tok) stripping = false; magicking = false; if (tok === vTok) renderTools(); }
+  finally { magicking = false; if (tok === vTok) renderTools(); }
 }
 
 // ---------- frames along the clips ----------
@@ -1694,7 +1807,7 @@ function originalPhotoBlob() {
 
 // renders everything one action needs: the finished files, the cover and the grid thumbnail
 async function renderAll(label) {
-  for (let i = 0; stripping && i < 100; i++) await new Promise(ok => setTimeout(ok, 100)); // the trim-bar frames use the same video
+  for (let i = 0; magicking && i < 100; i++) await new Promise(ok => setTimeout(ok, 100)); // «سحر» may be reading the video
   const bar = $('bar'), bi = $('barI'); bar.hidden = false; bi.style.width = '0';
   const setP = p => { bi.style.width = Math.round(p * 100) + '%'; };
   $('note').textContent = label || 'أجهّز الملف…';
@@ -2208,7 +2321,8 @@ window.VofaPost = {
   },
   refresh,
   // for the editor test (app/tests/editor-webkit.mjs): what the player and the bar show
-  _t() { return { clips: clips.length, curT, playing, vidT: vid ? vid.currentTime : 0, bar: barT(), pps, busy: !!document.querySelector('.vbusy:not(.out)'), th: srcs.map(x => x.th.length), dur: srcs.map(x => x.dur), ready: vid ? vid.readyState : 0, tries: srcs.map(x => x.tries) }; },
+  _an() { return srcs.map(s => s.an2 && { fps: s.an2.fps, n: s.an2.t.length, sh: s.an2.sh.map(x => +x.toFixed(1)), br: s.an2.br.map(x => +x.toFixed(2)), vx: s.an2.vx.map(x => +x.toFixed(2)), vz: s.an2.vz.map(x => +x.toFixed(3)), res: s.an2.res.map(x => +x.toFixed(2)) }); },
+  _t() { return { magicking, cl: clips.map(c => [c.src, c.a, c.b, c.sp, c.xf || 0, c.tr || 0]), clips: clips.length, curT, playing, vidT: vid ? vid.currentTime : 0, bar: barT(), pps, busy: !!document.querySelector('.vbusy:not(.out)'), th: srcs.map(x => x.th.length), dur: srcs.map(x => x.dur), ready: vid ? vid.readyState : 0, tries: srcs.map(x => x.tries) }; },
   // from the «حان وقت المنشور» notification: open that post on «شارك إلى إنستغرام»
   async open(id) {
     await refresh();
