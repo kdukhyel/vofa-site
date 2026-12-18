@@ -313,11 +313,15 @@ function bestMonth() {
   const p = L[0];
   return `<h3 class="sec">أفضل منشور هذا الشهر</h3><div class="card nx">${p.thumb_key ? `<img class="th" alt="" src="${pubUrl(p.thumb_key)}" style="width:56px;height:70px;object-fit:cover;border-radius:8px">` : fanSvg}<div class="n">${esc(MENUN[p.product] || KN[p.kind] || '')}<small>${p.reach != null ? 'وصل <span class="num">' + p.reach + '</span>' : ''}${p.likes != null ? ' · إعجابات <span class="num">' + p.likes + '</span>' : ''} · ${esc(fmtAt(p.ts))}</small></div></div>`;
 }
-function renderNext() {
+// «وش أنزّل» ranking: days since each product's last post, Ajwa +7
+function nextRank() {
   const last = {};
   for (const p of data.posts) { const k = p.product || prodOf(p.caption); if (k && (!last[k] || p.ts > last[k])) last[k] = p.ts; }
   const now = Date.now(), days = k => last[k] ? Math.floor((now - last[k]) / 864e5) : null;
-  const list = Object.keys(MENUN).map(k => { const d = days(k); return { k, d, score: (d == null ? 60 : d) + (k === 'dates' ? 7 : 0) }; }).sort((a, b) => b.score - a.score);
+  return Object.keys(MENUN).map(k => { const d = days(k); return { k, d, score: (d == null ? 60 : d) + (k === 'dates' ? 7 : 0) }; }).sort((a, b) => b.score - a.score);
+}
+function renderNext() {
+  const list = nextRank();
   const exp = chainTone();
   const lp = data.posts[0];
   const row = (x, i) => `<div class="nx">${fanSvg}<div class="n">${esc(MENUN[x.k])}<small>${x.k === 'dates' ? 'الأكثر طلبًا · ' : ''}${x.d == null || x.d > 30 ? 'ما نزل في آخر 30 يوم' : x.d === 0 ? 'نزل اليوم' : 'آخر مرة قبل ' + `<span class="num">${x.d}</span>` + (x.d === 1 ? ' يوم' : x.d === 2 ? ' يوم' : ' أيام')}</small></div>${i === 0 ? '<span class="ptg gold">التالي</span>' : ''}<button type="button" class="btn ghost small" data-go="${x.k}">ابدأ</button></div>`;
@@ -375,12 +379,16 @@ function renderQueue() {
         <span class="tags">${s.status === 'due' || (s.status === 'scheduled' && s.publish_at <= Date.now()) ? '<span class="ptg gold">حان وقته</span>' : ''}${s.status === 'failed' ? '<span class="ptg gold">ما انشر</span>' : ''}${s.status === 'wait' ? '<span class="ptg gold">بانتظار موافقتك</span>' : ''}${s.status === 'windsor' || s.status === 'posted' ? '<span class="ptg gold">ينشر الحين</span>' : ''}${clash.has(s.id) ? '<span class="ptg line">نفس لون اللي قبله</span>' : ''}</span></button>
       <span class="b"><button type="button" class="btn small" data-pub="${s.id}">أنشر الآن</button><button type="button" class="btn olive small" data-edit="${s.id}">تعديل</button><button type="button" class="btn ghost small" data-del="${s.id}">حذف</button></span></div>`).join('')
     : (() => { const lf = data.posts.find(p => ['post', 'carousel', 'reel'].includes(p.kind)), dd = lf ? Math.floor((Date.now() - lf.ts) / 864e5) : null, nx = nextSlot();
-        return `<p class="hint" style="padding:6px 0">ما فيه منشورات مجدولة. منشور كل 3 أيام.${lf ? ` آخر منشور ${dd < 1 ? 'اليوم' : dd === 1 ? 'أمس' : 'قبل <span class="num">' + dd + '</span> أيام'}،` : ''} الموعد الجاي ${esc(fmtAt(nx))}.</p><button type="button" class="btn olive wide" id="qNew">جدولة منشور</button>`; })()) +
+        // A9 (17 Dec 2026): an empty schedule offers the next post, from «وش أنزّل» (product, tone due) and the next free slot; wording is a placeholder
+        const top = nextRank()[0], ex = chainTone();
+        return `<p class="hint" style="padding:6px 0">ما فيه منشورات مجدولة. منشور كل 3 أيام.${lf ? ` آخر منشور ${dd < 1 ? 'اليوم' : dd === 1 ? 'أمس' : 'قبل <span class="num">' + dd + '</span> أيام'}،` : ''} الموعد الجاي ${esc(fmtAt(nx))}.</p>
+          <div class="nx">${fanSvg}<div class="n">المنشور الجاي: ${esc(MENUN[top.k])}<small>${ex ? 'باللون <span class="ptg t' + ex + '">' + TS[ex] + '</span> · ' : ''}${esc(fmtAt(nx))}</small></div></div>
+          <button type="button" class="btn olive wide" id="qNew" data-k="${top.k}">جهّز المنشور الجاي</button>`; })()) +
     (!data.ig ? '<p class="hint" style="margin-top:8px">النشر التلقائي يحتاج ربط إنستغرام بالتطبيق. لين ذاك يوصلك تنبيه وقت المنشور، وتنشره من هنا بضغطة.</p>' : data.igName === null ? '<p class="hint" style="margin-top:8px">مفتاح إنستغرام موجود بس ما قدرت أوصل للحساب. تأكد من المفتاح.</p>' : `<p class="hint" style="margin-top:8px">مربوط بإنستغرام${data.igName ? ' <span class="ltr">@' + esc(data.igName) + '</span>' : ''}: المجدول ينزل في وقته تلقائيًا.</p>`);
   // «تعديل» (Khalid, 14 Dec 2026) and a tap on the post: the full editor (photo, framing, caption, date); ready-made posts without originals (Ramadan rows) change their time
   const editIt = id => { const it = data.schedule.find(s => s.id === id); if (!it) return; if (!(it.media || []).length && it.kind !== 'review') readyItem(it); else openEditor({ item: it }); };
   el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => editIt(+b.dataset.open));
-  if ($('qNew')) $('qNew').onclick = () => openEditor({ mode: 'post' });
+  if ($('qNew')) $('qNew').onclick = () => openEditor({ mode: 'post', note: 'اختر صورة ' + MENUN[$('qNew').dataset.k] + '.' });
   el.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editIt(+b.dataset.edit));
   el.querySelectorAll('[data-view]').forEach(b => b.onclick = () => viewItem(data.schedule.find(s => s.id === +b.dataset.view)));
   el.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => {
