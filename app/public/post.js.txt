@@ -593,7 +593,7 @@ function draw(forExport) {
 }
 let raf = 0;
 function loop() {
-  if (isV() && playing && !recording) { if (!stepPlay(true)) { pause(); return; } showT(); setScroll(curT); }
+  if (isV() && playing && !recording) { if (!stepPlay(true)) { pause(); return; } showT(); headAt(clockT()); }
   if (!recording) draw();
   if (isV() && playing && !recording) raf = requestAnimationFrame(loop);
 }
@@ -705,20 +705,70 @@ function underAt(T) { if (!isV() || clips.length < 2) return null; const S = sta
 function clipAt(T) { const S = starts(); for (let k = clips.length - 1; k > 0; k--) if (T >= S[k] - 1e-6) return { k, s: S[k] }; return { k: 0, s: 0 }; }
 function srcTime(k, T, s) { const c = clips[k]; return Math.max(c.a, Math.min(c.b - 0.001, c.a + Math.max(0, T - s) * c.sp)); }
 const frOf = f => ({ z: f && +f.z || 1, r: 0, x: f && +f.x || 0, y: f && +f.y || 0 });
-function seekEl(el, t) { return new Promise(ok => { let done = false; const f = () => { if (done) return; done = true; el.removeEventListener('seeked', f); ok(); }; el.addEventListener('seeked', f); try { el.currentTime = t; } catch (e) { f(); } setTimeout(f, 2000); }); }
-function whenData(el) { return new Promise(ok => { if (el.readyState >= 2) return ok(); const f = () => { el.removeEventListener('loadeddata', f); ok(); }; el.addEventListener('loadeddata', f); setTimeout(f, 15000); }); }
+function seekEl(el, t) { return new Promise(ok => { let done = false; const f = () => { if (done) return; done = true; el.removeEventListener('seeked', f); el.removeEventListener('error', f); ok(); }; el.addEventListener('seeked', f); el.addEventListener('error', f); if (el.error || !el.getAttribute('src')) return f(); try { el.currentTime = t; } catch (e) { f(); } setTimeout(f, 2000); }); }
+function whenData(el) { return new Promise(ok => { if (el.readyState >= 2) return ok(); const f = () => { el.removeEventListener('loadeddata', f); el.removeEventListener('error', f); ok(); }; el.addEventListener('loadeddata', f); el.addEventListener('error', f); setTimeout(f, 15000); }); }
 
+// some files report no length (Infinity) until the end is read: jump to the end once to learn it
+function fixDur(el) {
+  return new Promise(ok => {
+    let done = false; const fin = () => { if (done) return; done = true; el.removeEventListener('durationchange', f); el.removeEventListener('seeked', f); try { el.currentTime = 0; } catch (e) {} ok(isFinite(el.duration) ? el.duration : 0); };
+    const f = () => { if (isFinite(el.duration) && el.duration > 0) fin(); };
+    el.addEventListener('durationchange', f); el.addEventListener('seeked', f); try { el.currentTime = 1e9; } catch (e) { fin(); } setTimeout(fin, 3000);
+  });
+}
+// Safari now and then fails to open a freshly picked video (MediaError 4) or loses it while decoding (3); a fresh link to the
+// same file opens it (2026-12-18 test: 12 of 12). Up to two tries while opening, two more later, keeping the place.
+// until the source's current player has a picture (its player may be replaced after a failure)
+async function srcData(s, ms = 15000) { const t0 = Date.now(); while (s.el.readyState < 2 && Date.now() - t0 < ms) await Promise.race([whenData(s.el), wait(300)]); }
+function vEl() { const el = document.createElement('video'); el.playsInline = true; el.setAttribute('playsinline', ''); el.muted = true; el.preload = 'auto'; return el; }
 function mkSrc(o) {
-  const el = document.createElement('video');
-  el.playsInline = true; el.setAttribute('playsinline', ''); el.muted = true; el.preload = 'auto';
-  const s = { url: o.url, file: o.file || null, key: o.key || null, el, dur: 0, th: [], mi: null };
-  s.ready = new Promise(ok => { const f = () => { s.dur = isFinite(el.duration) ? el.duration : 0; ok(); }; el.addEventListener('loadedmetadata', f, { once: true }); el.addEventListener('error', () => ok(), { once: true }); setTimeout(ok, 20000); });
-  el.addEventListener('seeked', () => { if (el === vid && !playing && !recording && !stripping) draw(); });
-  el.src = o.url; vxHold().appendChild(el); hookAudio(el);
+  const s = { url: o.url, file: o.file || null, key: o.key || null, el: null, dur: 0, th: [], mi: null, dec: null, tries: 0 };
+  let done = false, fin = null; s.ready = new Promise(ok => { fin = () => { if (!done) { done = true; ok(); } }; });
+  // a fresh <video> each time: one that failed once may never load again (2026-12-18 test)
+  const attach = url => {
+    const el = vEl(), old = s.el;
+    el.addEventListener('seeked', () => { if (el === vid && !playing && !recording) draw(); });
+    el.addEventListener('error', () => { if (s.el === el) lost(); });
+    el.addEventListener('loadedmetadata', async () => {
+      if (s.el !== el) return; let d = el.duration; if (!isFinite(d) || !(d > 0)) d = await fixDur(el);
+      if (isFinite(d) && d > 0) s.dur = d; fin(); if (el._resume) el._resume();
+    }, { once: true });
+    el.src = url; vxHold().appendChild(el); hookAudio(el); s.el = el;
+    if (old) { const was = vid === old; if (was) vid = el; try { old.pause(); old.removeAttribute('src'); old.load(); old.remove(); } catch (e) {} if (was) gains(); }
+    return el;
+  };
+  const lost = async () => {
+    if (s.tries >= (done ? 6 : 3)) { fin(); return; }
+    s.tries++; const old = s.el, t = old.currentTime || 0, go = done && playing && old === vid;
+    if (s.file) s.url = await freshUrl(s);
+    await wait(120 * s.tries); if (s.el !== old) return;
+    const el = attach(s.url);
+    if (done) el._resume = () => { try { el.currentTime = t; } catch (e) {} if (el === vid) { act(ci); if (go && playing) el.play().catch(() => {}); else draw(); } };
+    if (!go) s.warmP = warm(el);
+  };
+  setTimeout(fin, 20000);
+  attach(o.url);
   // iOS decodes frames only for a video that has played: start it muted for a moment
-  warm(el);
+  s.warmP = warm(s.el);
   srcs.push(s); return srcs.length - 1;
 }
+// a new link to a picked file; from the second try on, a copy held in memory (not over 300 MB) when the file itself won't read
+async function freshUrl(s) {
+  if (s.mem) return URL.createObjectURL(s.mem);
+  if (s.tries >= 2 && s.file.size < 300e6) { try { s.mem = new Blob([await s.file.arrayBuffer()], { type: s.file.type || 'video/mp4' }); return URL.createObjectURL(s.mem); } catch (e) {} }
+  return URL.createObjectURL(s.file);
+}
+// a second, hidden player of the same file for the bar's frames and «سحر»'s look, so background work never seeks or stops the
+// preview (2026-12-18: frames made on the preview held playback for up to 23 s and broke its decoding)
+function decOf(s) {
+  if (s.dec) return s.dec;
+  const d = document.createElement('video'); d.playsInline = true; d.setAttribute('playsinline', ''); d.muted = true; d.preload = 'auto';
+  // its own link to the file: two players reading one link at once is fragile
+  const u = () => s.mem ? URL.createObjectURL(s.mem) : s.file ? URL.createObjectURL(s.file) : s.url;
+  let tries = 0; d.addEventListener('error', () => { if (tries++ < 3 && s.dec === d) setTimeout(() => { if (s.dec !== d) return; d.removeAttribute('src'); d.load(); d.src = u(); d.load(); }, 150 * tries); });
+  d.src = u(); vxHold().appendChild(d); s.dec = d; return d;
+}
+function freeDec(s) { const d = s && s.dec; if (!d) return; s.dec = null; try { d.pause(); d.removeAttribute('src'); d.load(); d.remove(); } catch (e) {} }
 // a dissolve between two moments of one video needs a second player of it (a twin: same file, never uploaded twice)
 const baseOf = i => srcs[i] && srcs[i].twin != null ? srcs[i].twin : i;
 function twinsFor() {
@@ -733,7 +783,7 @@ function twinsFor() {
 function vxHold() { let h = document.getElementById('vxHold'); if (!h) { h = document.createElement('div'); h.id = 'vxHold'; h.setAttribute('aria-hidden', 'true'); h.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1'; document.body.appendChild(h); } return h; }
 function freeVideo() {
   vTok++; playing = false; wantPlay = false;
-  for (const s of srcs) { try { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); s.el.remove(); } catch (e) {} }
+  for (const s of srcs) { freeDec(s); try { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); s.el.remove(); } catch (e) {} }
   srcs = []; clips = []; texts = []; ci = 0; curT = 0; magicN = 0; vsel = null; vtool = null; muted = true; songVol = 0.8; tdrag = hdrag = null;
   if (vid0) vid = vid0; thumbQ = Promise.resolve();
   if ($('vxRow')) $('vxRow').hidden = true;
@@ -747,7 +797,8 @@ function vbSay(n) {
   say(); return { at(i, f) { P[i] = Math.max(P[i] || 0, f); say(); }, off() { dead = true; B.off(key); } };
 }
 // each video: loaded 15%, its frames on the bar the rest
-async function waitThumbs(list, vb) { list.forEach(i => vb.at(i, 0.15)); await Promise.race([Promise.all(list.map(i => queueThumbs(i, f => vb.at(i, 0.15 + 0.85 * f)).then(() => vb.at(i, 1)))), wait(120000)]); }
+// the first frames of each clip (a quick pass) lift the screen; the rest fill in behind, on a hidden player
+async function waitThumbs(list, vb) { list.forEach(i => vb.at(i, 0.15)); await Promise.all(list.map(i => Promise.race([queueThumbs(i, f => vb.at(i, 0.15 + 0.85 * f)), wait(6000)]).then(() => vb.at(i, 1)))); }
 async function loadVideo(list, ve, fr0, fresh) { const vb = vbSay(list.length); try { await loadVideo0(list, ve, fr0, fresh, vb); } finally { vb.off(); } }
 // a new project from picked or saved videos; ve: the saved video_edit (this version or the earlier trim), fr0: the saved framing
 async function loadVideo0(list, ve, fr0, fresh, vb) {
@@ -762,7 +813,7 @@ async function loadVideo0(list, ve, fr0, fresh, vb) {
   if (!cl.length) { toast('ما قدرت أفتح الفيديو.'); hasMedia = false; return; }
   clips = cl; twinsFor();
   if (ve && ve.v === 2) { muted = !!ve.muted; texts = (ve.texts || []).map(t => ({ id: ++tid, s: String(t.s || ''), t0: +t.t0 || 0, t1: +t.t1 || 0, x: t.x == null ? 0.5 : +t.x, y: t.y == null ? 0.5 : +t.y, size: +t.size || 72, color: /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#FFF5E1', bg: !!t.bg })).filter(t => t.s); }
-  act(0); await whenData(vid); if (tok !== vTok) return;
+  act(0); await srcData(srcs[clips[0].src]); act(0); if (tok !== vTok) return;
   const p = pending; pending = null;
   if (p) { adj = p.adj ? { ...p.adj } : { b: 0, w: 0 }; $('bright').value = adj.b; $('warm').value = adj.w; }
   $('zoom').value = st.z; clamp();
@@ -771,8 +822,9 @@ async function loadVideo0(list, ve, fr0, fresh, vb) {
   if (mode === 'reel' && coverT) $('coverT').value = Math.round(1000 * Math.min(1, coverT / Math.max(0.01, total())));
   setTimeout(() => { restoring = false; }, 0);
   $('hint').textContent = 'اسحب لتحريك الفيديو'; showHint(); $('pickLbl').textContent = 'تغيير الفيديو';
-  if (fresh) { autoAI(); wantPlay = true; }
+  if (fresh) autoAI();
   await waitThumbs([...new Set(clips.map(c => baseOf(c.src)))], vb);
+  if (fresh && tok === vTok && !playing && !recording) play();
 }
 
 // ---------- preview player ----------
@@ -805,17 +857,19 @@ function songAt(T, go) {
 }
 function play() {
   if (!clips.length || recording) return;
-  if (stripping) { wantPlay = true; vxBtns(); return; }
   if (curT >= total() - 0.05) curT = 0;
-  graph();
   const { k, s } = clipAt(curT); act(k); vid.currentTime = srcTime(k, curT, s);
-  playing = true; gains();
-  vid.play().catch(() => { playing = false; vxBtns(); });
+  playing = true; gains(); clk = null;
+  // a play the browser refuses with sound (no tap behind it, e.g. right after loading) goes on muted; the next tap brings the sound
+  const el = vid; el.play().catch(e => {
+    if (e && e.name === 'NotAllowedError' && !el.muted && playing && el === vid) { el.muted = true; return el.play().catch(() => { playing = false; headCommit(); vxBtns(); }); }
+    if (el === vid) { playing = false; headCommit(); vxBtns(); }
+  });
   const u = underAt(curT); if (u && u.el !== vid) { u.el.currentTime = u.t; u.el.play().catch(() => {}); }
   songAt(curT, true);
   cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); vxBtns();
 }
-function pause() { wantPlay = false; const was = playing; playing = false; if (vid) vid.pause(); for (const x of srcs) if (!x.el.paused) x.el.pause(); aud.pause(); cancelAnimationFrame(raf); if (was && !recording) draw(); vxBtns(); }
+function pause() { wantPlay = false; const was = playing; playing = false; if (vid) vid.pause(); for (const x of srcs) if (!x.el.paused) x.el.pause(); aud.pause(); cancelAnimationFrame(raf); headCommit(); if (was && !recording) draw(); vxBtns(); }
 // moves the preview on through the clips; false at the end when it should not start again
 function stepPlay(wrap) {
   const c = clips[ci]; if (!c) return false; const t = vid.currentTime;
@@ -825,7 +879,7 @@ function stepPlay(wrap) {
     if (ci + 1 >= clips.length && !wrap) return false;
     // with a dissolve the outgoing clip plays on under the new one
     const nk = ci + 1 < clips.length ? ci + 1 : 0, prev = vid; act(nk); if (prev !== vid && !(nk > 0 && xo)) prev.pause();
-    vid.currentTime = clips[nk].a; vid.play().catch(() => {});
+    vid.currentTime = clips[nk].a; { const el = vid; el.play().catch(e => { if (e && e.name === 'NotAllowedError' && !el.muted) { el.muted = true; el.play().catch(() => {}); } }); }
     curT = starts()[nk]; if (nk === 0) songAt(0, true); return true;
   }
   curT = starts()[ci] + (t - c.a) / c.sp;
@@ -839,6 +893,14 @@ function stepPlay(wrap) {
 function fitPps() { const w = ($('vxSc') && $('vxSc').clientWidth) || 340; pps = Math.max(12, Math.min(90, w * 0.8 / Math.max(0.5, total()))); }
 let progX = -1, scrubRaf = 0;
 function setScroll(T) { const sc = $('vxSc'); if (!sc) return; const x = Math.round(T * pps); if (Math.abs(sc.scrollLeft - x) < 1) return; progX = x; sc.scrollLeft = x; }
+// while playing, the bar moves by a transform from the playing time on every screen frame: setting scrollLeft 60 times a second
+// lagged and fought the finger on iOS (2026-12-18: bar 0.1 to 0.15 s behind the video). Pausing hands the place back to scrollLeft.
+let headX = 0, clk = null;
+function headAt(T) { const sc = $('vxSc'), inn = $('vxIn'); if (!sc || !inn) return; const off = Math.round((sc.scrollLeft - T * pps) * 2) / 2; if (off === headX) return; headX = off; inn.style.transform = off ? `translate3d(${off}px,0,0)` : ''; }
+function headCommit() { const inn = $('vxIn'); if (inn && (headX || inn.style.transform)) { inn.style.transform = ''; headX = 0; } setScroll(curT); }
+// the time the bar shows: the playing time, never going back by a hair within a clip (currentTime can step back a little on iOS)
+function clockT() { const now = performance.now(); if (!clk || clk.ci !== ci || curT < clk.t - 0.3 || curT > clk.t + 0.5) clk = { ci, t: curT, at: now }; else if (curT >= clk.t) clk = { ci, t: curT, at: now }; return clk.t; }
+const barT = () => { const sc = $('vxSc'); return sc ? (sc.scrollLeft - headX) / pps : 0; };
 function showT() { const e = $('vxTime'); if (e) e.textContent = fmtS(curT) + ' / ' + fmtS(total()); }
 function vxBtns() {
   if (!$('vxPlay')) return;
@@ -1170,7 +1232,7 @@ async function magic() {
 }
 
 // ---------- frames along the clips ----------
-function queueThumbs(i, onp) { const tok = vTok; thumbQ = thumbQ.then(() => tok === vTok ? thumbs(i, tok, onp) : null).catch(() => {}); return thumbQ; }
+function queueThumbs(i, onp) { const tok = vTok, p = thumbs(i, tok, onp).catch(() => {}); thumbQ = Promise.all([thumbQ, p]); return p; }
 // iOS gives no picture for a video that never played, and plays one by itself only while it is muted: a muted moment of play
 // (Khalid, 16 Dec 2026: clips added after a sound was set up stayed blank on the bar)
 async function warm(el) {
@@ -1183,35 +1245,39 @@ async function warm(el) {
   if (!(playing && el === vid)) { el.pause(); try { el.currentTime = t0; } catch (e) {} } el.muted = m;
 }
 function isBlank(c) { try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let mx = 0; for (let i = 0; i < d.length; i += 64) mx = Math.max(mx, d[i] + d[i + 1] + d[i + 2]); return mx < 15; } catch (e) { return false; } }
+let paintQ = 0;
+const repaint = () => { if (paintQ) return; paintQ = requestAnimationFrame(() => { paintQ = 0; if ($('vxRow') && !$('vxRow').hidden) layoutTrack(); }); };
+// frames along a clip, made on its hidden twin player: a quick first pass (6 frames, enough to fill the bar), then the rest;
+// onp counts the first pass, which is what the loading screen waits for. The bar repaints after every frame.
 async function thumbs(i, tok, onp) {
-  const s = srcs[i]; if (!s) return; const el = s.el;
-  if (el.readyState < 2) await warm(el);
-  for (let n = 0; n < 150 && el.readyState < 2; n++) { await wait(100); if (tok !== vTok) return; if (n % 30 === 29) await warm(el); }
-  if (el.readyState < 2 || !s.dur) return;
-  while (recording) { await wait(300); if (tok !== vTok) return; }
-  const wasPlay = playing || wantPlay; if (playing) pause(); wantPlay = wasPlay;
-  const t0 = el.currentTime; stripping = true; stripTok = tok; vxBtns();
+  const s = srcs[i]; if (!s || !s.dur) return;
+  // the hidden player starts once the preview has its first picture, so the two never open the file at the same moment
+  await Promise.race([Promise.all([srcData(s), s.warmP]), wait(5000)]); if (tok !== vTok) return;
+  let el = decOf(s);
+  await Promise.race([whenData(el), wait(2500)]); if (tok !== vTok) return;
+  if (el.readyState < 2) { await warm(el); if (tok !== vTok) return; }
+  // the hidden player won't open: the first frames come from the preview itself while it isn't playing (the old way, briefly)
+  const own = el.readyState < 2; if (own) { freeDec(s); await srcData(s, 3000); el = s.el; if (el.readyState < 2 || tok !== vTok) return; }
+  const t0 = el.currentTime, idle = () => !own || !(playing && el === vid) && !recording;
+  const n = Math.max(4, Math.min(16, Math.ceil(s.dur / 0.8))), h = 112, w = Math.max(40, Math.min(200, Math.round(h * (el.videoWidth || 9) / (el.videoHeight || 16))));
+  const first = [], rest = []; const k1 = Math.min(n, 6); for (let j = 0; j < k1; j++) first.push(Math.round(j * (n - 1) / Math.max(1, k1 - 1)));
+  for (let j = 0; j < n; j++) if (!first.includes(j)) rest.push(j);
+  const th = [], grab = async j => {
+    if (!idle() || el.readyState < 1) return false;
+    const t = Math.min(s.dur - 0.05, (j + 0.5) * s.dur / n);
+    await seekEl(el, t); if (el.readyState < 2) return false;
+    if (el.requestVideoFrameCallback) await new Promise(ok => { el.requestVideoFrameCallback(() => ok()); setTimeout(ok, 120); });
+    if (!idle()) return false;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently: true }).drawImage(el, 0, 0, w, h);
+    if (isBlank(c)) { await warm(el); await seekEl(el, t); await wait(60); c.getContext('2d').drawImage(el, 0, 0, w, h); }
+    th.push({ t, c }); th.sort((a, b) => a.t - b.t); s.th = th.slice(); repaint(); return true;
+  };
   try {
-    const n = Math.max(4, Math.min(16, Math.ceil(s.dur / 0.8))), h = 112, w = Math.max(40, Math.min(200, Math.round(h * (el.videoWidth || 9) / (el.videoHeight || 16))));
-    const th = [];
-    for (let j = 0; j < n; j++) {
-      if (tok !== vTok) return;
-      const t = Math.min(s.dur - 0.05, (j + 0.5) * s.dur / n);
-      await seekEl(el, t);
-      if (el.requestVideoFrameCallback) await new Promise(ok => { el.requestVideoFrameCallback(() => ok()); setTimeout(ok, 200); });
-      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently: true }).drawImage(el, 0, 0, w, h);
-      if (isBlank(c)) { await warm(el); await seekEl(el, t); await wait(60); c.getContext('2d').drawImage(el, 0, 0, w, h); }
-      th.push({ t, c }); if (onp) onp((j + 1) / n); if (j === 3 || j === n - 1) { s.th = th.slice(); if (!$('vxRow').hidden) layoutTrack(); }
-    }
+    for (let q = 0; q < first.length; q++) { if (tok !== vTok) return; await grab(first[q]); if (onp) onp((q + 1) / first.length); }
   } catch (e) {}
-  finally {
-    if (stripTok === tok) stripping = false;
-    if (tok === vTok) {
-      stripping = true; await seekEl(el, t0); stripping = false;
-      if (el === vid) draw();
-      const go = wantPlay; wantPlay = false; vxBtns(); if (go && !recording) play();
-    }
-  }
+  if (own) { if (tok === vTok && idle()) { await seekEl(el, t0); if (el === vid) draw(); } return; }
+  // the rest without holding anyone up
+  s.bg = (async () => { try { for (const j of rest) { if (tok !== vTok || s.dec !== el) return; if (!await grab(j)) break; } } catch (e) {} if (s.dec === el && !magicking) freeDec(s); })();
 }
 
 // ---------- text on the video (Khalid, 16 Dec 2026: reels and stories; Vofa's fonts, any colour, Vofa's four first) ----------
@@ -1347,7 +1413,7 @@ function vxWire() {
   $('vxTl').addEventListener('gesturestart', e => { e.preventDefault(); p0 = pps; });
   $('vxTl').addEventListener('gesturechange', e => { e.preventDefault(); zoomTo(p0 * e.scale); });
   $('vxTl').addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); zoomTo(pps * Math.exp(-e.deltaY / 200)); }, { passive: false });
-  $('vxPlay').onclick = () => { graph(); if (playing || wantPlay) pause(); else play(); };
+  $('vxPlay').onclick = () => { graph(); if (playing || wantPlay) pause(); else { for (const x of srcs) if (x.el._g) x.el.muted = false; play(); } };
   $('vxUndo').onclick = undo; $('vxRedo').onclick = redo;
   $('vxMute').onclick = () => { pushUndo(); graph(); muted = !muted; if (!muted && clips[ci] && clips[ci].vol === 0) clips[ci].vol = 1; gains(); vxBtns(); toast(muted ? 'صوت المقطع مكتوم' : 'صوت المقطع شغّال'); if (vtool === 'cvol') renderTools(); };
   $('vxAddF').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs); };
@@ -2141,6 +2207,8 @@ window.VofaPost = {
     built = true; return refresh();
   },
   refresh,
+  // for the editor test (app/tests/editor-webkit.mjs): what the player and the bar show
+  _t() { return { clips: clips.length, curT, playing, vidT: vid ? vid.currentTime : 0, bar: barT(), pps, busy: !!document.querySelector('.vbusy:not(.out)'), th: srcs.map(x => x.th.length), dur: srcs.map(x => x.dur), ready: vid ? vid.readyState : 0, tries: srcs.map(x => x.tries) }; },
   // from the «حان وقت المنشور» notification: open that post on «شارك إلى إنستغرام»
   async open(id) {
     await refresh();

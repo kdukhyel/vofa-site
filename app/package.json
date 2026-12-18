@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "node scripts/predeploy.mjs && VOFA_CHECKED=1 wrangler deploy --message \"commit $(git rev-parse HEAD)\"",
-    "deploy:test": "node scripts/predeploy.mjs --env test && VOFA_CHECKED=1 wrangler deploy --env test --message \"commit $(git rev-parse HEAD)\""
+    "deploy:test": "node scripts/predeploy.mjs --env test && VOFA_CHECKED=1 wrangler deploy --env test --message \"commit $(git rev-parse HEAD)\"",
+    "test:editor": "node tests/editor-webkit.mjs"
   },
   "dependencies": {
     "@simplewebauthn/server": "^13.0.0"
