@@ -13,6 +13,8 @@ const env = process.argv.includes('--env') ? process.argv[process.argv.indexOf('
 const stop = msg => { console.error('\n✘ Deploy stopped: ' + msg + '\n'); process.exit(1); };
 const root = sh('git rev-parse --show-toplevel');
 const FILES = ['app/public/index.html', 'app/public/post.js.txt'];
+// Cloudflare's build (Workers Builds) checks out only the newest commit; check 1 needs the history to find the live commit.
+try { if (sh('git rev-parse --is-shallow-repository', { cwd: root }) === 'true') sh('git fetch -q --unshallow origin', { cwd: root }); } catch (e) { console.warn('! Could not fetch the full history: ' + String(e.message).split('\n')[0]); }
 
 // 0. only committed work is deployed, so the live app always matches a commit
 if (sh('git status --porcelain -- app', { cwd: root })) stop('app/ has uncommitted changes. Commit them first, so the live app matches a commit.');
