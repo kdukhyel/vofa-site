@@ -134,7 +134,7 @@ const css = `
 /* video (2026-12-18): the play bar stays under the picture and the picture is a little smaller, so picture, play bar, timeline and tools fit one phone screen, like CapCut and Edits */
 .pe.isv .stage{width:min(100%,calc(38vh * var(--ar,.8)))}
 .stick .vxbar{background:var(--brown);color:var(--cream);border-radius:14px;padding:6px 10px;margin:8px -8px 0}
-.stage{position:relative;margin:0 auto;border-radius:10px;overflow:hidden;box-shadow:0 6px 22px color-mix(in srgb,var(--brown) 18%,transparent);touch-action:none;background:var(--brown);width:min(100%,calc(46vh * var(--ar,.8)))}
+.stage{position:relative;isolation:isolate;margin:0 auto;border-radius:10px;overflow:hidden;box-shadow:0 6px 22px color-mix(in srgb,var(--brown) 18%,transparent);touch-action:none;background:var(--brown);width:min(100%,calc(46vh * var(--ar,.8)))}
 .stage canvas{width:100%;height:100%;display:block}
 .phint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:color-mix(in srgb,var(--brown) 75%,transparent);color:var(--cream);padding:6px 14px;border-radius:99px;font-size:14px;pointer-events:none;transition:opacity .25s;white-space:nowrap}
 .porig{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:color-mix(in srgb,var(--brown) 80%,transparent);color:var(--cream);padding:3px 14px;border-radius:99px;font-size:14px;pointer-events:none}
@@ -693,6 +693,11 @@ const VCOL = [['#FFF5E1', 'كريمي'], ['#FFE1A6', 'أصفر'], ['#33211A', '�
 let srcs = [], clips = [], texts = [], ci = 0, curT = 0, playing = false, muted = true, vsel = null, vtool = null, wantPlay = false;
 let pps = 40, vTok = 0, tid = 0, songVol = 0.8, vid0 = null, thumbQ = Promise.resolve(), noText = false, tdrag = null, hdrag = null;
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
+// Safari and every iPhone browser (all WebKit): videos load only once played, seeking is slow, and a video sent through
+// Web Audio can stall. These take the WebKit way below (Khalid, 18 Dec 2026: fine on the computer, broken on the iPhone).
+const UA = navigator.userAgent || '';
+const IOS = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const WK = IOS || (/AppleWebKit/.test(UA) && !/Chrome\/|Chromium|Edg\/|Android/.test(UA)) || /[?&]wk=1/.test(location.search);
 const r2 = v => Math.round(v * 100) / 100;
 const fmtS = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = Math.floor(t + 1e-6 - m * 60); return m + ':' + String(s).padStart(2, '0'); };
 const clen = c => (c.b - c.a) / c.sp;
@@ -732,7 +737,7 @@ function fixDur(el) {
 // same file opens it (2026-12-18 test: 12 of 12). Up to two tries while opening, two more later, keeping the place.
 // until the source's current player has a picture (its player may be replaced after a failure)
 async function srcData(s, ms = 15000) { const t0 = Date.now(); while (s.el.readyState < 2 && Date.now() - t0 < ms) await Promise.race([whenData(s.el), wait(300)]); }
-function vEl() { const el = document.createElement('video'); el.playsInline = true; el.setAttribute('playsinline', ''); el.muted = true; el.preload = 'auto'; return el; }
+function vEl() { const el = document.createElement('video'); el.playsInline = true; el.setAttribute('playsinline', ''); el.muted = true; el.preload = 'auto'; el.disableRemotePlayback = true; el.style.cssText = 'position:absolute;left:0;top:0;width:64px;height:64px;object-fit:cover'; return el; }
 function mkSrc(o) {
   const s = { url: o.url, file: o.file || null, key: o.key || null, el: null, dur: 0, th: [], mi: null, dec: null, tries: 0 };
   let done = false, fin = null; s.ready = new Promise(ok => { fin = () => { if (!done) { done = true; ok(); } }; });
@@ -774,25 +779,39 @@ async function freshUrl(s) {
 // preview (2026-12-18: frames made on the preview held playback for up to 23 s and broke its decoding)
 function decOf(s) {
   if (s.dec) return s.dec;
-  const d = document.createElement('video'); d.playsInline = true; d.setAttribute('playsinline', ''); d.muted = true; d.preload = 'auto';
+  const d = vEl();
   // its own link to the file: two players reading one link at once is fragile
   const u = () => s.mem ? URL.createObjectURL(s.mem) : s.file ? URL.createObjectURL(s.file) : s.url;
   let tries = 0; d.addEventListener('error', () => { if (tries++ < 3 && s.dec === d) setTimeout(() => { if (s.dec !== d) return; d.removeAttribute('src'); d.load(); d.src = u(); d.load(); }, 150 * tries); });
-  d.src = u(); vxHold().appendChild(d); s.dec = d; return d;
+  d.src = u(); vxHold().appendChild(d); s.dec = d;
+  // Safari loads nothing until a video plays
+  if (WK) d._warm = warm(d);
+  return d;
 }
 function freeDec(s) { const d = s && s.dec; if (!d) return; s.dec = null; try { d.pause(); d.removeAttribute('src'); d.load(); d.remove(); } catch (e) {} }
 // a dissolve between two moments of one video needs a second player of it (a twin: same file, never uploaded twice)
 const baseOf = i => srcs[i] && srcs[i].twin != null ? srcs[i].twin : i;
+// Safari also takes a twin when the next clip jumps to another moment of the same video («سحر» cuts one video into several
+// shots): it waits ready at that moment, so the cut never seeks the playing video (seeking stalls the picture on the iPhone)
+const jumpOf = k => Math.abs(clips[k].a - clips[k - 1].b) > 0.15 || clips[k].sp !== clips[k - 1].sp;
 function twinsFor() {
   for (let k = 1; k < clips.length; k++) {
-    if (!xfOf(k) || clips[k].src !== clips[k - 1].src) continue;
+    if (!(xfOf(k) || (WK && jumpOf(k))) || clips[k].src !== clips[k - 1].src) continue;
     const b = baseOf(clips[k].src), prev = clips[k - 1].src;
     let tw = srcs.findIndex((x, i) => i !== prev && baseOf(i) === b);
     if (tw < 0) { const o = srcs[b]; tw = mkSrc({ url: o.url, file: o.file, key: o.key }); const t = srcs[tw]; t.twin = b; t.dur = o.dur; }
     clips[k].src = tw;
   }
 }
-function vxHold() { let h = document.getElementById('vxHold'); if (!h) { h = document.createElement('div'); h.id = 'vxHold'; h.setAttribute('aria-hidden', 'true'); h.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1'; document.body.appendChild(h); } return h; }
+// the players sit on screen, under the picture (which covers them): Safari pauses or never loads a video it thinks nobody
+// can see (the old 2-pixel see-through box, 2026-12-18 iPhone test: no frames on the bar, playback out of step)
+function vxHold() {
+  let h = document.getElementById('vxHold'); const st0 = document.getElementById('stage');
+  if (!h) { h = document.createElement('div'); h.id = 'vxHold'; h.setAttribute('aria-hidden', 'true'); }
+  if (st0 && h.parentNode !== st0) { st0.insertBefore(h, st0.firstChild); h.style.cssText = 'position:absolute;left:0;top:0;width:64px;height:64px;overflow:hidden;pointer-events:none;z-index:-1'; }
+  else if (!h.parentNode) { h.style.cssText = 'position:fixed;left:0;top:0;width:64px;height:64px;overflow:hidden;pointer-events:none;z-index:-1'; document.body.appendChild(h); }
+  return h;
+}
 function freeVideo() {
   vTok++; playing = false; wantPlay = false;
   for (const s of srcs) { freeDec(s); try { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); s.el.remove(); } catch (e) {} }
@@ -893,13 +912,13 @@ function stepPlay(wrap) {
     if (ci + 1 >= clips.length && !wrap) return false;
     // with a dissolve the outgoing clip plays on under the new one
     const nk = ci + 1 < clips.length ? ci + 1 : 0, prev = vid; act(nk); if (prev !== vid && !(nk > 0 && xo)) prev.pause();
-    vid.currentTime = clips[nk].a; { const el = vid; el.play().catch(e => { if (e && e.name === 'NotAllowedError' && !el.muted) { el.muted = true; el.play().catch(() => {}); } }); }
+    if (Math.abs(vid.currentTime - clips[nk].a) > 0.05 || prev === vid) vid.currentTime = clips[nk].a; { const el = vid; el.play().catch(e => { if (e && e.name === 'NotAllowedError' && !el.muted) { el.muted = true; el.play().catch(() => {}); } }); }
     curT = starts()[nk]; if (nk === 0) songAt(0, true); return true;
   }
   curT = starts()[ci] + (t - c.a) / c.sp;
   if (ci > 0) { const pe = srcs[clips[ci - 1].src].el; if (pe !== vid && !pe.paused && curT >= starts()[ci] + xfOf(ci)) pe.pause(); }
   // the next clip's video waits at its first frame
-  const n = clips[ci + 1]; if (n && c.b - t < (0.6 + xo) * c.sp) { const e2 = srcs[n.src].el; if (e2 !== vid && !e2.seeking && Math.abs(e2.currentTime - n.a) > 0.05) e2.currentTime = n.a; }
+  const n = clips[ci + 1]; if (n && c.b - t < ((WK ? 2 : 0.6) + xo) * c.sp) { const e2 = srcs[n.src].el; if (e2 !== vid && !e2.seeking && Math.abs(e2.currentTime - n.a) > 0.05) e2.currentTime = n.a; }
   return true;
 }
 
@@ -1305,12 +1324,12 @@ async function magicLook(i, fps, prog, tok) {
     prev = f.Y; prevT = t; prog();
   };
   reset();
-  // quickest: the hidden player plays the clip four times as fast, muted, and a picture is taken every 1/fps of clip time
+  // quickest: the hidden player plays the clip four times as fast (twice on the iPhone), muted, and a picture is taken every 1/fps of clip time
   if (!own && el.requestVideoFrameCallback) {
     try {
-      await seekEl(el, 0); el.muted = true; el.playbackRate = 4; let next = 0.5 / fps;
+      await seekEl(el, 0); el.muted = true; const rate = IOS ? 2 : 4; el.playbackRate = rate; let next = 0.5 / fps; // the iPhone can't decode its 4K videos 4 times as fast
       await new Promise(done => {
-        const stop = setTimeout(done, s.dur / 4 * 1000 + 5000), end = () => { clearTimeout(stop); done(); };
+        const stop = setTimeout(done, s.dur / rate * 1000 + 5000), end = () => { clearTimeout(stop); done(); };
         const cb = (now, md) => { if (tok !== vTok) return end(); const t = md.mediaTime; if (t >= next - 0.25 / fps) { take(t); while (next <= t + 0.25 / fps) next += 1 / fps; } if (el.ended || t >= s.dur - 0.06) return end(); el.requestVideoFrameCallback(cb); };
         el.requestVideoFrameCallback(cb); el.addEventListener('ended', end, { once: true }); el.play().catch(end);
       });
@@ -1518,7 +1537,8 @@ function redo() { const s = redoStack.pop(); if (!s) return; undoStack.push(snap
 let AC = null, gA = null, recDst = null, audName = '', audFile = null, audKey = null;
 const aud = new Audio(); aud.loop = true; aud.preload = 'auto';
 function hookAudio(el) {
-  if (!AC || el._g) return;
+  // Safari: a video sent through Web Audio can stall or drift from its picture; there the clip's sound is on or off (muted)
+  if (!AC || el._g || WK) return;
   try { const s = AC.createMediaElementSource(el), g = AC.createGain(); g.gain.value = 0; s.connect(g); g.connect(AC.destination); g.connect(recDst); el._g = g; el.muted = false; } catch (e) {}
 }
 function graph() {
@@ -1639,20 +1659,58 @@ async function renderVideo(progress) {
   const vcv = document.createElement('canvas'); vcv.width = W; vcv.height = H; const vctx = vcv.getContext('2d');
   const T0 = curT; pause(); recording = true;
   try {
-    // each frame of the finished video: its clip, the moment in that clip's video, the texts showing then
-    let k = 0;
-    for (let i = 0; i < nF; i++) {
-      if (err) throw err;
-      const tOut = i / fps;
-      while (k < clips.length - 1 && tOut >= S[k + 1] - 1e-6) k++;
-      if (k !== ci || vid !== srcs[clips[k].src].el) act(k);
-      curT = tOut; const u = underAt(tOut); await Promise.all([seekEl(vid, srcTime(k, tOut, S[k])), u && u.el !== vid ? seekEl(u.el, u.t) : null]); draw(true);
+    const enc = i => {
       vctx.drawImage(cv, 0, 0); // the encoder gets standard (sRGB) colours
       const fr = new VideoFrame(vcv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
       venc.encode(fr, { keyFrame: i % (fps * 2) === 0 }); fr.close();
-      while (venc.encodeQueueSize > 6) await wait(4);
       progress(0.92 * (i + 1) / nF);
+    };
+    // each frame of the finished video: its clip, the moment in that clip's video, the texts showing then
+    const byMoment = async i => {
+      const tOut = i / fps; let k = 0;
+      while (k < clips.length - 1 && tOut >= S[k + 1] - 1e-6) k++;
+      if (k !== ci || vid !== srcs[clips[k].src].el) act(k);
+      curT = tOut; const u = underAt(tOut); await Promise.all([seekEl(vid, srcTime(k, tOut, S[k])), u && u.el !== vid ? seekEl(u.el, u.t) : null]);
+      // Safari says «seeked» before the new picture is ready: wait for it, or the file repeats old pictures
+      if (WK && vid.requestVideoFrameCallback) await new Promise(ok => { vid.requestVideoFrameCallback(() => ok()); setTimeout(ok, 150); });
+      draw(true); enc(i); xs.moment++;
+      while (venc.encodeQueueSize > 6) await wait(4);
+    };
+    let i = 0;
+    // Safari (the iPhone): each clip plays once, muted, and every picture it shows becomes the frames it covers; a seek for
+    // every frame there was slow and left old pictures in the file (2026-12-18 iPhone test: the «سحر» video came out broken)
+    const xs = window.__vofaExp = { play: 0, moment: 0 };
+    if (WK && vid.requestVideoFrameCallback && !clips.some((c, k) => xfOf(k)) && !/[?&]seekexp=1/.test(location.search)) {
+      for (let k = 0; k < clips.length && i < nF; k++) {
+        const c = clips[k], end = k + 1 < clips.length ? Math.min(nF, Math.round(S[k + 1] * fps)) : nF;
+        if (i >= end) continue;
+        act(k); const el = vid; el.muted = true; await seekEl(el, c.a); if (err) throw err;
+        const out = mt => { const tOut = S[k] + (mt - c.a) / c.sp; while (i < end && i / fps <= tOut + 0.5 / fps) { curT = i / fps; draw(true); enc(i); i++; xs.play++; } };
+        const shown = () => new Promise(ok => { let h = 0; const to = setTimeout(() => { try { el.cancelVideoFrameCallback(h); } catch (e) {} ok(null); }, 3000); h = el.requestVideoFrameCallback((n, md) => { clearTimeout(to); ok(md); }); });
+        const go = () => el.play().catch(() => { el.muted = true; return el.play().catch(() => {}); });
+        // the first picture comes from playing too: right after a seek Safari can still show the old one
+        let rate = c.sp, pf = -1; el.playbackRate = rate; let first = shown(); go();
+        while (i < end && !err) {
+          const md = await first; if (!md) break;
+          // pictures went by unseen (a slow phone) and a frame of the file would repeat one: go back, play slower
+          const mtI = c.a + (i / fps - S[k]) * c.sp;
+          if (pf >= 0 && md.presentedFrames - pf > 1 && md.mediaTime > mtI + 1.5 * c.sp / fps && rate > c.sp * 0.2) {
+            el.pause(); rate *= 0.7; el.playbackRate = rate; xs.slow = rate; xs.back = (xs.back || 0) + 1;
+            await seekEl(el, mtI); if (err) throw err; pf = -1; first = shown(); go(); continue;
+          }
+          out(md.mediaTime);
+          pf = md.presentedFrames;
+          if (el.ended || md.mediaTime >= c.b - 0.02) break;
+          // the encoder fell behind: the clip waits for it, so no picture is skipped
+          if (venc.encodeQueueSize > 8) { el.pause(); while (venc.encodeQueueSize > 2) await wait(5); first = shown(); go(); } else first = shown();
+        }
+        el.pause();
+        // what playing didn't cover (the clip ended early, or the player stalled): one moment at a time
+        while (i < end) { if (err) throw err; await byMoment(i); i++; }
+        while (venc.encodeQueueSize > 12) await wait(4);
+      }
     }
+    for (; i < nF; i++) { if (err) throw err; await byMoment(i); }
     await venc.flush();
     if (acfg) {
       const aenc = new AudioEncoder({ output: (ch, meta) => muxer.addAudioChunk(ch, meta), error: e => { err = e; } });
@@ -1854,12 +1912,18 @@ async function upload(blob, type) {
     const r = await fetch('/api/media', { method: 'PUT', headers: { 'Content-Type': type }, body: blob, credentials: 'same-origin' }).catch(() => { throw new Error('offline'); });
     const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'server'); return d.key;
   }
-  const s = await api('/api/media/start', { method: 'POST', body: { type } }), parts = [], size = 25e6;
-  for (let i = 0, n = 1; i < blob.size; i += size, n++) {
-    $('note').textContent = 'أرفع الملف… ' + Math.round(100 * i / blob.size) + '%';
-    const r = await fetch(`/api/media/part?key=${encodeURIComponent(s.key)}&uploadId=${encodeURIComponent(s.uploadId)}&n=${n}`, { method: 'PUT', body: blob.slice(i, i + size), credentials: 'same-origin' }).catch(() => { throw new Error('offline'); });
-    const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'server'); parts.push(d);
-  }
+  const s = await api('/api/media/start', { method: 'POST', body: { type } }), size = 25e6, N = Math.ceil(blob.size / size), parts = new Array(N);
+  // three parts at a time (one after another was slow for the iPhone's large videos, 2026-12-18), each tried up to three times
+  let next = 0, sent = 0; const say = () => { $('note').textContent = 'أرفع الملف… ' + Math.round(100 * sent / N) + '%'; }; say();
+  const one = async j => {
+    for (let t = 0; ; t++) {
+      try {
+        const r = await fetch(`/api/media/part?key=${encodeURIComponent(s.key)}&uploadId=${encodeURIComponent(s.uploadId)}&n=${j + 1}`, { method: 'PUT', body: blob.slice(j * size, (j + 1) * size), credentials: 'same-origin' });
+        const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'server'); parts[j] = d; sent++; say(); return;
+      } catch (e) { if (t >= 2) throw e instanceof TypeError ? new Error('offline') : e; await wait(800 * (t + 1)); }
+    }
+  };
+  await Promise.all([0, 1, 2].map(async () => { while (next < N) await one(next++); }));
   await api('/api/media/done', { method: 'POST', body: { key: s.key, uploadId: s.uploadId, parts } });
   $('note').textContent = ''; return s.key;
 }
@@ -2044,11 +2108,10 @@ function shareFlow(r) {
 }
 function templateName() { return mode === 'reel' ? rtpl : mode === 'story' ? stpl : mode === 'review' ? 'review' : ptpl === 'old' ? 'post' : 'arch'; }
 async function schedBody(r, at) {
-  const media = await uploadOriginals();
-  const out_keys = []; for (const f of r.files) out_keys.push(await upload(f));
-  const cover_key = r.cover ? await upload(r.cover, 'image/jpeg') : null;
-  const thumb_key = await upload(r.thumb, 'image/jpeg');
-  let audio = null; if (isV() && (audFile || audKey)) { if (!audKey && audFile && typeOk(audFile.type)) audKey = await upload(audFile); audio = { key: audKey, name: audName, clip_vol: muted ? 0 : 100, added_vol: Math.round(songVol * 100) }; } else if (isV()) audio = { key: null, clip_vol: muted ? 0 : 100, added_vol: 0 };
+  // the originals, the finished files, the cover and the song go up together (one after another was slow on the iPhone)
+  const upAud = async () => { if (isV() && !audKey && audFile && typeOk(audFile.type)) audKey = await upload(audFile); };
+  const [media, out_keys, cover_key, thumb_key] = await Promise.all([uploadOriginals(), Promise.all(r.files.map(f => upload(f))), r.cover ? upload(r.cover, 'image/jpeg') : null, upload(r.thumb, 'image/jpeg'), upAud()]);
+  let audio = null; if (isV() && (audFile || audKey)) { audio = { key: audKey, name: audName, clip_vol: muted ? 0 : 100, added_vol: Math.round(songVol * 100) }; } else if (isV()) audio = { key: null, clip_vol: muted ? 0 : 100, added_vol: 0 };
   return { publish_at: at, kind: r.kind, tone: r.kind === 'story' || r.kind === 'review' || special ? null : tone, template: templateName(), story_room: mode === 'story' && sticker, media, framing: framingNow(), video_edit: videoEditNow(), audio, cover_time: mode === 'reel' ? +coverT.toFixed(2) : null, cover_key, out_keys, thumb_key, caption: caption(), product: mode === 'review' ? revProd : prod, review: await reviewParts() };
 }
 // the first free day: GAP days after the last feed post, and GAP days clear of any feed post already scheduled
@@ -2404,7 +2467,8 @@ window.VofaPost = {
   // for the editor test (app/tests/editor-webkit.mjs): what the player and the bar show
   async _draft() { try { await draftNow(); } catch (e) { return 'err ' + e.message; } const x = await draftGet(); return x ? { n: x.ve.clips.length, f: x.files.map(f => f.file ? 'file' : 'key') } : null; },
   _an() { return srcs.map(s => s.an2 && { fps: s.an2.fps, n: s.an2.t.length, sh: s.an2.sh.map(x => +x.toFixed(1)), br: s.an2.br.map(x => +x.toFixed(2)), vx: s.an2.vx.map(x => +x.toFixed(2)), vz: s.an2.vz.map(x => +x.toFixed(3)), res: s.an2.res.map(x => +x.toFixed(2)) }); },
-  _t() { return { magicking, cl: clips.map(c => [c.src, c.a, c.b, c.sp, c.xf || 0, c.tr || 0]), clips: clips.length, curT, playing, vidT: vid ? vid.currentTime : 0, bar: barT(), pps, busy: !!document.querySelector('.vbusy:not(.out)'), th: srcs.map(x => x.th.length), dur: srcs.map(x => x.dur), ready: vid ? vid.readyState : 0, tries: srcs.map(x => x.tries) }; },
+  async _render() { const t0 = performance.now(); try { const b = await renderVideo(() => {}); const u8 = new Uint8Array(await b.arrayBuffer()); let bin = ''; for (let i = 0; i < u8.length; i += 32768) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return { ms: Math.round(performance.now() - t0), xs: window.__vofaExp, size: b.size, type: b.type, enc: !!window.VideoEncoder, b64: btoa(bin) }; } catch (e) { return { err: String(e && e.message || e) }; } },
+  _t() { return { magicking, cl: clips.map(c => [c.src, c.a, c.b, c.sp, c.xf || 0, c.tr || 0]), base: clips.map(c => baseOf(c.src)), clips: clips.length, curT, playing, vidT: vid ? vid.currentTime : 0, bar: barT(), pps, busy: !!document.querySelector('.vbusy:not(.out)'), th: srcs.map(x => x.th.length), dur: srcs.map(x => x.dur), ready: vid ? vid.readyState : 0, tries: srcs.map(x => x.tries) }; },
   // from the «حان وقت المنشور» notification: open that post on «شارك إلى إنستغرام»
   async open(id) {
     await refresh();

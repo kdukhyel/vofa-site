@@ -8,7 +8,8 @@
     "deploy:test": "node scripts/predeploy.mjs --env test && VOFA_CHECKED=1 wrangler deploy --env test --message \"commit $(git rev-parse HEAD)\"",
     "test:editor": "node tests/editor-webkit.mjs",
     "test:magic": "node tests/magic-plan.mjs",
-    "test:draft": "node tests/draft-webkit.mjs"
+    "test:draft": "node tests/draft-webkit.mjs",
+    "test:export": "node tests/export-webkit.mjs"
   },
   "dependencies": {
     "@simplewebauthn/server": "^13.0.0"
