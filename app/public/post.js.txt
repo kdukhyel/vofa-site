@@ -62,7 +62,7 @@ const REELN = {
 };
 const TIMG = {};
 const TPLS = { post: [['arch', 'الأساسي'], ['old', 'السابق']], reel: [['arch', 'الأساسي'], ['basic', 'السابق'], ['trays', 'الصواني']], story: [['basic', 'الأساسي'], ['menu', 'القائمة'], ['occasions', 'المناسبات'], ['ramadan', 'رمضان']] };
-const MENUN = { dates: 'تمر العجوة المحشي بالبيكان', fig: 'التين المجفف المحشي بالبيكان', basbousa: 'البسبوسة', galash: 'ميني جلاش بالجوز والكاسترد', baklava: 'بقلاوة بالفستق والبرتقال', layali: 'ليالي لبنان', cheesecake: 'تشيز كيك التمر' };
+const MENUN = { dates: 'تمر العجوة المحشي بالبيكان', fig: 'التين المحشي بالمكسرات', basbousa: 'البسبوسة', galash: 'ميني جلاش بالجوز والكاسترد', baklava: 'بقلاوة بالفستق والبرتقال', layali: 'ليالي لبنان', cheesecake: 'تشيز كيك التمر' };
 let revProd = '';
 const REVIEW = { H: 1920, crop: SC, ax: 150, ay: 480, aw: 780, ah: 860, rt: 24, rb: 24, hole: '#FFF5E1', minZ: 0.2,
   bg: c => { c.fillStyle = '#33211A'; c.fillRect(0, 0, W, 1920); fanAt(c, 540, 262, 60, '#FFE1A6');
@@ -75,7 +75,7 @@ const REVIEW = { H: 1920, crop: SC, ax: 150, ay: 480, aw: 780, ah: 860, rt: 24, 
 // ---------- caption (blueprint §7) ----------
 const PROD = {
   dates: { name: 'تمر العجوة المحشي بالبيكان المكرمل', tags: ['تمر', 'عجوة', 'حلا', 'مناسبات', 'الرياض'], first: 'عجوتكم زاهبة!', extra: ['عجوتكم زاهبة!', 'نرهي على زوارنا من قريعه'] },
-  fig: { name: 'التين المجفف المحشي بالبيكان', // S15 (17 Dec 2026): one fig name everywhere; «المكرمل» only in descriptions
+  fig: { name: 'التين المحشي بالمكسرات', // S15: one fig name everywhere, the live store's (Khaled, 19 Dec 2026)
     tags: ['تين', 'حلا', 'حلويات', 'مناسبات', 'الرياض'] },
   basbousa: { name: 'البسبوسة', tags: ['بسبوسة', 'حلا', 'حلويات', 'مناسبات', 'الرياض'] },
   galash: { name: 'ميني جلاش بالجوز والكاسترد', tags: ['جلاش', 'حلا', 'حلويات', 'مناسبات', 'الرياض'] },
